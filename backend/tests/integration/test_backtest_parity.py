@@ -398,6 +398,8 @@ class TestParityHoldsForTheHarderPopulations:
         assert won.summary.realized_gross.value == Decimal("60")
         assert lost.summary.realized_gross.value == Decimal("-30")
         assert won.summary.counts.closed == lost.summary.counts.closed == 1
-        # Each curve has one point, so neither run can show the other's fall.
+        # Each curve has one point and starts at zero: the loser shows its own
+        # fall of 30 and the winner none. Were the winner's curve extended by
+        # the loser's point it would show a fall of 30 too.
         assert won.summary.max_drawdown_absolute.value == Decimal("0")
-        assert lost.summary.max_drawdown_absolute.value == Decimal("0")
+        assert lost.summary.max_drawdown_absolute.value == Decimal("30")

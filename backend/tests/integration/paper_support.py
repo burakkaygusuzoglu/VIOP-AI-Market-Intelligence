@@ -89,7 +89,8 @@ async def truncate(database: Database) -> None:
     async with database.engine.begin() as connection:
         await connection.execute(
             text(
-                "TRUNCATE contract_fact_records, fact_review_decisions, fact_submissions, "
+                "TRUNCATE validation_results, backtest_decision_regimes, "
+                "contract_fact_records, fact_review_decisions, fact_submissions, "
                 "shadow_run_attempts, shadow_outcomes, "
                 "shadow_journal, shadow_runs, "
                 "backtest_position_events, backtest_positions, "

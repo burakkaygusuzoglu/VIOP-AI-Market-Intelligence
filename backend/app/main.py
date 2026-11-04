@@ -27,9 +27,14 @@ from app.adapters.persistence.journal_store import SqlAlchemyJournalStore
 from app.adapters.persistence.paper_store import SqlAlchemyPaperStore
 from app.adapters.persistence.replay_store import SqlAlchemyReplayStore
 from app.adapters.persistence.shadow_store import SqlAlchemyShadowStore
+from app.adapters.persistence.validation_store import (
+    SqlAlchemyRegimeEvidenceStore,
+    SqlAlchemyValidationStore,
+)
 from app.adapters.products.futures import FuturesSnapshotCodec
 from app.adapters.sourcing.unavailable_calendar import UnavailableSessionCalendar
 from app.adapters.system.clock import SystemClock
+from app.adapters.validation.readers import ReplayDatasetCandles, StoredShadowJournal
 from app.api.limits import RequestSizeLimitMiddleware, bounded_validation_response
 from app.api.middleware import RequestContextMiddleware
 from app.api.providers import (
@@ -54,6 +59,7 @@ from app.api.routes.screenshots import get_analyzer
 from app.api.routes.screenshots import router as screenshots_router
 from app.api.routes.shadow import router as shadow_router
 from app.api.routes.sources import router as sources_router
+from app.api.routes.validation import router as validation_router
 from app.application.live.workspace import LiveWorkspace
 from app.application.performance.service import PerformanceService
 from app.application.shadow.ports import ShadowStoreUnavailableError
@@ -62,6 +68,7 @@ from app.application.shadow.workspace import ShadowWorkspace, recover_interrupte
 from app.application.sourcing.source_status import SourceComposition, SourceStatusService
 from app.application.use_cases.get_liveness import GetLiveness
 from app.application.use_cases.get_system_health import GetSystemHealth
+from app.application.validation.regime_tagging import RegimeTagger
 from app.application.vision.decode import configure_image_safety
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging, get_logger
@@ -239,10 +246,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ),
             store=SqlAlchemyFactVerificationStore(database),
             calendar=UnavailableSessionCalendar(),
-            clock=clock.now,
+            # Read per call, like every route's clock (``get_clock``), so the
+            # composed clock stays the one authority for "now".
+            clock=lambda: application.state.clock.now(),
             metadata_max_age=timedelta(days=settings.fact_verification_max_age_days),
             # No provider delivers anything, so this bound never applies yet.
             delivery_max_age=timedelta(minutes=5),
+        )
+        # Strategy validation (research workstream). Read-mostly: validations
+        # are computed through the same backtest runner - so they are refused
+        # PRODUCT_METADATA_UNAVAILABLE exactly when backtests are - and
+        # published once to an append-only store. The readers below can only
+        # read datasets and shadow journals; nothing here writes either.
+        application.state.backtest_outcome_source = lambda run_id: BacktestRunPerformanceSource(
+            backtest_store, application.state.product_codec, run_id
+        )
+        application.state.validation_candles = ReplayDatasetCandles(application.state.replay_store)
+        application.state.validation_shadow = StoredShadowJournal(shadow_store)
+        application.state.validation_store = SqlAlchemyValidationStore(database)
+        application.state.regime_tagger = RegimeTagger(
+            candles=application.state.validation_candles,
+            parser=candle_parser,
+            store=SqlAlchemyRegimeEvidenceStore(database),
         )
         application.state.live_heartbeat_seconds = settings.live_heartbeat_seconds
         application.state.get_liveness = GetLiveness(
@@ -321,6 +346,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(live_router, prefix=settings.api_prefix)
     application.include_router(shadow_router, prefix=settings.api_prefix)
     application.include_router(sources_router, prefix=settings.api_prefix)
+    application.include_router(validation_router, prefix=settings.api_prefix)
 
     # The composition root fills the provider seams. Overriding a dependency is
     # how the *application* injects its adapters here, not a test-only hook -

@@ -62,8 +62,20 @@ services:
     ports:
       - '127.0.0.1:5173:80'
       - '[::1]:5173:80'
+    # nginx resolves the `backend` upstream once, at start, and exits if the
+    # name does not resolve - which it does not while the backend container is
+    # not running. Reproduced: frontend started with backend stopped exits 1
+    # with `host not found in upstream "backend"` and stays down.
+    # - `service_healthy` orders a `docker compose up`: nginx starts only after
+    #   the backend answers its liveness check.
+    # - `on-failure` covers starts that bypass compose ordering (Docker Desktop
+    #   resuming containers, a plain `docker start`): a failed start is retried
+    #   until the backend is up. It never restarts a container that was stopped
+    #   on purpose.
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    restart: on-failure
 
 volumes:
   postgres_data:

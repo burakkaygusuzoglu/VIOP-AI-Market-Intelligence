@@ -1,0 +1,104 @@
+/*
+ * Research scorecard (strategy-validation workstream, Part 2).
+ *
+ * Built on the source-verification screen's banner, tab, card and table
+ * language. Every status is written out in text; colour only repeats it, and
+ * no status is coloured as a "buy" or "go" signal.
+ */
+
+.validation-scorecard {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.validation-dimension {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.validation-status {
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  background: var(--tint-muted);
+}
+
+.validation-status--STRONG {
+  background: var(--tint-system);
+}
+
+.validation-status--ACCEPTABLE {
+  background: var(--tint-muted);
+}
+
+.validation-status--WEAK {
+  background: var(--tint-blocked);
+}
+
+.validation-status--INSUFFICIENT_EVIDENCE {
+  background: var(--tint-waiting);
+}
+
+.validation-reasons {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.validation-pro {
+  display: grid;
+  gap: var(--space-1);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-2);
+}
+
+.validation-pro p {
+  margin: 0;
+}
+
+.validation-statement {
+  margin: 0;
+  max-width: 90ch;
+  border-left: 3px solid var(--color-waiting);
+  padding-left: var(--space-3);
+}
+
+.validation-refusal {
+  margin: 0;
+  max-width: 90ch;
+  border: 1px solid var(--color-waiting);
+  border-radius: var(--radius-sm);
+  background: var(--tint-waiting);
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.validation-list li {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.validation-list button[aria-pressed='true'] {
+  outline: 2px solid var(--color-neutral);
+}
+
+/* Long Turkish labels in a two-column fact list overflow a phone screen. */
+@media (max-width: 480px) {
+  .validation-screen .sources-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .validation-screen .sources-facts dd {
+    margin-bottom: var(--space-2);
+  }
+}

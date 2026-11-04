@@ -24,7 +24,7 @@ from app.application.sourcing.fact_review import FactVerificationService
 from app.core.config import Settings
 from app.main import create_app
 from app.operator.fact_review import MALFORMED, OK, REFUSED, UNREACHABLE, run
-from tests.integration.paper_support import truncate
+from tests.integration.paper_support import FixedClock, truncate
 from tests.integration.test_fact_verification_persistence import (
     START,
     SYMBOL,
@@ -35,6 +35,7 @@ from tests.integration.test_fact_verification_persistence import (
 pytestmark = pytest.mark.integration
 
 SOURCES = "/api/sources"
+SERVER_NOW = START + timedelta(days=2)
 
 
 @pytest.fixture
@@ -51,6 +52,9 @@ def client_for(settings: Settings, *, live: bool = False) -> TestClient:
     configured = settings.model_copy(update={"live_simulation_enabled": live})
     client = TestClient(create_app(configured), base_url="http://localhost")
     client.__enter__()
+    # The server's "now", injected as every route's clock is: two days after
+    # the fixture facts, so their freshness never depends on today's date.
+    client.app.state.clock = FixedClock(SERVER_NOW)  # type: ignore[attr-defined]
     return client
 
 

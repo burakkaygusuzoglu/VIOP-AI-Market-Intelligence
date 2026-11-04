@@ -1136,3 +1136,110 @@ forbidden_modules = [
     "app.api",
 ]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+# Strategy-validation workstream, Part 1. The validation domain measures
+# research evidence over outcomes the Phase 9 ledger already recorded. It
+# reaches no engine that fills, sizes or approves, no provider, no storage and
+# no web layer - so a diagnostic can never become a trade, a fill, a fee or a
+# grant of metadata authority.
+name = "The validation domain measures; it cannot trade, price, store or reach a provider"
+type = "forbidden"
+source_modules = ["app.domain.validation"]
+forbidden_modules = [
+    "app.application",
+    "app.adapters",
+    "app.api",
+    "app.domain.paper",
+    "app.domain.risk",
+    "app.domain.sourcing",
+    "app.domain.live",
+    "app.domain.replay",
+    "fastapi",
+    "sqlalchemy",
+    "pydantic",
+    "httpx",
+    "websockets",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+# The validation orchestration asks the Phase 12 runner for runs and reads
+# their outcomes. It cannot reach the paper service (no position outside a
+# backtest), the shadow service (the journal is read-only input), the replay
+# service (datasets are never modified), sourcing (no metadata authority) or
+# any adapter, storage library or network client.
+name = "Validation orchestration backtests through the runner; it cannot trade, write journals or grant authority"
+type = "forbidden"
+source_modules = ["app.application.validation"]
+forbidden_modules = [
+    "app.adapters",
+    "app.api",
+    "app.application.paper",
+    "app.application.shadow",
+    "app.application.replay",
+    "app.application.live",
+    "app.application.sourcing",
+    "app.domain.sourcing",
+    "app.domain.paper.engine",
+    "sqlalchemy",
+    "httpx",
+    "websockets",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+# Research results are not execution authority. Nothing that trades, decides,
+# streams or observes depends on validation. (Part 2 exposes validation through
+# its own read-mostly API, so the validation routes and the composition root
+# are no longer in this list; the contract below bounds that API instead.)
+name = "Nothing that trades, decides, streams or observes depends on strategy validation"
+type = "forbidden"
+source_modules = [
+    "app.api.routes.backtest",
+    "app.api.routes.paper",
+    "app.api.routes.shadow",
+    "app.api.routes.live",
+    "app.api.routes.sources",
+    "app.application.backtest",
+    "app.application.paper",
+    "app.application.shadow",
+    "app.application.live",
+    "app.application.replay",
+    "app.application.performance",
+    "app.application.strategy",
+    "app.application.analysis",
+    "app.application.sourcing",
+    "app.domain.backtest",
+    "app.domain.paper",
+    "app.domain.risk",
+    "app.domain.shadow",
+    "app.domain.performance",
+    "app.domain.live",
+    "app.domain.sourcing",
+]
+forbidden_modules = ["app.domain.validation", "app.application.validation"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+# Strategy validation, Part 2. The validation API publishes and reads research
+# documents through the validation service. It reaches no adapter, no paper,
+# shadow, replay, live or sourcing service and no money engine: a validation
+# request is never one import away from a position, an order, a journal write
+# or a grant of metadata authority.
+name = "The validation API publishes research; it cannot trade, write journals or grant authority"
+type = "forbidden"
+source_modules = ["app.api.routes.validation", "app.api.schemas.validation"]
+forbidden_modules = [
+    "app.adapters",
+    "app.application.paper",
+    "app.application.shadow",
+    "app.application.replay",
+    "app.application.live",
+    "app.application.sourcing",
+    "app.domain.risk.pnl",
+    "app.domain.risk.whatif",
+    "app.domain.paper.engine",
+    "app.operator",
+]
+allow_indirect_imports = true

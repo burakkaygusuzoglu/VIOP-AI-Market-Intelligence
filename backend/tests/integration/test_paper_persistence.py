@@ -23,6 +23,7 @@ from app.adapters.persistence import (  # noqa: F401  (registering these defines
     paper_models,
     replay_models,
     shadow_models,
+    validation_models,
 )
 from app.adapters.persistence.base import Base
 from app.adapters.persistence.database import Database
@@ -94,6 +95,10 @@ class TestSchema:
         # Phase 15 Part 2B added three for the contract-fact verification
         # journal: claims, review decisions and published records. None holds a
         # price, a position or money, and all three are append-only.
+        # The strategy-validation workstream (Part 2) added two append-only
+        # tables: the regime each backtest decision was made in, with the proof
+        # it read nothing after the decision, and published validation
+        # documents. Neither holds a price, a fill, a quantity or money.
         assert names == {
             "alembic_version",
             "paper_positions",
@@ -114,6 +119,8 @@ class TestSchema:
             "fact_submissions",
             "fact_review_decisions",
             "contract_fact_records",
+            "backtest_decision_regimes",
+            "validation_results",
         }
 
     async def test_money_columns_are_exact_numeric(self, database: Database) -> None:

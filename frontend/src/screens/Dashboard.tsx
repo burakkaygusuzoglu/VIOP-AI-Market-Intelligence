@@ -52,6 +52,7 @@ export interface DashboardProps {
   readonly onLive: () => void;
   readonly onShadow: () => void;
   readonly onSources: () => void;
+  readonly onValidation: () => void;
 }
 
 export function Dashboard({
@@ -63,6 +64,7 @@ export function Dashboard({
   onLive,
   onShadow,
   onSources,
+  onValidation,
 }: DashboardProps) {
   return (
     <div className="dashboard-screen">
@@ -97,6 +99,9 @@ export function Dashboard({
         </button>
         <button type="button" className="dashboard-screen__secondary" onClick={onSources}>
           VERİ KAYNAKLARI VE DOĞRULAMA
+        </button>
+        <button type="button" className="dashboard-screen__secondary" onClick={onValidation}>
+          STRATEJİ DOĞRULAMA (ARAŞTIRMA)
         </button>
         <p className="dashboard-screen__intro">
           Kağıt işlemler yalnızca simülasyondur: gerçek emir oluşturulmaz veya gönderilmez.

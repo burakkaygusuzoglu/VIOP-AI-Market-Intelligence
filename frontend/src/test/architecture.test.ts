@@ -308,13 +308,26 @@ describe('replay computes nothing and derives no cursor (Phase 11)', () => {
     // "backtest" and only passed afterwards by an accident of capitalisation,
     // which is worth recording - a guard that passes for the wrong reason is
     // indistinguishable from one that works.
+    //
+    // The strategy-validation workstream (Part 2) moved it once more, and only
+    // for reading: a published validation document carries walk-forward
+    // windows and a seeded Monte Carlo diagnostic, so the read-only transport,
+    // the scorecard screen and their test fixture may name those sections.
+    // Nowhere else may - and nothing anywhere may optimise, rank or pick a
+    // best variant.
+    const READS_PUBLISHED_VALIDATION = new Set([
+      'api/validation.ts',
+      'screens/Validation.tsx',
+      'screens/Validation.test.tsx',
+      'test/validationDto.ts',
+    ]);
     for (const file of ALL) {
       const text = read(file);
+      const sections = READS_PUBLISHED_VALIDATION.has(shortName(file))
+        ? []
+        : ['walkForward', 'walk_forward', 'monteCarlo', 'monte_carlo'];
       for (const banned of [
-        'walkForward',
-        'walk_forward',
-        'monteCarlo',
-        'monte_carlo',
+        ...sections,
         'optimizeParameters',
         'optimiseParameters',
         'parameterSweep',
@@ -322,10 +335,24 @@ describe('replay computes nothing and derives no cursor (Phase 11)', () => {
         'strategyRanking',
         'leaderboard',
         'shadowMode',
+        'bestVariant',
+        'best_variant',
+        'bestParameters',
+        'selectBest',
       ]) {
         expect(text, shortName(file)).not.toContain(banned);
       }
     }
+  });
+
+  it('reads published validations and never creates one (strategy validation)', () => {
+    // The backend accepts a validation request over POST; this browser has no
+    // authentication and no way to state a research plan honestly, so the
+    // screen only reads what was published.
+    const transport = read(join(SRC, 'api', 'validation.ts'));
+    expect(transport).not.toMatch(/postJson|method:\s*'POST'/);
+    const screenText = read(join(SRC, 'screens', 'Validation.tsx'));
+    expect(screenText).not.toMatch(/postJson|useMutation/);
   });
 
   it('never computes a financial quantity in the browser', () => {

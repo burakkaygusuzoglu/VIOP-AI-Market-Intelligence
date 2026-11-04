@@ -15,6 +15,7 @@ import { ReplayScreen } from './screens/Replay';
 import { LiveScreen } from './screens/Live';
 import { ShadowScreen } from './screens/Shadow';
 import { SourcesScreen } from './screens/Sources';
+import { ValidationScreen } from './screens/Validation';
 import { useTranslations } from './i18n';
 
 /**
@@ -59,7 +60,8 @@ type Screen =
   | 'backtest'
   | 'live'
   | 'shadow'
-  | 'sources';
+  | 'sources'
+  | 'validation';
 
 export function App() {
   const t = useTranslations();
@@ -145,6 +147,7 @@ export function App() {
           onLive={() => setScreen('live')}
           onShadow={() => setScreen('shadow')}
           onSources={() => setScreen('sources')}
+          onValidation={() => setScreen('validation')}
         />
       )}
 
@@ -159,6 +162,10 @@ export function App() {
       {screen === 'shadow' && <ShadowScreen mode={mode} onBack={() => setScreen('dashboard')} />}
 
       {screen === 'sources' && <SourcesScreen mode={mode} onBack={() => setScreen('dashboard')} />}
+
+      {screen === 'validation' && (
+        <ValidationScreen mode={mode} onBack={() => setScreen('dashboard')} />
+      )}
 
       {screen === 'performance' && (
         <PerformanceScreen mode={mode} onBack={() => setScreen('dashboard')} />

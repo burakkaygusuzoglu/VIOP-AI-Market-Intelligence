@@ -21,6 +21,7 @@ from app.adapters.persistence import (
     paper_models,  # noqa: F401  (registers Phase 9 tables)
     replay_models,  # noqa: F401  (registers Phase 11 tables)
     shadow_models,  # noqa: F401  (registers Phase 14 tables)
+    validation_models,  # noqa: F401  (registers strategy-validation tables)
 )
 from app.adapters.persistence.base import Base
 from app.core.config import get_settings

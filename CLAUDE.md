@@ -31,7 +31,23 @@ not approval. Only an explicit instruction such as *"Proceed to Phase 1"* is.
 If corrections are requested after a report, stay inside the current phase,
 fix, re-validate, re-report, and stop again.
 
-**Current state: Phase 0 complete and hardened, awaiting approval for Phase 1.**
+**Current state (2026-11-05):**
+
+- Phases 0–14 completed and committed.
+- Phase 15 provider-independent sourcing foundation committed (`bcf60e6`) and
+  CI-green. Real licensed provider integration is still pending, so no
+  verified contract metadata is composed and every production backtest and
+  validation is refused `PRODUCT_METADATA_UNAVAILABLE`.
+- Strategy Validation research workstream Parts 1 and 2 implemented and
+  validated locally (report: `docs/phase_reports/strategy_validation_part2_report.md`);
+  awaiting commit and CI. Migration `0010_strategy_validation` is applied to
+  the development database.
+- No verified real-market profitability exists. Every populated validation
+  result is TEST_FIXTURE data; nothing claims profit.
+- Phase 16 has not started and needs explicit approval.
+- Next priorities, each only when explicitly instructed: final MVP, codebase
+  simplification, project renaming, security hardening, deployment and CI/CD,
+  and academic defense preparation.
 
 ## Never
 

@@ -31,6 +31,7 @@ from app.adapters.persistence import (  # noqa: F401  (registers every table)
     paper_models,
     replay_models,
     shadow_models,
+    validation_models,
 )
 from app.adapters.persistence.base import Base
 from app.adapters.persistence.database import Database

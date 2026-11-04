@@ -3033,6 +3033,76 @@ widened the page at 390 and 320 px because the tab panel, a grid item, had no
 roving-tabindex pattern as Live and Shadow (arrows, Home, End), and a polite
 status region announces the screen's state.
 
+## Strategy validation (research workstream, Part 1)
+
+Not a phase: a parallel research workstream, documented in
+`docs/research/strategy_validation.md`.
+
+    domain/validation        partitions (sealed holdout) · walk-forward ·
+            │                segment metrics · regimes · robustness ·
+            │                backtest/shadow comparison · scorecard · result
+            ▼
+    application/validation   StrategyValidationService - drives the Phase 12
+                             runner over explicit segments; variant builder
+
+It computes no fill, price or profit: every amount is a Phase 10
+`PositionOutcome` folded from the Phase 9 ledger, and every existing metric is
+the Phase 10 function. Segments are ordinary persisted backtest runs, so there
+is no new table. Nothing composes it and nothing depends on it.
+
+One correction landed in the Phase 10 metric authority: the realized curve's
+drawdown is measured from a zero origin before the first trade (it used to
+start at the first trade's result, so a single loss showed no drawdown). The
+source-status service also now reads the composed clock per call, like every
+route, instead of capturing the system clock at startup.
+
+## Strategy validation (research workstream, Part 2)
+
+Part 2 composes the service, persists what it needs to, and shows it.
+
+    domain/validation        + monte_carlo (seeded, bounded) ·
+            │                  regime_evidence (DecisionRegime: inputs_through ≤ decided_at)
+            ▼
+    application/validation   + ports · regime_tagging (RegimeTagger) · document
+            ▲
+    adapters/validation      ReplayDatasetCandles · StoredShadowJournal (read-only)
+    adapters/persistence     validation_models · validation_store
+            ▲
+    api/routes/validation    GET capability · POST runs · GET runs · GET runs/{VR-id}
+
+**Decision-time regimes.** `RegimeTagger` runs the existing analysis
+orchestrator over the candles of one timeframe whose coverage ended at or
+before each entry decision - the dataset store bounds that in SQL - and
+appends the result to `backtest_decision_regimes`. There is no second regime
+engine. An unknown regime is stored as unknown with its reason. The table's
+foreign key ties each row to a real decision, a CHECK makes
+`inputs_through <= decided_at` a database fact, and a trigger refuses UPDATE
+and DELETE, so the first classification of a decision is the one every
+later validation reads.
+
+**Published validations.** `StrategyValidationService.publish` computes once
+and stores the deterministic JSON document in `validation_results` under the
+request's key (also append-only). The same key with the same request returns
+the stored document and runs nothing; a different request under the same key
+is `409 VALIDATION_KEY_REUSED`. The service still drives only the Phase 12
+runner, so production - which composes no verified contract metadata - is
+refused `PRODUCT_METADATA_UNAVAILABLE` before anything is priced or written.
+
+**Shadow comparison** reads a persisted shadow journal through a read-only
+adapter and compares decisions only when dataset, rules, parameters, driver,
+instrument and market-time coverage all match; otherwise it lists every
+mismatch. A level touch is never a fill; no realized result is compared.
+
+**The scorecard screen** (`frontend/src/screens/Validation.tsx`) reads
+published documents only. It has no control that creates, re-runs or tunes a
+validation; a frontend architecture test pins that, and the words
+"walk-forward" and "Monte Carlo" are allowed only in its read-only files.
+
+**Boundaries.** Two import contracts were added or narrowed: the validation
+API may reach the application service but not adapters, paper, shadow,
+sourcing or the operator command; and nothing that trades, decides, streams
+or observes may import strategy validation. 51 contracts are kept.
+
 ## Cross-cutting decisions
 
 **Decimal at the data boundary, float inside the indicators.** Candle OHLCV

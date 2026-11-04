@@ -529,10 +529,17 @@ def max_drawdown_absolute(points: Sequence[TimelinePoint], basis: PnlBasis) -> M
 
     An amount of simulated money, not a percentage: a percentage needs a capital
     timeline this application does not have.
+
+    The curve starts at zero - the moment before the first completed position -
+    so a run whose first results are losses has a drawdown from that origin.
+    (Corrected in the strategy-validation workstream: the peak used to start at
+    the first trade's cumulative result, so a single loss, or a run that only
+    lost, reported less drawdown than it had - a single losing trade reported
+    none.)
     """
     if not points:
         return unavailable("no completed positions, so there is no curve", basis=basis)
-    peak = points[0].cumulative
+    peak = ZERO
     worst = ZERO
     for point in points:
         peak = max(peak, point.cumulative)

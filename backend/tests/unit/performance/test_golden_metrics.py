@@ -339,6 +339,12 @@ class TestDrawdown:
         ]
         assert result.max_drawdown_absolute.value == D("250")
 
+    def test_a_curve_falls_from_its_zero_origin(self) -> None:
+        """Strategy-validation correction: the curve starts before the first trade."""
+        assert summarise(sequence("-100")).max_drawdown_absolute.value == D("100")
+        assert summarise(sequence("-100", "-200")).max_drawdown_absolute.value == D("300")
+        assert summarise(sequence("-50", "120", "-30")).max_drawdown_absolute.value == D("50")
+
     def test_a_rising_curve_has_no_drawdown(self) -> None:
         result = summarise(sequence("10", "20", "30"))
 

@@ -32,7 +32,7 @@ from app.core.config import Settings
 from app.domain.sourcing.review import FactSubmission, ReviewRefusedError
 from app.main import create_app
 from app.operator.fact_review import MALFORMED, OK, REFUSED, run
-from tests.integration.paper_support import truncate
+from tests.integration.paper_support import FixedClock, truncate
 from tests.integration.test_fact_verification_persistence import (
     StepClock,
     a_decision,
@@ -61,6 +61,8 @@ async def clean(migrated: Settings) -> AsyncIterator[Settings]:
 def api(clean: Settings) -> Iterator[TestClient]:
     client = TestClient(create_app(clean), base_url="http://localhost")
     client.__enter__()
+    # Injected "now": after every fixture fact, independent of today's date.
+    client.app.state.clock = FixedClock(SEPTEMBER + timedelta(days=2))  # type: ignore[attr-defined]
     try:
         yield client
     finally:

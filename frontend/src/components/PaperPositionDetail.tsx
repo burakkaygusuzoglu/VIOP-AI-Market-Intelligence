@@ -37,9 +37,9 @@ export interface PaperPositionDetailProps {
 }
 
 const ACTION_LABEL: Record<PaperAction, string> = {
-  close: 'Sonraki çubukta kapat',
-  'stop/breakeven': 'Stopu başabaşa taşı',
-  cancel: 'Planı iptal et',
+  close: 'Close at the next bar',
+  'stop/breakeven': 'Move the stop to breakeven',
+  cancel: 'Cancel the plan',
 };
 
 export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPositionDetailProps) {
@@ -69,7 +69,7 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
       onUpdated(updated);
       setStatus(`${label}: ${STATE_LABEL[mapPaperPosition(updated).state]}.`);
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : `${label} tamamlanamadı.`);
+      setError(cause instanceof ApiError ? cause.message : `${label} could not be completed.`);
     } finally {
       setBusy(null);
     }
@@ -79,9 +79,9 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
     const reader = new FileReader();
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';
-      void run('Çubuklar uygulandı', () => postPaperObservations(dto.id, content, file.name));
+      void run('Bars applied', () => postPaperObservations(dto.id, content, file.name));
     };
-    reader.onerror = () => setError('Dosya okunamadı.');
+    reader.onerror = () => setError('The file could not be read.');
     reader.readAsText(file);
   };
 
@@ -90,7 +90,7 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
       const page = await listPaperEvents(dto.id, 0);
       setBars(page.items.filter((item) => item.type === 'OBSERVATION_APPLIED'));
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Olaylar yüklenemedi.');
+      setError(cause instanceof ApiError ? cause.message : 'The events could not be loaded.');
     }
   };
 
@@ -103,76 +103,78 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
           {dto.symbol} · {DIRECTION_LABEL[dto.direction] ?? dto.direction}
         </h3>
         <p className={`paper-state paper-state--${position.state}`}>
-          <span className="paper-state__tag">SİMÜLASYON</span> {STATE_LABEL[position.state]}
+          <span className="paper-state__tag">SIMULATION</span> {STATE_LABEL[position.state]}
         </p>
       </header>
 
       {position.state === 'AMBIGUOUS_HALTED' && (
         <p className="paper-detail__warning" role="alert">
-          Bir çubuk hem stopa hem hedefe dokundu; OHLC verisi hangisinin önce olduğunu söylemez.
-          Pozisyon donduruldu ve hiçbir dolum simüle edilmedi. Yalnızca manuel kapanış mümkündür.
+          A bar touched both the stop and a target; OHLC data does not say which came first. The
+          position was halted and no fill was simulated. Only a manual close is possible.
         </p>
       )}
       {position.state === 'REJECTED' && (
         <p className="paper-detail__warning" role="alert">
-          Giriş çubuğu planı geçersiz kıldı; pozisyon hiç açılmadı.
+          The entry bar invalidated the plan; the position was never opened.
         </p>
       )}
 
       <dl className="paper-detail__grid">
         <div>
-          <dt>Miktar / kalan</dt>
+          <dt>Quantity / remaining</dt>
           <dd>
-            {dto.quantity} / {dto.remaining} {dto.provenance.unit || 'birim'}
+            {dto.quantity} / {dto.remaining} {dto.provenance.unit || 'units'}
           </dd>
         </div>
         <div>
-          <dt>Planlanan giriş</dt>
+          <dt>Planned entry</dt>
           <dd>{price(dto.intended_entry)}</dd>
         </div>
         <div>
-          <dt>Simüle giriş dolumu</dt>
+          <dt>Simulated entry fill</dt>
           <dd>{price(dto.entry_fill_price)}</dd>
         </div>
         <div>
-          <dt>Stop (ilk / şimdiki)</dt>
+          <dt>Stop (initial / current)</dt>
           <dd>
             {price(dto.initial_stop)} / {price(dto.stop)}
           </dd>
         </div>
         <div>
-          <dt>Son işaret fiyatı</dt>
+          <dt>Last mark price</dt>
           <dd>{price(dto.last_mark)}</dd>
         </div>
         <div>
-          <dt>Gerçekleşen brüt K/Z</dt>
+          <dt>Realized gross P&amp;L</dt>
           <dd>{price(dto.realized_gross)}</dd>
         </div>
         <div>
-          <dt>Ücretler</dt>
-          <dd>{dto.fees_total === null ? 'Modellenmedi' : price(dto.fees_total)}</dd>
+          <dt>Fees</dt>
+          <dd>{dto.fees_total === null ? 'Not modelled' : price(dto.fees_total)}</dd>
         </div>
         <div>
-          <dt>Gerçekleşen net K/Z</dt>
+          <dt>Realized net P&amp;L</dt>
           <dd>
-            {dto.realized_net === null ? 'Ücret modellenmediği için yok' : price(dto.realized_net)}
+            {dto.realized_net === null
+              ? 'None, because fees are not modelled'
+              : price(dto.realized_net)}
           </dd>
         </div>
         <div>
-          <dt>Gerçekleşmemiş brüt K/Z</dt>
+          <dt>Unrealized gross P&amp;L</dt>
           <dd>{dto.unrealized_gross === null ? MISSING_DISPLAY : price(dto.unrealized_gross)}</dd>
         </div>
       </dl>
 
       <div className="paper-table-scroll">
         <table className="paper-table">
-          <caption>Hedefler</caption>
+          <caption>Targets</caption>
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Fiyat</th>
-              <th scope="col">Miktar</th>
-              <th scope="col">Durum</th>
+              <th scope="col">Price</th>
+              <th scope="col">Quantity</th>
+              <th scope="col">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -181,7 +183,7 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
                 <th scope="row">{target.index}</th>
                 <td>{price(target.price)}</td>
                 <td>{target.quantity}</td>
-                <td>{target.filled ? `Doldu (${price(target.fill_price)})` : 'Bekliyor'}</td>
+                <td>{target.filled ? `Filled (${price(target.fill_price)})` : 'Pending'}</td>
               </tr>
             ))}
           </tbody>
@@ -192,7 +194,7 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
         {position.actions.canObserve && (
           <>
             <label htmlFor={fileId} className="paper-detail__upload">
-              Kapanmış geçmiş çubukları yükle (CSV)
+              Upload closed historical bars (CSV)
             </label>
             <input
               id={fileId}
@@ -241,7 +243,7 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
       </div>
       {dto.close_pending && (
         <p className="paper-detail__note">
-          Kapanış istendi: kalan birimler sonraki çubuğun açılışında simüle edilecek.
+          Close requested: the remaining units will be simulated at the next bar&apos;s open.
         </p>
       )}
 
@@ -254,8 +256,8 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
         </p>
       )}
 
-      <section className="paper-detail__why" aria-label="Ne oldu ve neden">
-        <h4 className="paper-detail__subheading">Ne oldu ve neden</h4>
+      <section className="paper-detail__why" aria-label="What happened and why">
+        <h4 className="paper-detail__subheading">What happened and why</h4>
         <ol className="paper-events">
           {position.events.map((event) => (
             <li
@@ -267,7 +269,7 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
               }
             >
               <p className="paper-events__title">
-                {event.important && <span className="paper-events__marker">Önemli: </span>}
+                {event.important && <span className="paper-events__marker">Important: </span>}
                 {event.title}
                 {event.marketTime && (
                   <span className="paper-events__time"> · {formatTimestamp(event.marketTime)}</span>
@@ -290,89 +292,89 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
       </section>
 
       {isPro && (
-        <section className="paper-detail__pro" aria-label="Simülasyon ayrıntıları">
-          <h4 className="paper-detail__subheading">Simülasyon kuralları ve kaynak</h4>
+        <section className="paper-detail__pro" aria-label="Simulation details">
+          <h4 className="paper-detail__subheading">Simulation rules and source</h4>
           <dl className="paper-detail__grid">
             <div>
-              <dt>Kural sürümü</dt>
+              <dt>Rules version</dt>
               <dd>{dto.simulation.rules_version}</dd>
             </div>
             <div>
-              <dt>Giriş modeli</dt>
+              <dt>Entry model</dt>
               <dd>{dto.simulation.entry_model}</dd>
             </div>
             <div>
-              <dt>Stop dolum modeli</dt>
+              <dt>Stop fill model</dt>
               <dd>{dto.simulation.stop_fill_model}</dd>
             </div>
             <div>
-              <dt>Hedef dolum modeli</dt>
+              <dt>Target fill model</dt>
               <dd>{dto.simulation.target_fill_model}</dd>
             </div>
             <div>
-              <dt>Aynı çubuk politikası</dt>
+              <dt>Same-bar policy</dt>
               <dd>{dto.simulation.same_bar}</dd>
             </div>
             <div>
-              <dt>Kayma</dt>
+              <dt>Slippage</dt>
               <dd>
                 {dto.simulation.slippage_mode}
                 {dto.simulation.slippage_points ? ` (${dto.simulation.slippage_points})` : ''}
               </dd>
             </div>
             <div>
-              <dt>Ücret</dt>
+              <dt>Fee</dt>
               <dd>
                 {dto.simulation.fee_mode}
                 {dto.simulation.fee_per_unit
-                  ? ` (${dto.simulation.fee_per_unit}, kullanıcı tanımlı)`
+                  ? ` (${dto.simulation.fee_per_unit}, user-defined)`
                   : ''}
               </dd>
             </div>
             <div>
-              <dt>Dolumların kaynağı</dt>
+              <dt>Source of fills</dt>
               <dd>
                 {dto.provenance.fills} · {dto.provenance.market_data}
               </dd>
             </div>
             <div>
-              <dt>Nokta değeri</dt>
+              <dt>Point value</dt>
               <dd>
                 {dto.provenance.point_value} ({dto.provenance.point_value_status})
               </dd>
             </div>
             <div>
-              <dt>Varlık sınıfı</dt>
+              <dt>Asset class</dt>
               <dd>
                 {dto.provenance.asset_class} ({dto.provenance.asset_class_status})
               </dd>
             </div>
             <div>
-              <dt>Risk motoru</dt>
+              <dt>Risk Engine</dt>
               <dd>
                 {dto.risk.outcome} — {dto.risk.reason}
               </dd>
             </div>
             <div>
-              <dt>Köken</dt>
+              <dt>Origin</dt>
               <dd>{dto.origin}</dd>
             </div>
           </dl>
           <button type="button" onClick={() => void loadBars()}>
-            Uygulanan çubukları göster ({dto.bars_applied})
+            Show applied bars ({dto.bars_applied})
           </button>
           {bars && (
             <div className="paper-table-scroll">
               <table className="paper-table">
-                <caption>Uygulanan çubuklar (ilk sayfa)</caption>
+                <caption>Applied bars (first page)</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Sıra</th>
-                    <th scope="col">Açılış zamanı</th>
-                    <th scope="col">A</th>
-                    <th scope="col">Y</th>
-                    <th scope="col">D</th>
-                    <th scope="col">K</th>
+                    <th scope="col">Sequence</th>
+                    <th scope="col">Open time</th>
+                    <th scope="col">O</th>
+                    <th scope="col">H</th>
+                    <th scope="col">L</th>
+                    <th scope="col">C</th>
                   </tr>
                 </thead>
                 <tbody>

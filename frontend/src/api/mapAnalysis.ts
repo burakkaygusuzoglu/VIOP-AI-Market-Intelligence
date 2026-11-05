@@ -306,7 +306,7 @@ export function mapAnalysis(dto: AnalysisResponseDto): AnalysisReadModel {
     timeframe: item.timeframe,
     direction: toDirection(item.direction),
     confirmation: toConfirmation(item.confirmation),
-    summary: item.usable ? item.verdict : `Kullanılamaz: ${item.verdict}`,
+    summary: item.usable ? item.verdict : `Unusable: ${item.verdict}`,
     issues: item.issues.map((issue) => ({
       code: issue.code,
       severity: issue.severity,

@@ -647,6 +647,44 @@ def _strip(node: Any) -> Any:
     return node
 
 
+PROSE_PATH = Path(__file__).with_name("phase8_prose_en.json")
+"""Phase 8 Turkish prose -> the English wording the API now returns.
+
+English product standardisation translated the user-facing sentences in the
+analysis response and nothing else. The baseline is never rewritten, so the
+current response is mapped back through this reviewed, exact-string table
+before digesting: the digest still proves that every key, enum, number and
+identifier is byte-for-byte what Phase 8 produced, and that the only changed
+leaves are the sentences listed here."""
+
+
+def phase8_prose_pairs() -> list[tuple[str, str]]:
+    """The reviewed (Phase 8 Turkish, current English) sentence pairs."""
+    pairs: list[list[str]] = json.loads(PROSE_PATH.read_text(encoding="utf-8"))["prose"]
+    return [(turkish, english) for turkish, english in pairs]
+
+
+def phase8_prose() -> dict[str, str]:
+    """English sentence -> the Phase 8 Turkish sentence it replaced.
+
+    Several English sentences may map to one Phase 8 sentence (Phase 8 printed
+    a raw ``None`` for two different sizing outcomes); one English sentence may
+    never map to two, which ``test_the_prose_table_changes_wording_only``
+    enforces.
+    """
+    return {english: turkish for turkish, english in phase8_prose_pairs()}
+
+
+def restore_phase8_prose(node: Any, reverse: dict[str, str]) -> Any:
+    if isinstance(node, dict):
+        return {key: restore_phase8_prose(value, reverse) for key, value in node.items()}
+    if isinstance(node, list):
+        return [restore_phase8_prose(item, reverse) for item in node]
+    if isinstance(node, str):
+        return reverse.get(node, node)
+    return node
+
+
 def response_digest(payload: dict[str, Any]) -> str:
     canonical = json.dumps(
         _strip(payload), sort_keys=True, ensure_ascii=False, separators=(",", ":")
@@ -726,6 +764,7 @@ def run_api_cases() -> dict[str, Any]:
         postgres_password=SecretStr("fixture-password"),  # TEST_FIXTURE value
         postgres_db="viop_test",
     )
+    reverse = phase8_prose()
     results: dict[str, Any] = {}
     for name, request, build in api_cases():
         app = create_app(settings)
@@ -733,7 +772,7 @@ def run_api_cases() -> dict[str, Any]:
         app.dependency_overrides[get_contract_metadata] = lambda p=provider: p
         with TestClient(app) as client:
             response = client.post("/api/analysis", json=request)
-        payload = response.json()
+        payload = restore_phase8_prose(response.json(), reverse)
         results[name] = {
             "status": response.status_code,
             "digest": response_digest(payload),

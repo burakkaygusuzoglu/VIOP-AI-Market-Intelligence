@@ -47,12 +47,12 @@ export function TechnicalPanel({ panels, showRaw = false }: TechnicalPanelProps)
     <section className="technical" aria-labelledby="technical-heading">
       <div className="technical__header">
         <h3 className="technical__heading" id="technical-heading">
-          Teknik göstergeler
+          Technical indicators
         </h3>
         {panels.length > 1 && (
           <div className="technical__tabs" role="group" aria-labelledby={groupId}>
             <span className="visually-hidden" id={groupId}>
-              Gösterge zaman dilimi
+              Indicator timeframe
             </span>
             {panels.map((item) => (
               <button
@@ -70,8 +70,9 @@ export function TechnicalPanel({ panels, showRaw = false }: TechnicalPanelProps)
       </div>
 
       <p className="technical__note">
-        Tüm değerler arka uçtaki Faz 1 motorundan gelir; arayüz hiçbirini yeniden hesaplamaz.
-        {!showRaw && ' Profesyonel görünüm tüm göstergeleri ve ham değerleri açar.'}
+        Every value comes from the backend's Phase 1 engine; the interface recalculates none of
+        them.
+        {!showRaw && ' Pro view shows every indicator and its raw value.'}
       </p>
 
       <dl className="technical__grid">

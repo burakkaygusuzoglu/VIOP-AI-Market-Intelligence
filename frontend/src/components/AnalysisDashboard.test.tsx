@@ -39,8 +39,8 @@ describe('WAIT and NO_TRADE never read the same', () => {
   it('renders WAIT with its own headline and a "not refused" meaning', () => {
     shown(waiting);
 
-    expect(screen.getByText('BEKLE')).toBeInTheDocument();
-    expect(screen.getByText(/Reddedilmiş değil/)).toBeInTheDocument();
+    expect(screen.getByText('WAIT')).toBeInTheDocument();
+    expect(screen.getByText(/It has not been rejected/)).toBeInTheDocument();
   });
 
   it('renders NO_TRADE as a blocker that waiting will not fix', () => {
@@ -48,8 +48,8 @@ describe('WAIT and NO_TRADE never read the same', () => {
 
     // Scoped to the headline: "İŞLEM YOK" legitimately appears twice, once as
     // the verdict and once in the list of actions policy still permits.
-    expect(container.querySelector('.action-card__headline')).toHaveTextContent('İŞLEM YOK');
-    expect(screen.getByText(/Beklemek bunu çözmez/)).toBeInTheDocument();
+    expect(container.querySelector('.action-card__headline')).toHaveTextContent('NO TRADE');
+    expect(screen.getByText(/Waiting does not resolve it/)).toBeInTheDocument();
   });
 
   it('gives the two states different tones', () => {
@@ -71,15 +71,15 @@ describe('a provider failure is a system state', () => {
   it('shows a system headline and no action', () => {
     shown(failed);
 
-    expect(screen.getByText('SENTEZ SERVİSİ YANIT VERMEDİ')).toBeInTheDocument();
-    expect(screen.getByText(/Piyasa hakkında hiçbir şey söylemez/)).toBeInTheDocument();
-    expect(screen.queryByText('BEKLE')).not.toBeInTheDocument();
-    expect(screen.queryByText('İŞLEM YOK')).not.toBeInTheDocument();
+    expect(screen.getByText('SYNTHESIS SERVICE DID NOT RESPOND')).toBeInTheDocument();
+    expect(screen.getByText(/says nothing about the market/)).toBeInTheDocument();
+    expect(screen.queryByText('WAIT')).not.toBeInTheDocument();
+    expect(screen.queryByText('NO TRADE')).not.toBeInTheDocument();
   });
 
   it('still reports what deterministic policy allowed', () => {
     shown(failed);
-    expect(screen.getByText(/İzin verilen durumlar/)).toBeInTheDocument();
+    expect(screen.getByText(/Permitted states/)).toBeInTheDocument();
   });
 
   it('does not use a directional tone', () => {
@@ -106,20 +106,24 @@ describe('setup quality never reads as a probability', () => {
 
   it('states outright that it is not a probability', () => {
     shown(waiting);
-    expect(screen.getByText(/olasılık değildir/)).toBeInTheDocument();
+    expect(screen.getByText(/not a probability/)).toBeInTheDocument();
   });
 
   it('makes no probability claim', () => {
     // Asserts against *claims*, not mentions. The card deliberately says
-    // "Kazanma ihtimalini ifade etmez" - a denial - and an earlier version of
+    // "It does not express a chance of winning" - a denial - and an earlier version of
     // this test flagged its own safety copy as a violation. What must never
     // appear is a number presented as odds.
     const { container } = shown(waiting);
     const text = container.textContent ?? '';
 
-    expect(text).not.toMatch(/\d+\s*%\s*(şans|ihtimal|olasılık|chance|probability)/i);
-    expect(text).not.toMatch(/(şans|ihtimal|olasılık)\w*\s*[:=]\s*%?\s*\d+/i);
-    expect(text).not.toMatch(/win\s*rate|kazanma oranı/i);
+    expect(text).not.toMatch(
+      /\d+\s*%\s*(şans|ihtimal|olasılık|chance|probability|likelihood|odds)/i,
+    );
+    expect(text).not.toMatch(
+      /(şans|ihtimal|olasılık|chance|probability|likelihood|odds)\w*\s*[:=]\s*%?\s*\d+/i,
+    );
+    expect(text).not.toMatch(/win\s*rate|winning\s+(rate|probability)|kazanma oranı/i);
     expect(text).not.toContain('72%');
   });
 });
@@ -134,13 +138,13 @@ describe('calculated and vision numbers stay distinguishable', () => {
 
     expect(screen.getByText(calculatedRsi.label)).toBeInTheDocument();
     expect(screen.getByText(visionRsi.label)).toBeInTheDocument();
-    expect(screen.getAllByText('Hesaplanan').length).toBeGreaterThan(0);
-    expect(screen.getByText('Görüntüden okundu')).toBeInTheDocument();
+    expect(screen.getAllByText('Calculated').length).toBeGreaterThan(0);
+    expect(screen.getByText('Read from image')).toBeInTheDocument();
   });
 
   it('marks the vision reading as not authoritative in text', () => {
     shown(waiting);
-    expect(screen.getAllByText(/yetkili değil/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/not authoritative/).length).toBeGreaterThan(0);
   });
 
   it('rounds the calculated indicator for display without losing the raw value', () => {
@@ -155,7 +159,7 @@ describe('calculated and vision numbers stay distinguishable', () => {
 
     expect(screen.getByText('24.66')).toBeInTheDocument();
     expect(screen.queryByText('24.658334322196957')).not.toBeInTheDocument();
-    expect(screen.getByTitle('Tam değer: 24.658334322196957')).toBeInTheDocument();
+    expect(screen.getByTitle('Exact value: 24.658334322196957')).toBeInTheDocument();
   });
 
   it('never adds decimal precision to a value read off a picture', () => {
@@ -166,7 +170,7 @@ describe('calculated and vision numbers stay distinguishable', () => {
 
     expect(screen.getByText('99')).toBeInTheDocument();
     expect(screen.queryByText('99.00')).toBeNull();
-    expect(screen.getByText('Görüntüden okundu')).toBeInTheDocument();
+    expect(screen.getByText('Read from image')).toBeInTheDocument();
   });
 });
 
@@ -177,7 +181,7 @@ describe('calculated and vision numbers stay distinguishable', () => {
 describe('a risk blocker is prominent', () => {
   it('announces a blocking outcome to assistive technology', () => {
     shown(blocked);
-    expect(screen.getByRole('alert')).toHaveTextContent('RİSK İZİN VERMİYOR');
+    expect(screen.getByRole('alert')).toHaveTextContent('RISK DOES NOT PERMIT');
   });
 
   it('is not behind a collapsed section', () => {
@@ -187,7 +191,7 @@ describe('a risk blocker is prominent', () => {
 
   it('shows the blocking finding text, not just a code', () => {
     shown(blocked);
-    expect(screen.getByText(/Sizing sıfır kontrata izin veriyor/)).toBeInTheDocument();
+    expect(screen.getByText(/Sizing permits zero contracts/)).toBeInTheDocument();
   });
 
   it('does not raise an alert when nothing blocks', () => {
@@ -203,15 +207,15 @@ describe('a risk blocker is prominent', () => {
 describe('missing and forming states stay honest', () => {
   it('shows missing information in beginner mode too', () => {
     shown(waiting);
-    expect(screen.getByText(/15M hacim verisi sağlanmadı/)).toBeInTheDocument();
+    expect(screen.getByText(/15M volume data was not supplied/)).toBeInTheDocument();
   });
 
   it('distinguishes a forming entry from a confirmed one', () => {
     shown(waiting);
     const ladder = screen.getByRole('table');
 
-    expect(within(ladder).getByText('Oluşuyor')).toBeInTheDocument();
-    expect(within(ladder).getAllByText('Teyitli').length).toBeGreaterThan(0);
+    expect(within(ladder).getByText('Forming')).toBeInTheDocument();
+    expect(within(ladder).getAllByText('Confirmed').length).toBeGreaterThan(0);
   });
 
   it('keeps the four roles in canonical order and never averages them', () => {
@@ -243,13 +247,13 @@ describe('missing and forming states stay honest', () => {
 describe('the rendered page contradicts itself nowhere', () => {
   it('shows zero permitted contracts when risk refuses the position', () => {
     // Regression. The blocked view rendered "RİSK İZİN VERMİYOR" directly
-    // above "İzin verilen kontrat: 4". Every test passed; a reader would have
+    // above "Allowed contracts: 4". Every test passed; a reader would have
     // believed the four.
     const { container } = shown(blocked);
     const risk = container.querySelector('.risk');
     const value = risk?.querySelector('.numeric-fact__value');
 
-    expect(risk).toHaveTextContent('RİSK İZİN VERMİYOR');
+    expect(risk).toHaveTextContent('RISK DOES NOT PERMIT');
     expect(value).toHaveTextContent('0');
   });
 
@@ -283,11 +287,11 @@ describe('the rendered page contradicts itself nowhere', () => {
   it('presents the English engine constant as a machine tag, not as copy', () => {
     // `HEURISTIC SETUP QUALITY` is a domain constant that exists to stop the
     // score reading as a probability, so it is shown - but it was rendered as
-    // a bare Turkish-styled paragraph and looked like missed translation.
+    // a bare paragraph styled like copy and looked like a missed translation.
     const { container } = shown(waiting);
     const tag = container.querySelector('.quality__tag');
 
-    expect(tag).toHaveTextContent('Motor etiketi');
+    expect(tag).toHaveTextContent('Engine label');
     expect(tag?.querySelector('code')).toHaveTextContent('HEURISTIC SETUP QUALITY');
   });
 });
@@ -300,7 +304,7 @@ describe('beginner and pro show the same truth', () => {
   it('shows the blocker in both modes', () => {
     for (const mode of ['BEGINNER', 'PRO'] as const) {
       const { unmount } = shown(blocked, mode);
-      expect(screen.getByText('RİSK İZİN VERMİYOR')).toBeInTheDocument();
+      expect(screen.getByText('RISK DOES NOT PERMIT')).toBeInTheDocument();
       unmount();
     }
   });
@@ -320,9 +324,9 @@ describe('beginner and pro show the same truth', () => {
     render(<ModeToggle mode={mode} onChange={(next) => (mode = next)} />);
 
     await user.tab();
-    expect(screen.getByRole('radio', { name: /Başlangıç/ })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: /Beginner/ })).toHaveFocus();
 
-    await user.click(screen.getByRole('radio', { name: /Profesyonel/ }));
+    await user.click(screen.getByRole('radio', { name: /Pro/ }));
     expect(mode).toBe('PRO');
   });
 });

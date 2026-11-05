@@ -1,6 +1,6 @@
 """Beginner statements, and the traceability rule that keeps them honest.
 
-The Level 1 layer says things like *"Trend alıcıları destekliyor."* rather than
+The Level 1 layer says things like *"The trend supports buyers."* rather than
 *"EMA20 > EMA50 > EMA200"*. That simplification is only safe if every sentence
 can be walked back to the deterministic observation that produced it, so a
 `Statement` **carries its evidence**. Nothing constructs a sentence from
@@ -94,7 +94,7 @@ class Statement:
 
 @dataclass(frozen=True, slots=True)
 class SimpleExplanation:
-    """Level 1 of §8: what is happening, in plain Turkish.
+    """Level 1 of §8: what is happening, in plain English.
 
     Holds no score, no action and no probability. It is a list of sentences
     and the evidence behind them.

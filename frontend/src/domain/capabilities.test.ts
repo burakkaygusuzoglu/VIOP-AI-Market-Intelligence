@@ -115,7 +115,7 @@ describe('nothing later-phase is advertised as working', () => {
     const paper = capability('paper-trading');
     expect(paper?.state).toBe('ENDPOINT_NOT_WIRED');
     expect(paper?.endpoint).toBe('POST /api/paper/positions');
-    expect(paper?.detail).toMatch(/reddeder/);
-    expect(paper?.detail).toMatch(/emir yürütme kalıcı olarak devre dışı/);
+    expect(paper?.detail).toMatch(/refuses every new paper position/);
+    expect(paper?.detail).toMatch(/order execution is permanently disabled/);
   });
 });

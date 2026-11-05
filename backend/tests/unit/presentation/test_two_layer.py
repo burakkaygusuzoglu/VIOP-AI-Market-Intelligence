@@ -165,13 +165,13 @@ def test_a_statement_without_evidence_cannot_be_constructed() -> None:
         Statement(
             topic=StatementTopic.TREND,
             tone=StatementTone.SUPPORTIVE,
-            text="Trend alıcıları destekliyor.",
+            text="The trend supports buyers.",
         )
 
 
 @pytest.mark.unit
 def test_the_beginner_layer_quotes_no_indicator_value() -> None:
-    """§5: show "trend gücü orta", not "ADX 28".
+    """§5: show "trend strength is moderate", not "ADX 28".
 
     Any digit in a beginner sentence would be a number the layer chose to
     surface; the only ones allowed are counts of outstanding conditions, which
@@ -271,6 +271,7 @@ def test_a_data_gap_is_never_described_as_neutral() -> None:
     result = present_analysis(analysis(roles=(TimeframeRole.REGIME,)))
     for statement in result.simple.data_gaps:
         assert "nötr" not in statement.text.lower()
+        assert "neutral" not in statement.text.lower()
         assert statement.tone is StatementTone.UNAVAILABLE
 
 
@@ -279,7 +280,7 @@ def test_unsupplied_contract_data_is_reported_unavailable() -> None:
     detail = build_technical_detail(analysis())
     for row in detail.futures:
         assert not row.is_available
-        assert "sağlanmadı" in row.detail
+        assert "no contract data supplied" in row.detail
 
 
 @pytest.mark.unit

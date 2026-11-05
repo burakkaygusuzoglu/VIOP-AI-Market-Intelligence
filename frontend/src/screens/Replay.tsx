@@ -103,7 +103,7 @@ export function ReplayScreen({ mode, onBack }: ReplayScreenProps) {
 
   const report = useCallback((cause: unknown) => {
     if (cause instanceof DOMException && cause.name === 'AbortError') return;
-    setError(cause instanceof ApiError ? cause.message : 'İstek tamamlanamadı.');
+    setError(cause instanceof ApiError ? cause.message : 'The request could not be completed.');
   }, []);
 
   const accept = useCallback((incoming: ReplaySessionDto) => {
@@ -236,11 +236,12 @@ export function ReplayScreen({ mode, onBack }: ReplayScreenProps) {
 
   return (
     <div className="replay-screen">
-      <section className="replay-screen__banner" role="note" aria-label="Simülasyon uyarısı">
-        <p className="replay-screen__banner-title">GEÇMİŞE SARMA — SİMÜLASYON</p>
+      <section className="replay-screen__banner" role="note" aria-label="Simulation notice">
+        <p className="replay-screen__banner-title">MARKET REPLAY — SIMULATION</p>
         <p>
-          Kendi yüklediğiniz geçmiş veriyi mum mum ileri sararsınız. Her sayı, seçtiğiniz geçmiş ana
-          göre hesaplanır; o anda kapanmamış hiçbir mum gösterilmez. Gerçek emir oluşturulmaz.
+          You step candle by candle through historical data you uploaded yourself. Every number is
+          calculated for the historical moment you chose; no candle still open at that moment is
+          shown. No real order is created.
         </p>
       </section>
 
@@ -252,7 +253,7 @@ export function ReplayScreen({ mode, onBack }: ReplayScreenProps) {
 
       <div className="replay-screen__controls">
         <button type="button" onClick={onBack}>
-          Panele dön
+          Back to dashboard
         </button>
       </div>
 
@@ -330,23 +331,23 @@ function Workspace(props: WorkspaceProps) {
   return (
     <div className="replay-workspace">
       <section className="replay-workspace__cursor" aria-labelledby="replay-cursor-heading">
-        <h3 id="replay-cursor-heading">Geçmiş piyasa anı</h3>
+        <h3 id="replay-cursor-heading">Historical market time</h3>
         <p className="replay-workspace__clock">{formatTimestamp(session.cursor.replay_as_of)}</p>
         <dl className="replay-workspace__facts">
           <div>
-            <dt>Enstrüman</dt>
+            <dt>Instrument</dt>
             <dd>{session.plan.symbol}</dd>
           </div>
           <div>
-            <dt>Adım zaman dilimi</dt>
+            <dt>Step timeframe</dt>
             <dd>{session.plan.driver_timeframe}</dd>
           </div>
           <div>
-            <dt>Durum</dt>
+            <dt>Status</dt>
             <dd>{REPLAY_STATE_LABEL[session.cursor.state] ?? session.cursor.state}</dd>
           </div>
           <div>
-            <dt>Açıklanan mum</dt>
+            <dt>Revealed candles</dt>
             <dd>
               {session.cursor.revealed_driver_candles} / {session.cursor.driver_total_candles}
             </dd>
@@ -354,22 +355,22 @@ function Workspace(props: WorkspaceProps) {
           {mode === 'PRO' && (
             <>
               <div>
-                <dt>Sürüm</dt>
+                <dt>Version</dt>
                 <dd>{session.cursor.version}</dd>
               </div>
               <div>
-                <dt>Veri kümesi</dt>
+                <dt>Dataset</dt>
                 <dd>{session.dataset.dataset_id}</dd>
               </div>
               <div>
-                <dt>Başlangıç</dt>
+                <dt>Start</dt>
                 <dd>{formatTimestamp(session.plan.replay_start)}</dd>
               </div>
             </>
           )}
         </dl>
         <p className="replay-workspace__provenance">
-          Veri: kullanıcı yüklemesi geçmiş veri · Dolumlar: simülasyon · Emir yürütme: devre dışı
+          Data: user-uploaded historical data · Fills: simulated · Order execution: disabled
         </p>
       </section>
 
@@ -389,8 +390,8 @@ function Workspace(props: WorkspaceProps) {
       />
 
       <section className="replay-workspace__chart" aria-labelledby="replay-chart-heading">
-        <h3 id="replay-chart-heading">Açıklanmış mumlar</h3>
-        <div className="replay-workspace__tabs" role="tablist" aria-label="Zaman dilimi">
+        <h3 id="replay-chart-heading">Revealed candles</h3>
+        <div className="replay-workspace__tabs" role="tablist" aria-label="Timeframe">
           {timeframesOf(session).map((timeframe) => (
             <button
               key={timeframe}
@@ -404,14 +405,14 @@ function Workspace(props: WorkspaceProps) {
           ))}
         </div>
         {window === null ? (
-          <p>Bu zaman dilimi bu veri kümesinde yok.</p>
+          <p>This timeframe is not in this dataset.</p>
         ) : (
           <>
             <p className="replay-workspace__window">
-              {window.revealed} mum açıklandı, {window.datasetTotal} mum veri kümesinde var
+              {window.revealed} candles revealed of {window.datasetTotal} in the dataset
               {window.truncated
-                ? `; grafikte son ${window.candles.length} tanesi çizildi.`
-                : '; hepsi çizildi.'}
+                ? `; the latest ${window.candles.length} are drawn on the chart.`
+                : '; all are drawn.'}
             </p>
             <CandlestickChart series={toChartSeries(window)} symbol={session.plan.symbol} />
           </>
@@ -419,17 +420,17 @@ function Workspace(props: WorkspaceProps) {
       </section>
 
       <section className="replay-workspace__availability" aria-labelledby="replay-avail-heading">
-        <h3 id="replay-avail-heading">Zaman dilimi uygunluğu</h3>
+        <h3 id="replay-avail-heading">Timeframe availability</h3>
         <div className="replay-table__scroll">
           <table className="replay-table">
             <caption className="replay-table__caption">
-              Bir mum, ancak kapanışı geçmiş piyasa anına eşit veya ondan önceyse görünür.
+              A candle is visible only if it closed at or before the historical market time.
             </caption>
             <thead>
               <tr>
-                <th scope="col">Zaman dilimi</th>
-                <th scope="col">Açıklanan</th>
-                <th scope="col">Veri kümesinde</th>
+                <th scope="col">Timeframe</th>
+                <th scope="col">Revealed</th>
+                <th scope="col">In dataset</th>
               </tr>
             </thead>
             <tbody>
@@ -447,20 +448,20 @@ function Workspace(props: WorkspaceProps) {
 
       {props.analysis !== null && (
         <section className="replay-workspace__analysis" aria-labelledby="replay-analysis-heading">
-          <h3 id="replay-analysis-heading">Bu andaki analiz</h3>
+          <h3 id="replay-analysis-heading">Analysis at this moment</h3>
           <p>
-            Analiz anı: <strong>{formatTimestamp(props.analysis.replay_as_of)}</strong>
+            Analysis time: <strong>{formatTimestamp(props.analysis.replay_as_of)}</strong>
           </p>
           <p>
             {props.analysis.analysis.technical_available
-              ? 'Deterministik analiz, yalnızca bu ana kadar kapanmış mumlarla üretildi.'
-              : 'Bu anda analiz için yeterli kapanmış mum yok.'}
+              ? 'The deterministic analysis was produced only from candles closed by this moment.'
+              : 'There are not enough closed candles for an analysis at this moment.'}
           </p>
           <ul className="replay-workspace__timeframes">
             {props.analysis.analysis.timeframes.map((item) => (
               <li key={item.timeframe}>
-                {item.timeframe}: {item.candle_count} mum
-                {item.usable ? '' : ' · analize katılmadı'}
+                {item.timeframe}: {item.candle_count} candles
+                {item.usable ? '' : ' · not included in the analysis'}
               </li>
             ))}
           </ul>
@@ -468,19 +469,19 @@ function Workspace(props: WorkspaceProps) {
       )}
 
       <section className="replay-workspace__positions" aria-labelledby="replay-positions-heading">
-        <h3 id="replay-positions-heading">Bu oturumun simülasyon pozisyonları</h3>
+        <h3 id="replay-positions-heading">Simulated positions in this session</h3>
         {props.positions.length === 0 ? (
-          <p>Bu oturumda henüz pozisyon açılmadı.</p>
+          <p>No position has been opened in this session yet.</p>
         ) : (
           <div className="replay-table__scroll">
             <table className="replay-table">
               <thead>
                 <tr>
-                  <th scope="col">Pozisyon</th>
-                  <th scope="col">Yön</th>
-                  <th scope="col">Durum</th>
-                  <th scope="col">Gerçekleşen (brüt)</th>
-                  <th scope="col">İşlenen çubuk</th>
+                  <th scope="col">Position</th>
+                  <th scope="col">Direction</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Realized (gross)</th>
+                  <th scope="col">Bars processed</th>
                 </tr>
               </thead>
               <tbody>
@@ -502,8 +503,8 @@ function Workspace(props: WorkspaceProps) {
       {props.performance !== null && (
         <section className="replay-workspace__performance">
           <p className="replay-workspace__scope">
-            Bu ölçümler yalnızca bu oturumun {props.performance.position_ids.length} pozisyonunu
-            kapsar.
+            These metrics cover only the {props.performance.position_ids.length} positions of this
+            session.
           </p>
           <PerformanceOverview dto={props.performance.performance} mode={mode} />
         </section>
@@ -522,9 +523,9 @@ interface SessionListProps {
 function SessionList({ items, onOpen }: SessionListProps) {
   return (
     <section className="replay-sessions" aria-labelledby="replay-sessions-heading">
-      <h3 id="replay-sessions-heading">Kayıtlı geçmişe sarma oturumları</h3>
+      <h3 id="replay-sessions-heading">Saved market replay sessions</h3>
       {items.length === 0 ? (
-        <p>Henüz oturum yok. Aşağıdan geçmiş veri yükleyerek başlayın.</p>
+        <p>No sessions yet. Start by uploading historical data below.</p>
       ) : (
         <ul className="replay-sessions__list">
           {items.map((item) => (
@@ -533,7 +534,7 @@ function SessionList({ items, onOpen }: SessionListProps) {
                 <span className="replay-sessions__symbol">{item.symbol}</span>
                 <span>{formatTimestamp(item.replay_as_of)}</span>
                 <span>
-                  {item.revealed_driver_candles} / {item.driver_total_candles} mum
+                  {item.revealed_driver_candles} / {item.driver_total_candles} candles
                 </span>
                 <span>{REPLAY_STATE_LABEL[item.state] ?? item.state}</span>
               </button>
@@ -572,25 +573,25 @@ function CreateReplayForm({ onCreate, busy }: CreateReplayFormProps) {
 
   return (
     <section className="replay-create" aria-labelledby="replay-create-heading">
-      <h3 id="replay-create-heading">Yeni geçmişe sarma oturumu</h3>
+      <h3 id="replay-create-heading">New market replay session</h3>
       <p>
-        Her zaman dilimi için kendi geçmiş OHLCV dosyanızı yükleyin. Adım zaman dilimi, bir adımın
-        kaç mum ilerlettiğini belirler ve yüklenen dosyalar arasında olmalıdır.
+        Upload your own historical OHLCV file for each timeframe. The step timeframe sets how many
+        candles one step advances and must be among the uploaded files.
       </p>
 
-      <label htmlFor={symbolId}>Enstrüman kodu</label>
+      <label htmlFor={symbolId}>Instrument code</label>
       <input
         id={symbolId}
         value={symbol}
         onChange={(event) => setSymbol(event.target.value)}
-        placeholder="Örn. dosyanızdaki kod"
+        placeholder="e.g. the code in your file"
       />
       <p className="replay-create__hint">
-        Yazdığınız kod doğrulanmış sözleşme meta verisi değildir: çarpan, tik veya teminat bilgisi
-        buradan türetilmez.
+        The code you type is not verified contract metadata: no multiplier, tick or margin
+        information is derived from it.
       </p>
 
-      <label htmlFor={startId}>Başlangıç anı (UTC)</label>
+      <label htmlFor={startId}>Start time (UTC)</label>
       <input
         id={startId}
         type="datetime-local"
@@ -598,11 +599,11 @@ function CreateReplayForm({ onCreate, busy }: CreateReplayFormProps) {
         onChange={(event) => setStart(event.target.value)}
       />
       <p className="replay-create__hint">
-        Bu andan önce kapanmış mumlar ısınma geçmişi olarak kullanılabilir; sonrası yalnızca adım
-        adım açılır.
+        Candles closed before this moment can be used as warm-up history; later ones are revealed
+        only step by step.
       </p>
 
-      <label htmlFor={driverId}>Adım zaman dilimi</label>
+      <label htmlFor={driverId}>Step timeframe</label>
       <select
         id={driverId}
         value={driver}
@@ -618,7 +619,7 @@ function CreateReplayForm({ onCreate, busy }: CreateReplayFormProps) {
       <ul className="replay-create__files">
         {TIMEFRAMES.map((code) => (
           <li key={code}>
-            <label htmlFor={`replay-file-${code}`}>{code} verisi</label>
+            <label htmlFor={`replay-file-${code}`}>{code} data</label>
             <input
               id={`replay-file-${code}`}
               type="file"
@@ -628,7 +629,7 @@ function CreateReplayForm({ onCreate, busy }: CreateReplayFormProps) {
                 if (file) void choose(code, file);
               }}
             />
-            <span>{files[code]?.name ?? 'Yüklenmedi'}</span>
+            <span>{files[code]?.name ?? 'Not uploaded'}</span>
           </li>
         ))}
       </ul>
@@ -649,7 +650,7 @@ function CreateReplayForm({ onCreate, busy }: CreateReplayFormProps) {
           })
         }
       >
-        OTURUMU BAŞLAT
+        START SESSION
       </button>
     </section>
   );

@@ -83,8 +83,8 @@ in Part 2B, where it reached PostgreSQL and came back as a false
 "journal unreachable" 503."""
 
 _DISABLED_DETAIL = (
-    "Gölge modu kapalı. Yalnızca yerel geliştirme ortamında, LIVE_SIMULATION_ENABLED=true "
-    "ile açıkça etkinleştirildiğinde çalışır; üretimde hiçbir zaman açılmaz."
+    "Shadow Mode is disabled. It runs only in a local development environment when "
+    "explicitly enabled with LIVE_SIMULATION_ENABLED=true, and never in production."
 )
 
 _STATUS: dict[WorkspaceErrorKind, int] = {

@@ -154,13 +154,13 @@ SessionId = Annotated[str, Path(pattern=SESSION_ID_PATTERN)]
 DEFAULT_HEARTBEAT_SECONDS = 15.0
 
 _DISABLED_DETAIL = (
-    "Canlı akış çalışma alanı kapalı. Yalnızca yerel geliştirme ortamında, açıkça "
-    "LIVE_SIMULATION_ENABLED=true ile etkinleştirildiğinde açılır; üretimde hiçbir zaman "
-    "açılmaz. Bu uygulamada kimlik doğrulama ve kullanıcı başına kaynak yalıtımı yok."
+    "The live streaming workspace is disabled. It opens only in a local development "
+    "environment when explicitly enabled with LIVE_SIMULATION_ENABLED=true, and never in "
+    "production. This application has no authentication and no per-user resource isolation."
 )
 _AVAILABLE_DETAIL = (
-    "Saklanan geçmiş veri kümeleri canlı akış altyapısından oynatılır. Borsaya bağlı "
-    "değildir; fiyatlar güncel piyasa fiyatı değildir. Emir oluşturulmaz."
+    "Stored historical datasets are played back through the live streaming pipeline. It is "
+    "not connected to an exchange; prices are not current market prices. No orders are created."
 )
 
 _STATUS: dict[WorkspaceErrorKind, int] = {

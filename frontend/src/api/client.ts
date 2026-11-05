@@ -129,7 +129,7 @@ function detailOf(payload: unknown): string | null {
     // twenty and read as complete.
     const omitted = (payload as { omitted_error_count?: unknown }).omitted_error_count;
     const total = detail.length + (typeof omitted === 'number' ? omitted : 0);
-    return `Girdi doğrulanamadı (${total} sorun).`;
+    return `The input could not be validated (${total} problem(s)).`;
   }
   return null;
 }

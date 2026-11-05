@@ -41,25 +41,25 @@ describe('the asset class is shown only from a contract record', () => {
   it('says nothing about asset class when no contract record exists', () => {
     render(<RiskSummaryCard risk={withContract(null)} />);
 
-    expect(screen.queryByText(/Varlık sınıfı/)).toBeNull();
+    expect(screen.queryByText(/Asset class/)).toBeNull();
   });
 
   it('names a futures contract record', () => {
     render(<RiskSummaryCard risk={withContract({})} />);
 
-    expect(screen.getByText(/Varlık sınıfı: Vadeli işlem sözleşmesi/)).toBeInTheDocument();
+    expect(screen.getByText(/Asset class: Futures contract/)).toBeInTheDocument();
   });
 
   it('labels an unverified classification in Beginner mode', () => {
     render(<RiskSummaryCard risk={withContract({ asset_class_status: 'TEST_FIXTURE' })} />);
 
-    expect(screen.getByText(/Varlık sınıfı/)).toHaveTextContent('(doğrulanmadı)');
+    expect(screen.getByText(/Asset class/)).toHaveTextContent('(not verified)');
   });
 
   it('shows the raw provenance in Pro mode', () => {
     render(<RiskSummaryCard risk={withContract({})} showRaw />);
 
-    expect(screen.getByText(/Varlık sınıfı/)).toHaveTextContent('(TEST_FIXTURE)');
+    expect(screen.getByText(/Asset class/)).toHaveTextContent('(TEST_FIXTURE)');
   });
 
   it('does not caveat a verified classification', () => {
@@ -69,13 +69,13 @@ describe('the asset class is shown only from a contract record', () => {
       />,
     );
 
-    expect(screen.getByText(/Varlık sınıfı/)).not.toHaveTextContent('doğrulanmadı');
+    expect(screen.getByText(/Asset class/)).not.toHaveTextContent('not verified');
   });
 
   it('never translates an unimplemented class into something that sounds supported', () => {
     render(<RiskSummaryCard risk={withContract({ asset_class: 'CRYPTO_SPOT' })} />);
 
-    const line = screen.getByText(/Varlık sınıfı/);
+    const line = screen.getByText(/Asset class/);
     expect(line).toHaveTextContent('CRYPTO_SPOT');
     expect(line).not.toHaveTextContent(/kripto/i);
   });
@@ -95,7 +95,7 @@ describe('the asset class is shown only from a contract record', () => {
     render(<RiskSummaryCard risk={risk} />);
 
     expect(risk.contract?.assetClass ?? null).toBeNull();
-    expect(screen.queryByText(/Varlık sınıfı/)).toBeNull();
+    expect(screen.queryByText(/Asset class/)).toBeNull();
   });
 });
 

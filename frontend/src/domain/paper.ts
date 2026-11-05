@@ -33,21 +33,21 @@ export function toPaperState(value: string): PaperState {
   return (STATES as readonly string[]).includes(value) ? (value as PaperState) : 'UNKNOWN';
 }
 
-/** Turkish label plus a word that says the same thing without colour (§49). */
+/** A label plus a word that says the same thing without colour (§49). */
 export const STATE_LABEL: Record<PaperState, string> = {
-  PENDING_ENTRY: 'Giriş bekleniyor',
-  OPEN: 'Açık',
-  PARTIALLY_CLOSED: 'Kısmen kapandı',
-  AMBIGUOUS_HALTED: 'Belirsiz çubuk — donduruldu',
-  CLOSED: 'Kapandı',
-  CANCELLED: 'İptal edildi',
-  REJECTED: 'Giriş reddedildi',
-  UNKNOWN: 'Bilinmeyen durum',
+  PENDING_ENTRY: 'Entry pending',
+  OPEN: 'Open',
+  PARTIALLY_CLOSED: 'Partially closed',
+  AMBIGUOUS_HALTED: 'Ambiguous bar — halted',
+  CLOSED: 'Closed',
+  CANCELLED: 'Cancelled',
+  REJECTED: 'Entry rejected',
+  UNKNOWN: 'Unknown state',
 };
 
 export const DIRECTION_LABEL: Record<string, string> = {
-  LONG: 'Uzun (LONG)',
-  SHORT: 'Kısa (SHORT)',
+  LONG: 'Long',
+  SHORT: 'Short',
 };
 
 export interface PaperActions {
@@ -144,78 +144,78 @@ export function describeEvent(event: PaperEventDto): PaperEventView {
     case 'POSITION_CREATED':
       return {
         ...base,
-        title: 'Simülasyon pozisyonu oluşturuldu',
-        detail: `Risk motoru sonucu: ${d.risk_outcome ?? '—'}. Planlanan giriş ${d.intended_entry ?? '—'}, stop ${d.stop ?? '—'}. Kurallar: ${d.rules_version ?? '—'}.`,
+        title: 'Simulated position created',
+        detail: `Risk Engine outcome: ${d.risk_outcome ?? '—'}. Planned entry ${d.intended_entry ?? '—'}, stop ${d.stop ?? '—'}. Rules: ${d.rules_version ?? '—'}.`,
         important: false,
       };
     case 'ENTRY_FILLED':
       return {
         ...base,
-        title: 'Giriş simüle edildi',
-        detail: `Planlanan ${d.intended_entry ?? '—'}; sonraki çubuğun açılışı ${d.reference_price ?? '—'}, kayma ${d.slippage ?? '—'} → simüle dolum ${d.fill_price ?? '—'} (${d.quantity ?? '—'} birim).`,
+        title: 'Entry simulated',
+        detail: `Planned ${d.intended_entry ?? '—'}; next bar open ${d.reference_price ?? '—'}, slippage ${d.slippage ?? '—'} → simulated fill ${d.fill_price ?? '—'} (${d.quantity ?? '—'} units).`,
         important: false,
       };
     case 'ENTRY_REJECTED':
       return {
         ...base,
-        title: 'Giriş reddedildi — pozisyon açılmadı',
+        title: 'Entry rejected — no position opened',
         detail: d.reason ?? '',
         important: true,
       };
     case 'TARGET_FILLED':
       return {
         ...base,
-        title: `Hedef ${d.target ?? '?'} simüle edildi`,
-        detail: `Hedef fiyatı ${d.trigger_price ?? '—'} → dolum ${d.fill_price ?? '—'}${yes(d.gap) ? ' (açılış boşluğu; fiyat iyileşmesi varsayılmadı)' : ''}. ${d.quantity ?? '—'} birim kapandı, ${d.remaining ?? '—'} kaldı.`,
+        title: `Target ${d.target ?? '?'} simulated`,
+        detail: `Target price ${d.trigger_price ?? '—'} → fill ${d.fill_price ?? '—'}${yes(d.gap) ? ' (opening gap; no price improvement assumed)' : ''}. ${d.quantity ?? '—'} units closed, ${d.remaining ?? '—'} remaining.`,
         important: false,
       };
     case 'STOP_FILLED':
       return {
         ...base,
-        title: yes(d.ambiguous) ? 'Stop simüle edildi — belirsiz çubuk' : 'Stop simüle edildi',
-        detail: `Tetik ${d.trigger_price ?? '—'} → dolum ${d.fill_price ?? '—'}${yes(d.gap) ? ' (açılış stopun ötesindeydi; ilk mevcut fiyat kullanıldı)' : ''}. ${d.quantity ?? '—'} birim kapandı.${yes(d.ambiguous) ? ` Aynı çubukta hedef ${d.targets_also_touched ?? ''} de görüldü; sıra bilinemediği için stop önce varsayıldı.` : ''}`,
+        title: yes(d.ambiguous) ? 'Stop simulated — ambiguous bar' : 'Stop simulated',
+        detail: `Trigger ${d.trigger_price ?? '—'} → fill ${d.fill_price ?? '—'}${yes(d.gap) ? ' (the open was beyond the stop; the first available price was used)' : ''}. ${d.quantity ?? '—'} units closed.${yes(d.ambiguous) ? ` Target ${d.targets_also_touched ?? ''} was also seen in the same bar; the order is unknown, so the stop was assumed first.` : ''}`,
         important: true,
       };
     case 'SAME_BAR_AMBIGUITY':
       return {
         ...base,
-        title: 'Aynı çubukta stop ve hedef',
-        detail: `OHLC verisi çubuk içindeki sırayı kaydetmez. Uygulanan politika: ${d.policy === 'HALT' ? 'dondur (dolum simüle edilmedi)' : 'önce stop'}.`,
+        title: 'Stop and target in the same bar',
+        detail: `OHLC data does not record the order within a bar. Policy applied: ${d.policy === 'HALT' ? 'halt (no fill simulated)' : 'stop first'}.`,
         important: true,
       };
     case 'CLOSE_REQUESTED':
       return {
         ...base,
-        title: 'Kapanış istendi',
-        detail: `Kalan ${d.remaining ?? '—'} birim sonraki çubuğun açılışında simüle edilecek.`,
+        title: 'Close requested',
+        detail: `The remaining ${d.remaining ?? '—'} units will be simulated at the next bar's open.`,
         important: false,
       };
     case 'MANUAL_EXIT_FILLED':
       return {
         ...base,
-        title: 'Manuel çıkış simüle edildi',
-        detail: `Açılış ${d.reference_price ?? '—'}, kayma ${d.slippage ?? '—'} → dolum ${d.fill_price ?? '—'}. ${d.quantity ?? '—'} birim kapandı.`,
+        title: 'Manual exit simulated',
+        detail: `Open ${d.reference_price ?? '—'}, slippage ${d.slippage ?? '—'} → fill ${d.fill_price ?? '—'}. ${d.quantity ?? '—'} units closed.`,
         important: false,
       };
     case 'STOP_MOVED_TO_BREAKEVEN':
       return {
         ...base,
-        title: 'Stop başabaşa taşındı',
-        detail: `${d.from ?? '—'} → ${d.to ?? '—'}; kalan ${d.protects ?? '—'} birimi korur.`,
+        title: 'Stop moved to breakeven',
+        detail: `${d.from ?? '—'} → ${d.to ?? '—'}; protects the remaining ${d.protects ?? '—'} units.`,
         important: false,
       };
     case 'POSITION_CANCELLED':
       return {
         ...base,
-        title: 'İptal edildi',
-        detail: 'Giriş gerçekleşmeden iptal edildi.',
+        title: 'Cancelled',
+        detail: 'Cancelled before the entry was filled.',
         important: false,
       };
     case 'POSITION_CLOSED':
       return {
         ...base,
-        title: 'Pozisyon kapandı',
-        detail: `Gerçekleşen brüt K/Z ${d.realized_gross ?? '—'}${d.realized_net ? `, net ${d.realized_net}` : ''}.`,
+        title: 'Position closed',
+        detail: `Realized gross P&L ${d.realized_gross ?? '—'}${d.realized_net ? `, net ${d.realized_net}` : ''}.`,
         important: true,
       };
     default:

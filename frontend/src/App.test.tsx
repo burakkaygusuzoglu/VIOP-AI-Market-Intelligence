@@ -54,12 +54,12 @@ afterEach(() => {
 });
 
 async function goToAnalyse(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'PİYASA ANALİZİ' }));
-  await user.type(screen.getByLabelText('Sözleşme / sembol'), 'TEST_FIXTURE_FUT');
+  await user.click(screen.getByRole('button', { name: 'MARKET ANALYSIS' }));
+  await user.type(screen.getByLabelText('Contract / symbol'), 'TEST_FIXTURE_FUT');
 }
 
 async function attachFile(user: ReturnType<typeof userEvent.setup>) {
-  const input = screen.getByLabelText('1H (Eğilim) CSV dosyası');
+  const input = screen.getByLabelText('1H (Bias) CSV file');
   const file = new File(['open_time,open,high,low,close,volume\n'], '1H.csv', { type: 'text/csv' });
   await user.upload(input, file);
   // Reading the file is asynchronous, so the component has not accepted it
@@ -71,12 +71,23 @@ async function attachFile(user: ReturnType<typeof userEvent.setup>) {
 describe('the dashboard is the entry point', () => {
   it('offers the real analysis action', () => {
     renderApp();
-    expect(screen.getByRole('button', { name: 'PİYASA ANALİZİ' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'MARKET ANALYSIS' })).toBeInTheDocument();
   });
 
   it('shows no market verdict before an analysis exists', () => {
     renderApp();
-    for (const word of ['AL', 'SAT', 'BEKLE', 'İŞLEM YOK']) {
+    for (const word of [
+      'AL',
+      'SAT',
+      'BEKLE',
+      'İŞLEM YOK',
+      'BUY',
+      'SELL',
+      'WAIT',
+      'NO TRADE',
+      'LONG',
+      'SHORT',
+    ]) {
       expect(screen.queryByText(word), word).toBeNull();
     }
   });
@@ -88,15 +99,15 @@ describe('the dashboard is the entry point', () => {
     // performance, so neither is listed as missing any more. What remains
     // unavailable is setup and regime performance, because positions are not
     // linked to a persisted analysis.
-    expect(screen.getByText('Strateji ve kurulum performansı')).toBeInTheDocument();
-    expect(screen.queryByText('İşlem günlüğü ve performans')).not.toBeInTheDocument();
-    expect(screen.getByText('İzleme listesi')).toBeInTheDocument();
-    expect(screen.queryByText('Kağıt pozisyonlar')).not.toBeInTheDocument();
+    expect(screen.getByText('Strategy and setup performance')).toBeInTheDocument();
+    expect(screen.queryByText('Trade journal and performance')).not.toBeInTheDocument();
+    expect(screen.getByText('Watchlist')).toBeInTheDocument();
+    expect(screen.queryByText('Paper positions')).not.toBeInTheDocument();
   });
 
   it('keeps the execution-mode disclosure visible', () => {
     renderApp();
-    expect(screen.getByText('YALNIZCA ANALİZ VE SİNYAL')).toBeInTheDocument();
+    expect(screen.getByText('ANALYSIS AND SIGNALS ONLY')).toBeInTheDocument();
   });
 
   it('still offers no action for a capability that is not live', () => {
@@ -114,10 +125,10 @@ describe('the analyse flow reaches a real workspace', () => {
 
     await goToAnalyse(user);
     await attachFile(user);
-    await user.click(screen.getByRole('button', { name: 'ANALİZ ET' }));
+    await user.click(screen.getByRole('button', { name: 'ANALYSE' }));
 
     await waitFor(() => expect(screen.getByText('TEST_FIXTURE_FUT')).toBeInTheDocument());
-    expect(screen.getByRole('heading', { name: /Senaryolar/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Scenarios/ })).toBeInTheDocument();
   });
 
   it('states that the result is not saved', async () => {
@@ -126,17 +137,17 @@ describe('the analyse flow reaches a real workspace', () => {
 
     await goToAnalyse(user);
     await attachFile(user);
-    await user.click(screen.getByRole('button', { name: 'ANALİZ ET' }));
+    await user.click(screen.getByRole('button', { name: 'ANALYSE' }));
 
-    await waitFor(() => expect(screen.getByText(/kaydedilmez/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/it is not saved/)).toBeInTheDocument());
   });
 
   it('warns before submission that a typed symbol is not verified metadata', async () => {
     const user = userEvent.setup();
     renderApp();
 
-    await user.click(screen.getByRole('button', { name: 'PİYASA ANALİZİ' }));
-    expect(screen.getByText(/doğrulanmış sözleşme bilgisi değildir/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'MARKET ANALYSIS' }));
+    expect(screen.getByText(/is not verified contract metadata/)).toBeInTheDocument();
   });
 
   it('lists the missing timeframes before submission', async () => {
@@ -146,10 +157,10 @@ describe('the analyse flow reaches a real workspace', () => {
     await goToAnalyse(user);
     await attachFile(user);
 
-    const summary = screen.getByRole('region', { name: /Gönderim öncesi durum/ });
+    const summary = screen.getByRole('region', { name: /Before you submit/ });
     // The label and the value are separate elements, so match on the item's
     // combined text rather than a single node.
-    expect(summary.textContent).toContain('Eksik zaman dilimleri:');
+    expect(summary.textContent).toContain('Missing timeframes:');
     expect(summary.textContent).toContain('1D, 15M, 5M');
   });
 });
@@ -166,10 +177,10 @@ describe('concurrency (§34)', () => {
     renderApp();
     await goToAnalyse(user);
     await attachFile(user);
-    await user.click(screen.getByRole('button', { name: 'ANALİZ ET' }));
+    await user.click(screen.getByRole('button', { name: 'ANALYSE' }));
 
     // The first line of defence is that there is no second button to press.
-    const submit = screen.getByRole('button', { name: /Analiz ediliyor/ });
+    const submit = screen.getByRole('button', { name: /Analysing/ });
     expect(submit).toBeDisabled();
   });
 
@@ -204,11 +215,11 @@ describe('concurrency (§34)', () => {
     await goToAnalyse(user);
     await attachFile(user);
 
-    await user.click(screen.getByRole('button', { name: 'ANALİZ ET' }));
+    await user.click(screen.getByRole('button', { name: 'ANALYSE' }));
     await waitFor(() => expect(release.fn).not.toBeNull());
 
-    await user.click(screen.getByRole('button', { name: 'İptal' }));
-    await user.click(screen.getByRole('button', { name: 'ANALİZ ET' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'ANALYSE' }));
     await waitFor(() => expect(screen.getByText('FRESH_SYMBOL')).toBeInTheDocument());
 
     // Now let the abandoned first request finish. It must be ignored.

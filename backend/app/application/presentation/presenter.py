@@ -36,7 +36,7 @@ class AnalysisPresentation:
     mode: ExperienceMode
     locale: Locale
     simple: SimpleExplanation
-    """Level 1 - plain Turkish, every sentence traceable to evidence."""
+    """Level 1 - plain English, every sentence traceable to evidence."""
 
     technical: TechnicalDetail
     """Level 2 - the same analysis at full precision."""
@@ -75,7 +75,7 @@ def present_analysis(
 ) -> AnalysisPresentation:
     """Build both layers for one analysis.
 
-    ``mode`` defaults to BEGINNER (§3) and ``locale`` to Turkish (§4).
+    ``mode`` defaults to BEGINNER (§3) and ``locale`` to English.
     Deterministic: the same analysis always produces the same presentation.
     """
     return AnalysisPresentation(

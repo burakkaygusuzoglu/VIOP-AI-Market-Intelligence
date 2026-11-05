@@ -40,7 +40,13 @@ from app.domain.analysis.scenarios import ScenarioState
 from app.domain.analysis.timeframes import ROLES_BROADEST_FIRST, TimeframeRole
 from app.domain.common.enums import Direction
 from app.domain.futures.risk import assess_margin, size_position
-from app.domain.risk.sizing import AccountState, PositionSizing, RiskMode, RiskPolicy
+from app.domain.risk.sizing import (
+    AccountState,
+    PositionSizing,
+    RiskMode,
+    RiskPolicy,
+    SizingOutcome,
+)
 from app.domain.suitability.no_trade import assess_no_trade
 from tests.factories_analysis import BEARISH_DRIFT, BULLISH_DRIFT, FLAT_DRIFT, market_view
 from tests.factories_futures import contract, verified
@@ -256,7 +262,7 @@ def test_why_a_zone_exists_reports_its_touches_and_score_breakdown() -> None:
     assert zones, "the ranging fixture should produce at least one zone"
     explanation = why_zone(zones[0])
     assert explanation.codes == ("TOUCHES", "ZONE_SCORE")
-    assert "olasılık değildir" in explanation.reasons[1].beginner
+    assert "not a probability" in explanation.reasons[1].beginner
 
 
 # ----------------------------------------------------------------------
@@ -271,6 +277,56 @@ def test_why_position_size_reads_the_phase_3_result() -> None:
     assert explanation.topic is WhyTopic.POSITION_SIZE
     assert str(sizing.allowed_contracts) in explanation.subject
     assert any(str(sizing.risk_amount) in item.pro for item in explanation.reasons)
+
+
+@pytest.mark.unit
+def test_an_undetermined_size_is_stated_in_words_not_as_none() -> None:
+    """No margin was supplied, so Phase 3 returns no count at all.
+
+    The absence must read as an absence: never the Python value ``None``, and
+    never a zero, which would claim a definite "no contracts".
+    """
+    sizing = size_position(
+        Direction.LONG,
+        Decimal("105"),
+        Decimal("104"),
+        contract(multiplier=verified(10)),
+        AccountState(equity=Decimal("100000")),
+        ROOMY,
+    )
+    assert sizing.outcome is SizingOutcome.UNDETERMINED
+    assert sizing.allowed_contracts is None
+
+    explanation = why_position_size(sizing)
+
+    assert explanation.subject == "Position size: could not be determined"
+    assert "None" not in explanation.subject
+    assert not any(char.isdigit() for char in explanation.subject)
+    for reason in explanation.reasons:
+        assert "None" not in reason.beginner
+        assert "None" not in reason.pro, reason.pro
+    assert any("maximum_by_margin=unknown" in reason.pro for reason in explanation.reasons)
+
+
+@pytest.mark.unit
+def test_an_invalid_size_says_the_inputs_are_invalid() -> None:
+    sizing = size_position(
+        Direction.LONG,
+        Decimal("105"),
+        Decimal("105"),
+        contract(multiplier=verified(10), initial_margin=verified(100)),
+        AccountState(equity=Decimal("100000")),
+        ROOMY,
+    )
+    assert sizing.outcome is SizingOutcome.INVALID
+    assert sizing.allowed_contracts is None
+
+    explanation = why_position_size(sizing)
+
+    assert explanation.subject == (
+        "Position size: not calculated because the sizing inputs are invalid"
+    )
+    assert "None" not in explanation.subject
 
 
 @pytest.mark.unit
@@ -392,7 +448,7 @@ def test_an_identical_pair_has_no_change_to_explain() -> None:
     assert quality is not None
     explanation = why_score_changed(quality, quality)
     assert not explanation.available
-    assert "aynı" in explanation.unavailable_reason
+    assert "identical" in explanation.unavailable_reason
 
 
 @pytest.mark.unit
@@ -411,7 +467,16 @@ def test_the_change_explanation_invents_no_market_event() -> None:
         QualityConfig(weights=QualityWeights(regime_suitability=1)),
     )
     explanation = why_score_changed(before, after)
-    invented = ("VWAP'ı kaybetti", "hacim söndü", "reddedildi", "geri döndü")
+    invented = (
+        "VWAP'ı kaybetti",
+        "hacim söndü",
+        "reddedildi",
+        "geri döndü",
+        "lost VWAP",
+        "volume dried up",
+        "was rejected",
+        "reversed",
+    )
     for reason in explanation.reasons:
         for phrase in invented:
             assert phrase not in reason.beginner

@@ -97,14 +97,14 @@ class VisionProviderError(RuntimeError):
 
 
 _PUBLIC_DETAIL: dict[VisionFailure, str] = {
-    VisionFailure.TIMEOUT: "Görüntü analizi zaman aşımına uğradı. Lütfen tekrar deneyin.",
-    VisionFailure.NETWORK: "Görüntü analizi servisine ulaşılamadı.",
-    VisionFailure.RATE_LIMITED: "Görüntü analizi servisi şu an yoğun. Lütfen biraz sonra deneyin.",
-    VisionFailure.AUTHENTICATION: "Görüntü analizi servisi yapılandırılmamış.",
-    VisionFailure.CONFIGURATION: "Görüntü analizi servisi yapılandırılmamış.",
-    VisionFailure.PROVIDER_REJECTED: "Görüntü analiz servisi tarafından kabul edilmedi.",
+    VisionFailure.TIMEOUT: "The vision analysis timed out. Please try again.",
+    VisionFailure.NETWORK: "The vision analysis service could not be reached.",
+    VisionFailure.RATE_LIMITED: "The vision analysis service is busy. Please try again shortly.",
+    VisionFailure.AUTHENTICATION: "The vision analysis service is not configured.",
+    VisionFailure.CONFIGURATION: "The vision analysis service is not configured.",
+    VisionFailure.PROVIDER_REJECTED: "The vision analysis service did not accept the request.",
     VisionFailure.INVALID_OUTPUT: (
-        "Görüntü analizi geçerli bir sonuç döndürmedi; sonuç kabul edilmedi."
+        "The vision analysis did not return a valid result; the result was not accepted."
     ),
-    VisionFailure.UNAVAILABLE: "Görüntü analizi servisi geçici olarak kullanılamıyor.",
+    VisionFailure.UNAVAILABLE: "The vision analysis service is temporarily unavailable.",
 }

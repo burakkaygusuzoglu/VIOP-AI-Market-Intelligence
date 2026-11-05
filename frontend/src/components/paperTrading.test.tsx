@@ -45,28 +45,38 @@ describe('it is visibly a simulation', () => {
   it('leads with the simulation banner', async () => {
     withQuery(<PaperTrading mode="BEGINNER" />);
 
-    const banner = screen.getByRole('note', { name: 'Simülasyon uyarısı' });
-    expect(banner).toHaveTextContent('SİMÜLASYON');
-    expect(banner).toHaveTextContent(/gerçek emir oluşturulmaz/);
+    const banner = screen.getByRole('note', { name: 'Simulation notice' });
+    expect(banner).toHaveTextContent('SIMULATION');
+    expect(banner).toHaveTextContent(/No real order is created/);
   });
 
   it('says this deployment refuses new positions', () => {
     withQuery(<PaperTrading mode="BEGINNER" />);
 
-    expect(screen.getByText(/sunucu her yeni kağıt pozisyonu reddeder/)).toBeInTheDocument();
+    expect(screen.getByText(/the server refuses every new paper position/)).toBeInTheDocument();
   });
 
   it('marks the position itself as simulated', () => {
     detail(paperDto());
 
-    expect(screen.getByText('SİMÜLASYON')).toBeInTheDocument();
+    expect(screen.getByText('SIMULATION')).toBeInTheDocument();
   });
 
   it('never says an order was placed', () => {
     const { container } = detail(paperDto({ state: 'CLOSED', remaining: 0 }), 'PRO');
-    const text = (container.textContent ?? '').toLocaleLowerCase('tr-TR');
+    const text = (container.textContent ?? '').toLowerCase();
 
-    for (const phrase of ['emir gönderildi', 'emriniz', 'order placed', 'gerçekleşti', 'canlı']) {
+    for (const phrase of [
+      'emir gönderildi',
+      'emriniz',
+      'order placed',
+      'gerçekleşti',
+      'canlı',
+      'order sent',
+      'your order',
+      'order executed',
+      'live',
+    ]) {
       expect(text).not.toContain(phrase);
     }
   });
@@ -74,45 +84,47 @@ describe('it is visibly a simulation', () => {
 
 describe('states render in words, not only colour', () => {
   it.each([
-    ['PENDING_ENTRY', 'Giriş bekleniyor'],
-    ['OPEN', 'Açık'],
-    ['PARTIALLY_CLOSED', 'Kısmen kapandı'],
-    ['AMBIGUOUS_HALTED', 'Belirsiz çubuk — donduruldu'],
-    ['CLOSED', 'Kapandı'],
-    ['CANCELLED', 'İptal edildi'],
-    ['REJECTED', 'Giriş reddedildi'],
+    ['PENDING_ENTRY', 'Entry pending'],
+    ['OPEN', 'Open'],
+    ['PARTIALLY_CLOSED', 'Partially closed'],
+    ['AMBIGUOUS_HALTED', 'Ambiguous bar — halted'],
+    ['CLOSED', 'Closed'],
+    ['CANCELLED', 'Cancelled'],
+    ['REJECTED', 'Entry rejected'],
   ])('%s', (state, label) => {
     const { container } = detail(paperDto({ state }));
     // The state line, specifically: event descriptions elsewhere also say "kapandı".
     const line = container.querySelector('.paper-state');
-    expect(line).toHaveTextContent(`SİMÜLASYON ${label}`);
+    expect(line).toHaveTextContent(`SIMULATION ${label}`);
   });
 
   it('an unknown state is named unknown rather than guessed', () => {
     detail(paperDto({ state: 'SOMETHING_NEW' }));
-    expect(screen.getByText(/Bilinmeyen durum/)).toBeInTheDocument();
+    expect(screen.getByText(/Unknown state/)).toBeInTheDocument();
   });
 
   it('a halted position explains the ambiguity and offers only a close', () => {
     detail(paperDto({ state: 'AMBIGUOUS_HALTED', remaining: 4 }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/hangisinin önce olduğunu söylemez/);
-    expect(screen.getByRole('button', { name: 'Sonraki çubukta kapat' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Stopu başabaşa taşı' })).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/does not say which came first/);
+    expect(screen.getByRole('button', { name: 'Close at the next bar' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Move the stop to breakeven' }),
+    ).not.toBeInTheDocument();
   });
 
   it('a pending position can be cancelled but not closed', () => {
     detail(paperDto({ state: 'PENDING_ENTRY', remaining: 0, entry_fill_price: null }));
 
-    expect(screen.getByRole('button', { name: 'Planı iptal et' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Sonraki çubukta kapat' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel the plan' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close at the next bar' })).not.toBeInTheDocument();
   });
 
   it('a closed position offers no action at all', () => {
     detail(paperDto({ state: 'CLOSED', remaining: 0 }));
 
-    expect(screen.queryByRole('button', { name: /kapat|taşı|iptal/i })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/çubukları yükle/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /close|move|cancel/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Upload closed historical bars/)).not.toBeInTheDocument();
   });
 });
 
@@ -120,10 +132,10 @@ describe('money is shown exactly as the server sent it', () => {
   it('shows gross, fees, net and unrealized separately', () => {
     detail(paperDto());
 
-    expect(screen.getByText('Gerçekleşen brüt K/Z').nextSibling).toHaveTextContent('80.00');
-    expect(screen.getByText('Ücretler').nextSibling).toHaveTextContent('12.00');
-    expect(screen.getByText('Gerçekleşen net K/Z').nextSibling).toHaveTextContent('67.77');
-    expect(screen.getByText('Gerçekleşmemiş brüt K/Z').nextSibling).toHaveTextContent('85.00');
+    expect(screen.getByText('Realized gross P&L').nextSibling).toHaveTextContent('80.00');
+    expect(screen.getByText('Fees').nextSibling).toHaveTextContent('12.00');
+    expect(screen.getByText('Realized net P&L').nextSibling).toHaveTextContent('67.77');
+    expect(screen.getByText('Unrealized gross P&L').nextSibling).toHaveTextContent('85.00');
   });
 
   it('does not recompute net from gross minus fees', () => {
@@ -137,25 +149,27 @@ describe('money is shown exactly as the server sent it', () => {
   it('says net is absent when fees are not modelled, rather than showing gross', () => {
     detail(paperDto({ fees_total: null, realized_net: null }));
 
-    expect(screen.getByText('Modellenmedi')).toBeInTheDocument();
-    expect(screen.getByText('Ücret modellenmediği için yok')).toBeInTheDocument();
+    expect(screen.getByText('Not modelled')).toBeInTheDocument();
+    expect(screen.getByText('None, because fees are not modelled')).toBeInTheDocument();
   });
 
   it('shows the intended entry and the simulated fill as different facts', () => {
     detail(paperDto({ intended_entry: '100.00', entry_fill_price: '100.50' }));
 
-    expect(screen.getByText('Planlanan giriş').nextSibling).toHaveTextContent('100.00');
-    expect(screen.getByText('Simüle giriş dolumu').nextSibling).toHaveTextContent('100.50');
+    expect(screen.getByText('Planned entry').nextSibling).toHaveTextContent('100.00');
+    expect(screen.getByText('Simulated entry fill').nextSibling).toHaveTextContent('100.50');
   });
 
   it('shows the partial state through remaining units and filled targets', () => {
     detail(paperDto());
 
-    expect(screen.getByText('Miktar / kalan').nextSibling).toHaveTextContent('4 / 2 contract');
-    const table = screen.getByRole('table', { name: 'Hedefler' });
+    expect(screen.getByText('Quantity / remaining').nextSibling).toHaveTextContent(
+      '4 / 2 contract',
+    );
+    const table = screen.getByRole('table', { name: 'Targets' });
     const rows = within(table).getAllByRole('row');
-    expect(rows[1]).toHaveTextContent('Doldu (104.00)');
-    expect(rows[2]).toHaveTextContent('Bekliyor');
+    expect(rows[1]).toHaveTextContent('Filled (104.00)');
+    expect(rows[2]).toHaveTextContent('Pending');
   });
 });
 
@@ -163,9 +177,9 @@ describe('what happened, and why', () => {
   it('explains each fill from the ledger fields', () => {
     detail(paperDto());
 
-    expect(screen.getByText('Giriş simüle edildi')).toBeInTheDocument();
-    expect(screen.getByText('Hedef 1 simüle edildi')).toBeInTheDocument();
-    expect(screen.getByText(/Hedef fiyatı 104.00 → dolum 104.00/)).toBeInTheDocument();
+    expect(screen.getByText('Entry simulated')).toBeInTheDocument();
+    expect(screen.getByText('Target 1 simulated')).toBeInTheDocument();
+    expect(screen.getByText(/Target price 104.00 → fill 104.00/)).toBeInTheDocument();
   });
 
   it('marks a gap and an ambiguity as important and says why', () => {
@@ -181,9 +195,9 @@ describe('what happened, and why', () => {
     );
 
     expect(stop.important).toBe(true);
-    expect(stop.detail).toContain('Tetik 98.00 → dolum 95');
-    expect(stop.detail).toContain('açılış stopun ötesindeydi');
-    expect(stop.detail).toContain('sıra bilinemediği için stop önce varsayıldı');
+    expect(stop.detail).toContain('Trigger 98.00 → fill 95');
+    expect(stop.detail).toContain('the open was beyond the stop');
+    expect(stop.detail).toContain('the order is unknown, so the stop was assumed first');
   });
 
   it('shows the engine’s own rejection reason verbatim', () => {
@@ -215,11 +229,11 @@ describe('what happened, and why', () => {
     const grab = (mode: 'BEGINNER' | 'PRO') => {
       const { unmount } = detail(paperDto(), mode);
       const values = [
-        'Gerçekleşen brüt K/Z',
-        'Ücretler',
-        'Gerçekleşen net K/Z',
-        'Gerçekleşmemiş brüt K/Z',
-        'Stop (ilk / şimdiki)',
+        'Realized gross P&L',
+        'Fees',
+        'Realized net P&L',
+        'Unrealized gross P&L',
+        'Stop (initial / current)',
       ].map((label) => screen.getAllByText(label)[0]?.nextSibling?.textContent);
       unmount();
       return values;
@@ -233,14 +247,14 @@ describe('the plan form sends intentions only', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   async function fill(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(screen.getByLabelText('Sembol'), 'TEST_FIXTURE_FUT');
-    await user.type(screen.getByLabelText('Miktar (tam birim)'), '4');
-    await user.type(screen.getByLabelText('Planlanan giriş'), '100.00');
+    await user.type(screen.getByLabelText('Symbol'), 'TEST_FIXTURE_FUT');
+    await user.type(screen.getByLabelText('Quantity (whole units)'), '4');
+    await user.type(screen.getByLabelText('Planned entry'), '100.00');
     await user.type(screen.getByLabelText('Stop'), '98.00');
-    await user.type(screen.getByLabelText('Hedef 1 fiyatı'), '104.00');
-    await user.type(screen.getByLabelText('Hedef 1 miktarı'), '4');
-    await user.type(screen.getByLabelText('Hesap bakiyesi'), '100000');
-    await user.type(screen.getByLabelText('İşlem başına risk (tutar)'), '1000');
+    await user.type(screen.getByLabelText('Target 1 price'), '104.00');
+    await user.type(screen.getByLabelText('Target 1 quantity'), '4');
+    await user.type(screen.getByLabelText('Account balance'), '100000');
+    await user.type(screen.getByLabelText('Risk per trade (amount)'), '1000');
   }
 
   it('posts no field that is a result, and an idempotency key', async () => {
@@ -250,7 +264,7 @@ describe('the plan form sends intentions only', () => {
     render(<PaperCreateForm onCreated={() => {}} />);
 
     await fill(user);
-    await user.click(screen.getByRole('button', { name: 'SİMÜLASYON POZİSYONU OLUŞTUR' }));
+    await user.click(screen.getByRole('button', { name: 'CREATE SIMULATED POSITION' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
@@ -277,14 +291,14 @@ describe('the plan form sends intentions only', () => {
   it('reuses the key when the same plan is retried after a failure', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(jsonResponse({ detail: { code: 'X', detail: 'geçici' } }, 409))
+      .mockResolvedValueOnce(jsonResponse({ detail: { code: 'X', detail: 'temporary' } }, 409))
       .mockResolvedValueOnce(jsonResponse(paperDto(), 201));
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
     render(<PaperCreateForm onCreated={() => {}} />);
 
     await fill(user);
-    const submit = screen.getByRole('button', { name: 'SİMÜLASYON POZİSYONU OLUŞTUR' });
+    const submit = screen.getByRole('button', { name: 'CREATE SIMULATED POSITION' });
     await user.click(submit);
     await screen.findByRole('alert');
     await user.click(submit);
@@ -316,7 +330,7 @@ describe('the plan form sends intentions only', () => {
     render(<PaperCreateForm onCreated={() => {}} />);
 
     await fill(user);
-    await user.click(screen.getByRole('button', { name: 'SİMÜLASYON POZİSYONU OLUŞTUR' }));
+    await user.click(screen.getByRole('button', { name: 'CREATE SIMULATED POSITION' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'no contract metadata provider is configured',
@@ -359,8 +373,8 @@ describe('a late answer cannot overwrite a newer view', () => {
     const user = userEvent.setup();
     withQuery(<PaperTrading mode="BEGINNER" />);
 
-    await user.click(await screen.findByRole('button', { name: 'FIRST_FIXTURE pozisyonunu aç' }));
-    await user.click(screen.getByRole('button', { name: 'SECOND_FIXTURE pozisyonunu aç' }));
+    await user.click(await screen.findByRole('button', { name: 'Open FIRST_FIXTURE position' }));
+    await user.click(screen.getByRole('button', { name: 'Open SECOND_FIXTURE position' }));
     await screen.findByRole('heading', { name: /SECOND_FIXTURE/ });
 
     releaseFirst(jsonResponse(first));
@@ -389,8 +403,8 @@ describe('keyboard and focus', () => {
       const active = document.activeElement;
       if (active instanceof HTMLButtonElement) reached.add(active.textContent ?? '');
     }
-    expect(reached).toContain('Sonraki çubukta kapat');
-    expect(reached).toContain('Stopu başabaşa taşı');
+    expect(reached).toContain('Close at the next bar');
+    expect(reached).toContain('Move the stop to breakeven');
   });
 
   it('keeps the read model free of arithmetic', () => {

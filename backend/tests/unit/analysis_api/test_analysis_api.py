@@ -413,7 +413,9 @@ class TestAccountAndRisk:
         ).json()
 
         assert payload["risk"]["available"] is False
-        assert any("kontrat" in reason.lower() for reason in payload["risk"]["unavailable_reasons"])
+        assert any(
+            "contract" in reason.lower() for reason in payload["risk"]["unavailable_reasons"]
+        )
 
     def test_a_negative_equity_is_rejected_by_the_domain(self, client: TestClient) -> None:
         response = client.post(

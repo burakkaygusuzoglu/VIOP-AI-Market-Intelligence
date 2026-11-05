@@ -247,7 +247,7 @@ Read-only API under `/api/validation`:
 * `GET /runs` (paged) and `GET /runs/{VR-...}` - the published document,
   unchanged.
 
-The "Strateji doğrulama" screen reads those documents (§15 statuses, the
+The "Strategy Validation" screen reads those documents (§15 statuses, the
 seven sections, Beginner and Pro). It cannot create one.
 
 ## 17. Boundaries (import contracts, 51 kept)

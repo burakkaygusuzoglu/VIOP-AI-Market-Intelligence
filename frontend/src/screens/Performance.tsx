@@ -27,9 +27,9 @@ import '../components/Performance.css';
 type Tab = 'overview' | 'breakdowns' | 'journal';
 
 const TAB_LABEL: Record<Tab, string> = {
-  overview: 'Genel bakış',
-  breakdowns: 'Kırılımlar',
-  journal: 'Günlük',
+  overview: 'Overview',
+  breakdowns: 'Breakdowns',
+  journal: 'Journal',
 };
 
 export interface PerformanceScreenProps {
@@ -76,29 +76,29 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
 
   return (
     <div className="perf-screen">
-      <section className="perf-screen__banner" role="note" aria-label="Simülasyon uyarısı">
-        <p className="perf-screen__banner-title">KAĞIT İŞLEM PERFORMANSI — SİMÜLASYON</p>
+      <section className="perf-screen__banner" role="note" aria-label="Simulation notice">
+        <p className="perf-screen__banner-title">PAPER TRADING PERFORMANCE — SIMULATION</p>
         <p>
-          Buradaki her rakam, kendi yüklediğiniz çubuklar üzerinde çalıştırılan simülasyonun
-          sonucudur. Borsa ya da aracı kurum tarafından doğrulanmış bir işlem geçmişi değildir ve
-          gelecekteki sonuçlar hakkında bir şey söylemez.
+          Every figure here is the result of a simulation run over bars you uploaded yourself. It is
+          not a trade history verified by an exchange or a broker, and it says nothing about future
+          results.
         </p>
       </section>
 
       <div className="perf-screen__row">
         <button type="button" onClick={onBack}>
-          Panoya dön
+          Back to dashboard
         </button>
       </div>
 
       <form className="perf-filters" aria-label="Filtreler">
         <p className="perf-filters__rule">
-          Tarih aralığı, işlemin <strong>piyasa zamanındaki kapanışına</strong> göre uygulanır ve üç
-          görünüme de aynı şekilde yansır.
+          The date range applies to each trade&apos;s <strong>close in market time</strong> and is
+          reflected the same way in all three views.
         </p>
         <div className="perf-filters__grid">
           <div>
-            <label htmlFor={fromId}>Başlangıç (UTC)</label>
+            <label htmlFor={fromId}>From (UTC)</label>
             <input
               id={fromId}
               type="date"
@@ -109,7 +109,7 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
             />
           </div>
           <div>
-            <label htmlFor={toId}>Bitiş (UTC)</label>
+            <label htmlFor={toId}>To (UTC)</label>
             <input
               id={toId}
               type="date"
@@ -120,7 +120,7 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
             />
           </div>
           <div>
-            <label htmlFor={directionId}>Yön</label>
+            <label htmlFor={directionId}>Direction</label>
             <select
               id={directionId}
               value={filters.direction ?? ''}
@@ -128,13 +128,13 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
                 update({ direction: (event.target.value || undefined) as 'LONG' | 'SHORT' })
               }
             >
-              <option value="">Hepsi</option>
-              <option value="LONG">Uzun (LONG)</option>
-              <option value="SHORT">Kısa (SHORT)</option>
+              <option value="">All</option>
+              <option value="LONG">Long</option>
+              <option value="SHORT">Short</option>
             </select>
           </div>
           <div>
-            <label htmlFor={timeframeId}>Zaman dilimi</label>
+            <label htmlFor={timeframeId}>Timeframe</label>
             <select
               id={timeframeId}
               value={filters.timeframe ?? ''}
@@ -144,7 +144,7 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
                 })
               }
             >
-              <option value="">Hepsi</option>
+              <option value="">All</option>
               <option value="5M">5M</option>
               <option value="15M">15M</option>
               <option value="1H">1H</option>
@@ -152,7 +152,7 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
             </select>
           </div>
           <div>
-            <label htmlFor={symbolId}>Sembol</label>
+            <label htmlFor={symbolId}>Symbol</label>
             <input
               id={symbolId}
               value={filters.symbol ?? ''}
@@ -160,13 +160,13 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
             />
           </div>
           <div>
-            <label htmlFor={tagId}>Etiket</label>
+            <label htmlFor={tagId}>Tag</label>
             <select
               id={tagId}
               value={filters.tag ?? ''}
               onChange={(event) => update({ tag: event.target.value || undefined })}
             >
-              <option value="">Hepsi</option>
+              <option value="">All</option>
               {(tags.data?.items ?? []).map((item) => (
                 <option key={item.tag} value={item.tag}>
                   {item.tag} ({item.positions})
@@ -177,7 +177,7 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
         </div>
       </form>
 
-      <div className="perf-tabs" role="tablist" aria-label="Performans görünümleri">
+      <div className="perf-tabs" role="tablist" aria-label="Performance views">
         {(Object.keys(TAB_LABEL) as Tab[]).map((name) => (
           <button
             key={name}
@@ -196,7 +196,9 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
 
       {performance.isError && (
         <p className="perf-error" role="alert">
-          {performance.error instanceof Error ? performance.error.message : 'Performans okunamadı.'}
+          {performance.error instanceof Error
+            ? performance.error.message
+            : 'Performance could not be read.'}
         </p>
       )}
 
@@ -210,21 +212,21 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
           (performance.data ? (
             <PerformanceOverview dto={performance.data} mode={mode} />
           ) : (
-            <p className="perf-empty">{performance.isLoading ? 'Yükleniyor…' : ''}</p>
+            <p className="perf-empty">{performance.isLoading ? 'Loading…' : ''}</p>
           ))}
 
         {tab === 'breakdowns' &&
           (breakdowns.data ? (
             <PerformanceBreakdowns dto={breakdowns.data} />
           ) : (
-            <p className="perf-empty">{breakdowns.isLoading ? 'Yükleniyor…' : ''}</p>
+            <p className="perf-empty">{breakdowns.isLoading ? 'Loading…' : ''}</p>
           ))}
 
         {tab === 'journal' &&
           (journal.data ? (
             <JournalPanel rows={journal.data.items} total={journal.data.total} />
           ) : (
-            <p className="perf-empty">{journal.isLoading ? 'Yükleniyor…' : ''}</p>
+            <p className="perf-empty">{journal.isLoading ? 'Loading…' : ''}</p>
           ))}
       </div>
     </div>

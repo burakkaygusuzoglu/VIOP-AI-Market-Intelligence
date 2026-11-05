@@ -21,7 +21,7 @@ The rule the whole module turns on. A check with no data to evaluate is
 
 `Liquidity acceptable` is the sharpest case. §49 requires the check and this
 repository has no order-book depth and no bid/ask quotes, so it can only ever
-report *"değerlendirilemedi"*. Marking it PASS would be a fabricated
+report *"could not be assessed"*. Marking it PASS would be a fabricated
 capability; marking it a critical FAIL would block every trade on a gap that is
 known and documented. It is therefore a non-critical WARNING by default, and
 which checks are critical is a configurable policy rather than a hidden
@@ -146,7 +146,7 @@ class CheckResult:
     item: ChecklistItem
     status: CheckStatus
     reason: str
-    """Plain Turkish - shown to a beginner unchanged."""
+    """Plain English - shown to a beginner unchanged."""
 
     detail: str = ""
     """Exact values for Pro. Empty when the check had nothing to measure."""
@@ -280,7 +280,7 @@ def _trend(
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Hiçbir zaman diliminde net bir yön okunamadı.",
+            reason="No clear direction could be read on any timeframe.",
             critical=_critical(item, policy),
             evaluated=False,
         )
@@ -289,7 +289,7 @@ def _trend(
         return CheckResult(
             item=item,
             status=CheckStatus.PASS,
-            reason=f"{len(agreeing)} zaman dilimi bu yönü destekliyor.",
+            reason=f"{len(agreeing)} timeframe(s) support this direction.",
             detail=", ".join(
                 f"{reading.timeframe.value}={reading.direction.value}" for reading in readings
             ),
@@ -298,7 +298,7 @@ def _trend(
     return CheckResult(
         item=item,
         status=CheckStatus.FAIL,
-        reason="Okunabilen zaman dilimlerinin hiçbiri bu yönü desteklemiyor.",
+        reason="None of the readable timeframes supports this direction.",
         detail=", ".join(
             f"{reading.timeframe.value}={reading.direction.value}" for reading in readings
         ),
@@ -312,7 +312,7 @@ def _setup(scenario: Scenario, policy: ChecklistPolicy) -> CheckResult:
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Senaryo değerlendirilemedi; gerekli zaman dilimi verisi yok.",
+            reason="The scenario could not be assessed; required timeframe data is missing.",
             detail=scenario.reason,
             critical=_critical(item, policy),
             evaluated=False,
@@ -321,7 +321,7 @@ def _setup(scenario: Scenario, policy: ChecklistPolicy) -> CheckResult:
         return CheckResult(
             item=item,
             status=CheckStatus.FAIL,
-            reason="Bu senaryoyu destekleyen kanıt yok.",
+            reason="There is no evidence supporting this scenario.",
             detail=scenario.reason,
             critical=_critical(item, policy),
         )
@@ -329,14 +329,14 @@ def _setup(scenario: Scenario, policy: ChecklistPolicy) -> CheckResult:
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Kurulum henüz oluşuyor; ana yön onu desteklemiyor.",
+            reason="The setup is still forming; the main direction does not support it.",
             detail=scenario.reason,
             critical=_critical(item, policy),
         )
     return CheckResult(
         item=item,
         status=CheckStatus.PASS,
-        reason="Kurulum geçerli.",
+        reason="The setup is valid.",
         detail=f"state={scenario.state.value}. {scenario.reason}",
         critical=_critical(item, policy),
     )
@@ -353,7 +353,7 @@ def _trigger(scenario: Scenario, policy: ChecklistPolicy) -> CheckResult:
         return CheckResult(
             item=item,
             status=CheckStatus.PASS,
-            reason="Teyit koşullarının tamamı sağlandı.",
+            reason="All confirmation conditions are met.",
             detail=scenario.reason,
             critical=_critical(item, policy),
         )
@@ -362,7 +362,7 @@ def _trigger(scenario: Scenario, policy: ChecklistPolicy) -> CheckResult:
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Giriş tetiği değerlendirilemedi.",
+            reason="The entry trigger could not be assessed.",
             detail=scenario.reason,
             critical=_critical(item, policy),
             evaluated=False,
@@ -370,7 +370,7 @@ def _trigger(scenario: Scenario, policy: ChecklistPolicy) -> CheckResult:
     return CheckResult(
         item=item,
         status=CheckStatus.WARNING,
-        reason=f"{len(outstanding)} teyit koşulu henüz sağlanmadı.",
+        reason=f"{len(outstanding)} confirmation condition(s) not yet met.",
         detail=", ".join(f"{one.code.value}={one.status.value}" for one in outstanding),
         critical=_critical(item, policy),
     )
@@ -392,28 +392,28 @@ def _stop(
         return CheckResult(
             item=item,
             status=CheckStatus.FAIL,
-            reason="Zarar kes seviyesi tanımlanmamış.",
+            reason="No stop-loss is defined.",
             critical=critical,
         )
     if stop_defined is True:
         return CheckResult(
             item=item,
             status=CheckStatus.PASS,
-            reason="Zarar kes seviyesi tanımlı.",
+            reason="A stop-loss is defined.",
             critical=critical,
         )
     if sizing is not None and sizing.stop_distance is not None:
         return CheckResult(
             item=item,
             status=CheckStatus.PASS,
-            reason="Zarar kes seviyesi tanımlı.",
+            reason="A stop-loss is defined.",
             detail=f"stop_distance={sizing.stop_distance}",
             critical=critical,
         )
     return CheckResult(
         item=item,
         status=CheckStatus.WARNING,
-        reason="Zarar kes seviyesi bildirilmedi; tanımlı olduğu varsayılamaz.",
+        reason="No stop-loss was supplied; it cannot be assumed to be defined.",
         critical=critical,
         evaluated=False,
     )
@@ -428,7 +428,7 @@ def _risk(sizing: PositionSizing | None, policy: ChecklistPolicy) -> CheckResult
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Risk hesabı sağlanmadı; riskin uygun olduğu varsayılamaz.",
+            reason="No risk calculation was supplied; the risk cannot be assumed acceptable.",
             critical=critical,
             evaluated=False,
         )
@@ -436,14 +436,14 @@ def _risk(sizing: PositionSizing | None, policy: ChecklistPolicy) -> CheckResult
         return CheckResult(
             item=item,
             status=CheckStatus.FAIL,
-            reason="Risk hesaplanamadı.",
+            reason="The risk could not be calculated.",
             detail=sizing.reason,
             critical=critical,
         )
     return CheckResult(
         item=item,
         status=CheckStatus.PASS,
-        reason="Risk hesaplandı.",
+        reason="The risk was calculated.",
         detail=(f"risk_amount={sizing.risk_amount}, loss_per_contract={sizing.loss_per_contract}"),
         critical=critical,
     )
@@ -457,7 +457,7 @@ def _reward(reward: RiskReward | None, policy: ChecklistPolicy) -> CheckResult:
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Risk/ödül oranı sağlanmadı.",
+            reason="No risk/reward ratio was supplied.",
             critical=critical,
             evaluated=False,
         )
@@ -465,7 +465,7 @@ def _reward(reward: RiskReward | None, policy: ChecklistPolicy) -> CheckResult:
         return CheckResult(
             item=item,
             status=CheckStatus.FAIL,
-            reason="Risk/ödül geometrisi geçersiz.",
+            reason="The risk/reward geometry is invalid.",
             detail=reward.reason,
             critical=critical,
         )
@@ -473,14 +473,14 @@ def _reward(reward: RiskReward | None, policy: ChecklistPolicy) -> CheckResult:
         return CheckResult(
             item=item,
             status=CheckStatus.FAIL,
-            reason="Risk/ödül oranı ayarlanan alt sınırın altında.",
+            reason="The risk/reward ratio is below the configured minimum.",
             detail=f"ratio={reward.ratio}, minimum={policy.minimum_risk_reward}",
             critical=critical,
         )
     return CheckResult(
         item=item,
         status=CheckStatus.PASS,
-        reason="Risk/ödül oranı yeterli.",
+        reason="The risk/reward ratio is sufficient.",
         detail=f"ratio={reward.ratio}, minimum={policy.minimum_risk_reward}",
         critical=critical,
     )
@@ -494,7 +494,7 @@ def _size(sizing: PositionSizing | None, policy: ChecklistPolicy) -> CheckResult
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Pozisyon büyüklüğü hesaplanmadı.",
+            reason="Position size was not calculated.",
             critical=critical,
             evaluated=False,
         )
@@ -502,7 +502,7 @@ def _size(sizing: PositionSizing | None, policy: ChecklistPolicy) -> CheckResult
         return CheckResult(
             item=item,
             status=CheckStatus.PASS,
-            reason=f"Hesap {sizing.allowed_contracts} sözleşmeye izin veriyor.",
+            reason=f"The account permits {sizing.allowed_contracts} contract(s).",
             detail=f"outcome={sizing.outcome.value}",
             critical=critical,
         )
@@ -510,7 +510,7 @@ def _size(sizing: PositionSizing | None, policy: ChecklistPolicy) -> CheckResult
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Pozisyon büyüklüğü belirlenemedi; bilinmeyen bir kısıt var.",
+            reason="Position size could not be determined; a constraint is unknown.",
             detail=sizing.reason,
             critical=critical,
             evaluated=False,
@@ -518,7 +518,7 @@ def _size(sizing: PositionSizing | None, policy: ChecklistPolicy) -> CheckResult
     return CheckResult(
         item=item,
         status=CheckStatus.FAIL,
-        reason="Geçerli bir pozisyon büyüklüğü yok.",
+        reason="There is no valid position size.",
         detail=f"outcome={sizing.outcome.value}. {sizing.reason}",
         critical=critical,
     )
@@ -538,7 +538,7 @@ def _volume(
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Hacim teyidi ölçülemedi; hacmin zayıf olduğu anlamına gelmez.",
+            reason="Volume confirmation could not be measured; this does not mean volume is weak.",
             critical=critical,
             evaluated=False,
         )
@@ -547,7 +547,7 @@ def _volume(
         return CheckResult(
             item=item,
             status=CheckStatus.PASS,
-            reason="Hareket hacimle destekleniyor.",
+            reason="The move is supported by volume.",
             detail=", ".join(
                 f"{group.role.value if group.role else '-'}={group.direction.value}"
                 for group in groups
@@ -557,7 +557,7 @@ def _volume(
     return CheckResult(
         item=item,
         status=CheckStatus.WARNING,
-        reason="Hacim bu yönü teyit etmiyor.",
+        reason="Volume does not confirm this direction.",
         detail=", ".join(
             f"{group.role.value if group.role else '-'}={group.direction.value}" for group in groups
         ),
@@ -577,14 +577,14 @@ def _contradiction(analysis: MultiTimeframeAnalysis, policy: ChecklistPolicy) ->
         return CheckResult(
             item=item,
             status=CheckStatus.FAIL,
-            reason="Zaman dilimleri arasında büyük bir çelişki var.",
+            reason="There is a major contradiction between the timeframes.",
             detail=major[0].reason,
             critical=critical,
         )
     return CheckResult(
         item=item,
         status=CheckStatus.PASS,
-        reason="Büyük bir çelişki yok.",
+        reason="There is no major contradiction.",
         detail=f"{len(analysis.contradictions.contradictions)} contradiction(s), none MAJOR",
         critical=critical,
     )
@@ -598,7 +598,7 @@ def _data(report: DataQualityReport | None, policy: ChecklistPolicy) -> CheckRes
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Veri kalitesi raporu sağlanmadı.",
+            reason="No data-quality report was supplied.",
             critical=critical,
             evaluated=False,
         )
@@ -606,7 +606,7 @@ def _data(report: DataQualityReport | None, policy: ChecklistPolicy) -> CheckRes
         return CheckResult(
             item=item,
             status=CheckStatus.FAIL,
-            reason="Veri bütünlüğü kontrolünden geçmedi.",
+            reason="The data did not pass the integrity check.",
             detail=", ".join(one.code.value for one in report.blocking_issues),
             critical=critical,
         )
@@ -614,14 +614,14 @@ def _data(report: DataQualityReport | None, policy: ChecklistPolicy) -> CheckRes
         return CheckResult(
             item=item,
             status=CheckStatus.WARNING,
-            reason="Veri uyarılarla kabul edildi.",
+            reason="The data was accepted with warnings.",
             detail=f"{len(report.issues)} issue(s)",
             critical=critical,
         )
     return CheckResult(
         item=item,
         status=CheckStatus.PASS,
-        reason="Veri kalitesi uygun.",
+        reason="Data quality is acceptable.",
         detail=f"verdict={report.verdict.value}",
         critical=critical,
     )
@@ -639,7 +639,7 @@ def _liquidity(policy: ChecklistPolicy) -> CheckResult:
     return CheckResult(
         item=item,
         status=CheckStatus.WARNING if policy.warn_on_unevaluated_liquidity else CheckStatus.FAIL,
-        reason=("Likidite değerlendirilmedi: emir defteri ve alış/satış verisi bu projede yok."),
+        reason=("Liquidity was not assessed: this project has no order-book or bid/ask data."),
         detail="no order-book depth or bid/ask feed exists in this repository",
         critical=_critical(item, policy),
         evaluated=False,

@@ -24,34 +24,34 @@ import './FinalActionCard.css';
 const ACTION_HEADLINE: Record<FinalAction, string> = {
   LONG: 'LONG',
   SHORT: 'SHORT',
-  WAIT: 'BEKLE',
-  NO_TRADE: 'İŞLEM YOK',
+  WAIT: 'WAIT',
+  NO_TRADE: 'NO TRADE',
 };
 
 const ACTION_MEANING: Record<FinalAction, string> = {
-  LONG: 'Koşullar alış yönünde bir işlemi destekliyor.',
-  SHORT: 'Koşullar satış yönünde bir işlemi destekliyor.',
-  WAIT: 'Kurulum oluşabilir ancak bir teyit hâlâ bekleniyor. Reddedilmiş değil.',
-  NO_TRADE: 'Deterministik bir engel işlemi uygun kılmıyor. Beklemek bunu çözmez.',
+  LONG: 'Conditions support a trade on the long side.',
+  SHORT: 'Conditions support a trade on the short side.',
+  WAIT: 'A setup may be forming, but a confirmation is still pending. It has not been rejected.',
+  NO_TRADE: 'A deterministic blocker makes a trade unsuitable. Waiting does not resolve it.',
 };
 
 const STATUS_HEADLINE: Record<SystemStatus, string> = {
-  NOT_CONFIGURED: 'SENTEZ YAPILANDIRILMAMIŞ',
-  PROVIDER_FAILURE: 'SENTEZ SERVİSİ YANIT VERMEDİ',
-  INVALID_OUTPUT: 'SENTEZ SONUCU KABUL EDİLMEDİ',
-  CONTEXT_TOO_LARGE: 'ANALİZ BAĞLAMI ÇOK BÜYÜK',
-  CONTEXT_UNAVAILABLE: 'SENTEZ BAĞLAMI OLUŞTURULAMADI',
-  ANALYSIS_UNAVAILABLE: 'ANALİZ HENÜZ ÜRETİLMEDİ',
+  NOT_CONFIGURED: 'SYNTHESIS NOT CONFIGURED',
+  PROVIDER_FAILURE: 'SYNTHESIS SERVICE DID NOT RESPOND',
+  INVALID_OUTPUT: 'SYNTHESIS RESULT NOT ACCEPTED',
+  CONTEXT_TOO_LARGE: 'ANALYSIS CONTEXT TOO LARGE',
+  CONTEXT_UNAVAILABLE: 'SYNTHESIS CONTEXT COULD NOT BE BUILT',
+  ANALYSIS_UNAVAILABLE: 'NO ANALYSIS PRODUCED YET',
 };
 
 const STATUS_MEANING: Record<SystemStatus, string> = {
-  NOT_CONFIGURED: 'Bu bir sistem durumudur, piyasa görüşü değildir.',
-  PROVIDER_FAILURE: 'Bu bir sistem durumudur. Piyasa hakkında hiçbir şey söylemez.',
-  INVALID_OUTPUT: 'Model geçerli bir sonuç döndürmedi; hiçbir işlem kararı kabul edilmedi.',
-  CONTEXT_TOO_LARGE: 'İstek güvenli sınırın üstünde kaldı. Sisteme dair bir durumdur.',
+  NOT_CONFIGURED: 'This is a system status, not a market opinion.',
+  PROVIDER_FAILURE: 'This is a system status. It says nothing about the market.',
+  INVALID_OUTPUT: 'The model did not return a valid result; no trade decision was accepted.',
+  CONTEXT_TOO_LARGE: 'The request exceeded the safe limit. This is a system status.',
   CONTEXT_UNAVAILABLE:
-    'Sentez için gereken bağlam derlenemedi. Deterministik analiz etkilenmedi ve yukarıdadır; bu bir sistem durumudur, piyasa görüşü değildir.',
-  ANALYSIS_UNAVAILABLE: 'Gösterilecek deterministik analiz yok. Piyasa görüşü değildir.',
+    'The context required for synthesis could not be assembled. The deterministic analysis is unaffected and shown above; this is a system status, not a market opinion.',
+  ANALYSIS_UNAVAILABLE: 'There is no deterministic analysis to show. This is not a market opinion.',
 };
 
 export interface FinalActionCardProps {
@@ -92,7 +92,7 @@ export function FinalActionCard({
       aria-labelledby="final-state-heading"
       data-action={action}
     >
-      <p className="action-card__kicker">Nihai durum</p>
+      <p className="action-card__kicker">Final state</p>
       <h2 className="action-card__headline" id="final-state-heading">
         {ACTION_HEADLINE[action]}
       </h2>
@@ -113,7 +113,7 @@ function AllowedActions({ actions }: { readonly actions: readonly FinalAction[] 
   if (actions.length === 0) return null;
   return (
     <p className="action-card__allowed">
-      <span className="action-card__allowed-label">İzin verilen durumlar:</span>{' '}
+      <span className="action-card__allowed-label">Permitted states:</span>{' '}
       {actions.map((item) => ACTION_HEADLINE[item]).join(' · ')}
     </p>
   );

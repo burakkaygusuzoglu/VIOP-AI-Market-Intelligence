@@ -56,7 +56,7 @@ class ExtractedValueSchema(BaseModel):
 
     field: ObservedField
     value: str = Field(min_length=1, max_length=512)
-    """Carried as text, because most observations are text - "yükseliş", a
+    """Carried as text, because most observations are text - "upward", a
     timeframe label, an indicator caption.
 
     A model asked for a price may nonetheless answer with a JSON *number*:

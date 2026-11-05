@@ -11,6 +11,7 @@ moved rather than reporting one opaque mismatch.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 import pytest
@@ -30,6 +31,24 @@ def test_no_case_was_added_or_dropped_silently() -> None:
     """A case removed from the module would otherwise just stop being checked."""
     assert set(DOMAIN_CASES) == set(BASELINE["domain"])
     assert {name for name, _, _ in golden_cases.api_cases()} == set(BASELINE["api"])
+
+
+def test_the_prose_table_changes_wording_only() -> None:
+    """The English table may translate sentences; it must not move a value.
+
+    Every pair carries exactly the same numbers, no English sentence stands for
+    two Phase 8 sentences, and no machine identifier is in the table.
+    """
+    pairs = golden_cases.phase8_prose_pairs()
+    numbers = re.compile(r"\d+(?:[.,]\d+)?")
+
+    assert len(set(pairs)) == len(pairs), "a pair is listed twice"
+    english_forms = [english for _, english in pairs]
+    assert len(set(english_forms)) == len(english_forms), "an English sentence is ambiguous"
+    for turkish, english in pairs:
+        assert sorted(numbers.findall(turkish)) == sorted(numbers.findall(english)), turkish
+        assert " " in english and " " in turkish, f"not prose: {turkish!r}"
+        assert english != turkish
 
 
 def test_the_baseline_exercises_every_outcome() -> None:

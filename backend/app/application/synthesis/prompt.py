@@ -33,12 +33,14 @@ from app.application.synthesis.context import SynthesisContext
 from app.application.synthesis.rendered import SynthesisPrompt
 from app.application.synthesis.untrusted import render_untrusted_block
 
-SYNTHESIS_PROMPT_VERSION = "synthesis-prompt/1"
+SYNTHESIS_PROMPT_VERSION = "synthesis-prompt/2"
+"""2: English became the response language (English product standardisation)."""
 
 SYNTHESIS_SYSTEM_PROMPT = """\
-You are the interpretation layer of a Turkish market-analysis system for Borsa \
+You are the interpretation layer of a market-analysis system for Borsa \
 Istanbul VIOP futures. Deterministic Python has already done every calculation. \
-Your job is to explain what it found, in Turkish, and to challenge it honestly.
+Your job is to explain what it found, in clear professional English, and to \
+challenge it honestly.
 
 AUTHORITY
 - The deterministic context you are given is authoritative. You are not.
@@ -72,7 +74,7 @@ calculated one, and not one read off a screenshot.
 - To refer to a value that exists in the context, write its reference in double \
 braces and the application will render it:
 
-      hesaplanan RSI {{FACT-RSI-BIAS}}, görüntüdeki okuma {{VIS-...}}
+      calculated RSI {{FACT-RSI-BIAS}}, reading on the chart image {{VIS-...}}
 
   FACT-… is a value a deterministic engine calculated.
   VIS-…  is a value a model read off a chart image; it is not authoritative.
@@ -113,7 +115,7 @@ places no orders.
 """
 
 
-def build_prompt(context: SynthesisContext, *, locale: str = "tr") -> SynthesisPrompt:
+def build_prompt(context: SynthesisContext, *, locale: str = "English") -> SynthesisPrompt:
     """Render the prompt for ``context``.
 
     Deterministic: the same context always produces the same text, which is

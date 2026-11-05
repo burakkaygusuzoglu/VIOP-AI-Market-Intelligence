@@ -128,7 +128,7 @@ def test_unverified_metadata_says_why() -> None:
         payload = client.post("/api/analysis", json=sized_body()).json()
 
     reasons = " ".join(payload["risk"]["unavailable_reasons"])
-    assert "doğrulanmamış" in reasons.lower()
+    assert "not verified" in reasons.lower()
 
 
 def test_the_unverified_contract_is_still_reported_with_its_status() -> None:

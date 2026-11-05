@@ -83,11 +83,11 @@ export interface LiveScreenProps {
 type TabId = 'overview' | 'timeframes' | 'analysis' | 'timeline' | 'alerts';
 
 const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
-  { id: 'overview', label: 'GENEL BAKIŞ' },
-  { id: 'timeframes', label: 'ZAMAN DİLİMLERİ' },
-  { id: 'analysis', label: 'ANALİZ' },
-  { id: 'timeline', label: 'ZAMAN ÇİZELGESİ' },
-  { id: 'alerts', label: 'UYARILAR' },
+  { id: 'overview', label: 'OVERVIEW' },
+  { id: 'timeframes', label: 'TIMEFRAMES' },
+  { id: 'analysis', label: 'ANALYSIS' },
+  { id: 'timeline', label: 'TIMELINE' },
+  { id: 'alerts', label: 'ALERTS' },
 ];
 
 const RESYNC_DELAY_MS = 1000;
@@ -162,7 +162,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
       closeStream.current = openLiveEvents(sessionId, after, {
         onOpen: () => {
           if (ticket !== generation.current) return;
-          logTransport('OPEN', { at: now(), kind: 'OPENED', detail: 'Olay akışı açıldı' });
+          logTransport('OPEN', { at: now(), kind: 'OPENED', detail: 'Event stream opened' });
         },
         onEnvelope: (envelope: LiveEnvelopeDto) => {
           const current = activeRef.current;
@@ -171,7 +171,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
           if (state !== current) commit(state);
           if (action === 'CLOSE') {
             stopStream();
-            setNotice('Akış sona erdi.');
+            setNotice('The stream ended.');
           } else if (action === 'RESYNC' && ticket === generation.current) {
             void resyncRef.current();
           }
@@ -181,14 +181,18 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
           logTransport('LOST', {
             at: now(),
             kind: 'LOST',
-            detail: 'Sunucuyla tarayıcı bağlantısı koptu; yeniden eşitlenecek',
+            detail: 'The browser lost its connection to the server; it will resynchronise',
           });
-          setNotice('Tarayıcı bağlantısı koptu. Sağlayıcının durumu bu değildir.');
+          setNotice("The browser connection was lost. This is not the provider's status.");
           resyncTimer.current = setTimeout(() => void resyncRef.current(), RESYNC_DELAY_MS);
         },
         onInvalid: () => {
           if (ticket !== generation.current) return;
-          logTransport('LOST', { at: now(), kind: 'INVALID', detail: 'Geçersiz olay alındı' });
+          logTransport('LOST', {
+            at: now(),
+            kind: 'INVALID',
+            detail: 'An invalid event was received',
+          });
           void resyncRef.current();
         },
       });
@@ -215,25 +219,29 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
         {
           at: now(),
           kind: 'RESYNC',
-          detail: 'Yetkili anlık görüntüden yeniden eşitlendi',
+          detail: 'Resynchronised from the authoritative snapshot',
         },
       );
       commit(next);
       if (snapshot.lifecycle === 'RUNNING') startStream(sessionId, snapshot.cursor, ticket);
       else
         commit(
-          withTransport(next, 'CLOSED', { at: now(), kind: 'CLOSED', detail: 'Oturum sona ermiş' }),
+          withTransport(next, 'CLOSED', {
+            at: now(),
+            kind: 'CLOSED',
+            detail: 'The session has ended',
+          }),
         );
     } catch (cause) {
       if (ticket !== generation.current) return;
       if (cause instanceof ApiError && cause.status === 404) {
         setError(
-          'Bu oturum sunucuda artık yok. Oturumlar geçicidir; sunucu yeniden başlatıldıysa eski akış geri getirilmez.',
+          'This session no longer exists on the server. Sessions are temporary; if the server restarted, the old stream is not restored.',
         );
-        logTransport('CLOSED', { at: now(), kind: 'CLOSED', detail: 'Oturum bulunamadı' });
+        logTransport('CLOSED', { at: now(), kind: 'CLOSED', detail: 'Session not found' });
         return;
       }
-      report(cause, 'Yeniden eşitleme tamamlanamadı.');
+      report(cause, 'Resynchronisation could not be completed.');
       resyncTimer.current = setTimeout(() => void resyncRef.current(), RESYNC_DELAY_MS * 3);
     }
   }, [commit, logTransport, report, startStream, stopStream]);
@@ -260,11 +268,11 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
         try {
           setCapability(await getLiveCapability());
         } catch (inner) {
-          report(inner, 'Canlı akış yeteneği okunamadı.');
+          report(inner, 'The live streaming capability could not be read.');
         }
         return;
       }
-      report(cause, 'Canlı akış bilgileri okunamadı.');
+      report(cause, 'Live streaming information could not be read.');
     }
   }, [report]);
 
@@ -292,7 +300,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
           commit({ ...state, transport: 'CLOSED' });
         }
       } catch (cause) {
-        if (ticket === generation.current) report(cause, 'Oturum açılamadı.');
+        if (ticket === generation.current) report(cause, 'The session could not be opened.');
       }
     },
     [commit, report, startStream, stopStream],
@@ -307,7 +315,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
         await open(created.id);
         await refresh();
       } catch (cause) {
-        report(cause, 'Oturum başlatılamadı.');
+        report(cause, 'The session could not be started.');
       } finally {
         if (mounted.current) setBusy(false);
       }
@@ -326,7 +334,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
         commit(acceptSnapshot(latest, snapshot, null, latest.generation));
       }
     } catch (cause) {
-      report(cause, 'Oturum iptal edilemedi.');
+      report(cause, 'The session could not be cancelled.');
     }
   }, [commit, report]);
 
@@ -342,7 +350,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
     try {
       await removeLiveSession(current.sessionId);
     } catch (cause) {
-      report(cause, 'Oturum kaldırılamadı.');
+      report(cause, 'The session could not be removed.');
     }
     await refresh();
   }, [commit, refresh, report, stopStream]);
@@ -363,7 +371,8 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
       setAnalysis(result);
       commit(acceptSnapshot(latest, result.session, null, latest.generation));
     } catch (cause) {
-      if (activeRef.current?.sessionId === sessionId) report(cause, 'Analiz tamamlanamadı.');
+      if (activeRef.current?.sessionId === sessionId)
+        report(cause, 'The analysis could not be completed.');
     } finally {
       if (mounted.current && activeRef.current?.sessionId === sessionId) setAnalysing(false);
     }
@@ -380,7 +389,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
       const latest = activeRef.current;
       if (latest !== null) commit(withOlderEntries(latest, page, sessionId, ticket));
     } catch (cause) {
-      report(cause, 'Eski kayıtlar okunamadı.');
+      report(cause, 'Older entries could not be read.');
     }
   }, [commit, report]);
 
@@ -403,7 +412,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
 
       <div className="live-screen__controls">
         <button type="button" onClick={onBack}>
-          Panele dön
+          Back to dashboard
         </button>
         {active !== null && (
           <button
@@ -416,7 +425,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
               void refresh();
             }}
           >
-            Oturum listesine dön
+            Back to session list
           </button>
         )}
       </div>
@@ -471,12 +480,12 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
 
 function SimulatedBanner() {
   return (
-    <section className="live-screen__banner" role="note" aria-label="Veri kaynağı uyarısı">
-      <p className="live-screen__banner-title">SİMÜLE GEÇMİŞ AKIŞ — SIMULATED HISTORICAL STREAM</p>
+    <section className="live-screen__banner" role="note" aria-label="Data source notice">
+      <p className="live-screen__banner-title">SIMULATED HISTORICAL STREAM</p>
       <p>
-        Bu akış, daha önce yüklenmiş geçmiş mumları canlı akış altyapısı üzerinden oynatır. Borsaya
-        bağlı değildir; gösterilen fiyatlar güncel VİOP fiyatı değildir. Hiçbir işlem otomatik
-        açılmaz ve emir gönderilmez.
+        This stream plays back previously uploaded historical candles through the live streaming
+        pipeline. It is not connected to an exchange; the prices shown are not current VIOP prices.
+        No trade is opened automatically and no order is sent.
       </p>
     </section>
   );
@@ -485,33 +494,33 @@ function SimulatedBanner() {
 function BeginnerGuide() {
   return (
     <section className="live-guide" aria-labelledby="live-guide-heading">
-      <h3 id="live-guide-heading">Bu ekranı okumak</h3>
+      <h3 id="live-guide-heading">Reading this screen</h3>
       <ul>
         <li>
-          <strong>Veri akışı</strong>, mumların tek tek ve sırayla sunucuya ulaşmasıdır. Burada akan
-          mumlar geçmiş veridir; gerçek zamanlı piyasa değildir.
+          <strong>A data stream</strong> is candles reaching the server one by one, in order. The
+          candles here are historical data; this is not a real-time market.
         </li>
         <li>
-          <strong>“Sağlayıcı bağlı”</strong> yalnızca akışın açık olduğunu söyler. Geçmişin eksiksiz
-          olduğunu, analizin güncel olduğunu ya da fiyatın bugünkü piyasa fiyatı olduğunu söylemez.
+          <strong>“Provider connected”</strong> only says the stream is open. It does not say the
+          history is complete, the analysis is current, or the price is today&apos;s market price.
         </li>
         <li>
-          <strong>Onaylı mum</strong>, süresi dolmuş ve değerleri artık değişmeyecek mumdur. Analiz
-          yalnızca onaylı mumları kullanır.
+          <strong>A confirmed candle</strong> has closed and its values will not change. The
+          analysis uses confirmed candles only.
         </li>
         <li>
-          <strong>Oluşan mum</strong> henüz kapanmamıştır; yüksek, düşük ve kapanışı değişebilir. Bu
-          yüzden analize girmez. Bu kaynak oluşan mum yayınlamaz.
+          <strong>A forming candle</strong> has not closed yet; its high, low and close can change.
+          That is why it never enters the analysis. This source publishes no forming candles.
         </li>
         <li>
-          <strong>Eksik veya açıklanamayan boşluk</strong> olan bir zaman dilimi analize alınmaz;
-          boşluk tahminle doldurulmaz.
+          A timeframe with <strong>missing candles or an unexplained gap</strong> is excluded from
+          the analysis; the gap is never filled with an estimate.
         </li>
         <li>
-          Veri kümesindeki sembol yalnızca bir etikettir: çarpan, tik büyüklüğü, teminat veya vade
-          bilgisi buradan çıkarılmaz; gerçek vadeli sözleşme bilgisi doğrulanmış değildir.
+          The symbol in the dataset is only a label: no multiplier, tick size, margin or expiry is
+          derived from it; real futures contract metadata is not verified.
         </li>
-        <li>Hiçbir işlem otomatik açılmaz; kağıt veya gerçek pozisyon oluşturulmaz.</li>
+        <li>No trade is opened automatically; no paper or real position is created.</li>
       </ul>
     </section>
   );
@@ -530,11 +539,11 @@ function SessionList({
 }) {
   return (
     <section className="live-sessions" aria-labelledby="live-sessions-heading">
-      <h3 id="live-sessions-heading">Bu sunucudaki akış oturumları</h3>
+      <h3 id="live-sessions-heading">Stream sessions on this server</h3>
       {sessions === null || sessions.items.length === 0 ? (
         <p>
-          Açık oturum yok. Oturumlar geçicidir: sunucu yeniden başlatılınca kaybolur ve geri
-          getirilmez.
+          No open sessions. Sessions are temporary: they are lost when the server restarts and are
+          not restored.
         </p>
       ) : (
         <ul className="live-sessions__list">
@@ -543,7 +552,7 @@ function SessionList({
               <button type="button" onClick={() => onOpen(item.id)}>
                 <span className="live-sessions__label">{item.instrument_label}</span>
                 <span>{CONNECTION_LABEL[item.connection] ?? item.connection}</span>
-                <span>{item.lifecycle === 'RUNNING' ? 'Çalışıyor' : 'Sona erdi'}</span>
+                <span>{item.lifecycle === 'RUNNING' ? 'Running' : 'Ended'}</span>
                 <span>{formatTimestamp(item.created_at)}</span>
               </button>
             </li>
@@ -552,7 +561,7 @@ function SessionList({
       )}
       {sessions !== null && (
         <p className="live-sessions__capacity">
-          En fazla {sessions.capacity} oturum aynı anda tutulabilir.
+          At most {sessions.capacity} sessions can be held at once.
         </p>
       )}
     </section>
@@ -591,15 +600,15 @@ function CreateForm({
 
   return (
     <section className="live-create" aria-labelledby="live-create-heading">
-      <h3 id="live-create-heading">Yeni simüle akış</h3>
+      <h3 id="live-create-heading">New simulated stream</h3>
       {sources.length === 0 ? (
         <p>
-          Oynatılacak geçmiş veri kümesi yok. Önce “Geçmişe sarma” ekranından kendi geçmiş OHLCV
-          verinizi yükleyin; aynı veri kümesi burada akış olarak oynatılabilir.
+          There is no historical dataset to play back. First upload your own historical OHLCV data
+          on the “Market Replay” screen; the same dataset can then be played back here as a stream.
         </p>
       ) : (
         <>
-          <label htmlFor={sourceId}>Geçmiş veri kümesi</label>
+          <label htmlFor={sourceId}>Historical dataset</label>
           <select
             id={sourceId}
             value={chosen}
@@ -608,11 +617,11 @@ function CreateForm({
               setTimeframes([]);
             }}
           >
-            <option value="">Seçin</option>
+            <option value="">Select</option>
             {sources.map((item) => (
               <option key={item.source_id} value={item.source_id} disabled={!item.streamable}>
                 {item.instrument_label} · {item.timeframes.map((tf) => tf.timeframe).join(', ')}
-                {item.streamable ? '' : ' · akış olarak oynatılamaz'}
+                {item.streamable ? '' : ' · cannot be streamed'}
               </option>
             ))}
           </select>
@@ -620,12 +629,13 @@ function CreateForm({
             <p className="live-create__hint">{source.refusal}</p>
           )}
           <p className="live-create__hint">
-            Etiket bir sözleşme kimliği değildir; çarpan, tik veya teminat bilgisi türetilmez.
+            The label is not a contract identity; no multiplier, tick or margin information is
+            derived.
           </p>
 
           {source !== null && source.streamable && (
             <fieldset className="live-create__timeframes">
-              <legend>Akıtılacak zaman dilimleri</legend>
+              <legend>Timeframes to stream</legend>
               {source.timeframes.map((tf) => {
                 const id = `live-tf-${tf.timeframe}`;
                 return (
@@ -643,7 +653,7 @@ function CreateForm({
                       }
                     />
                     <label htmlFor={id}>
-                      {tf.timeframe} ({tf.rows} mum)
+                      {tf.timeframe} ({tf.rows} candles)
                     </label>
                   </span>
                 );
@@ -651,7 +661,7 @@ function CreateForm({
             </fieldset>
           )}
 
-          <label htmlFor={windowId}>Pencere (en ince zaman diliminde mum sayısı)</label>
+          <label htmlFor={windowId}>Window (candles on the finest timeframe)</label>
           <input
             id={windowId}
             type="number"
@@ -661,19 +671,19 @@ function CreateForm({
             onChange={(event) => setWindowCandles(event.target.valueAsNumber || 0)}
           />
 
-          <label htmlFor={paceId}>Oynatma hızı</label>
+          <label htmlFor={paceId}>Playback speed</label>
           <select
             id={paceId}
             value={pace}
             onChange={(event) => setPace(event.target.value as CreateLivePayload['pace'])}
           >
-            <option value="SLOW">Yavaş</option>
+            <option value="SLOW">Slow</option>
             <option value="NORMAL">Normal</option>
-            <option value="FAST">Hızlı</option>
+            <option value="FAST">Fast</option>
           </select>
           <p className="live-create__hint">
-            Hız yalnızca mumların sunucuya ne sıklıkla ulaştığını değiştirir; mumların piyasa
-            zamanlarını değiştirmez.
+            Speed only changes how often candles reach the server; it does not change their market
+            times.
           </p>
 
           <button
@@ -689,7 +699,7 @@ function CreateForm({
               })
             }
           >
-            AKIŞI BAŞLAT
+            START STREAM
           </button>
         </>
       )}
@@ -726,50 +736,50 @@ function Workspace(props: WorkspaceProps) {
     <div className="live-workspace">
       <section className="live-workspace__header" aria-labelledby="live-header-heading">
         <h3 id="live-header-heading">{session.identity.instrument_label}</h3>
-        <ul className="live-chips" aria-label="Akışın niteliği">
-          <li className="live-chip live-chip--simulated">Kaynak: SİMÜLE GEÇMİŞ AKIŞ</li>
-          <li className="live-chip live-chip--historical">Piyasa güncelliği: GEÇMİŞ VERİ</li>
-          <li className="live-chip">Sözleşme kimliği: DOĞRULANMADI</li>
-          <li className="live-chip">Emir yürütme: DEVRE DIŞI</li>
+        <ul className="live-chips" aria-label="Nature of the stream">
+          <li className="live-chip live-chip--simulated">Source: SIMULATED HISTORICAL STREAM</li>
+          <li className="live-chip live-chip--historical">Market currency: HISTORICAL DATA</li>
+          <li className="live-chip">Contract identity: NOT VERIFIED</li>
+          <li className="live-chip">Order execution: DISABLED</li>
         </ul>
         <StatusStrip state={state} />
         {anyStale(session) && (
           <p className="live-workspace__stale" role="alert">
-            CANLI VERİ BAYAT (LIVE DATA STALE) — bayat zaman dilimleri için yeni onay üretilmez.
+            LIVE DATA STALE — no new confirmation is produced for stale timeframes.
           </p>
         )}
         <div className="live-workspace__actions">
           <button type="button" onClick={props.onCancel} disabled={!running}>
-            AKIŞI DURDUR
+            STOP STREAM
           </button>
           <button type="button" onClick={props.onRelease}>
-            OTURUMU KAPAT
+            CLOSE SESSION
           </button>
           {isPro && (
             <button type="button" onClick={props.onResync}>
-              Anlık görüntüden yeniden eşitle
+              Resynchronise from snapshot
             </button>
           )}
         </div>
         {isPro && (
           <dl className="live-facts">
-            <dt>Oturum kimliği</dt>
+            <dt>Session id</dt>
             <dd>{session.id}</dd>
-            <dt>Sağlayıcı</dt>
+            <dt>Provider</dt>
             <dd>{session.identity.provider_id}</dd>
-            <dt>Köken</dt>
+            <dt>Provenance</dt>
             <dd>{session.identity.provenance}</dd>
             <dt>MarketCurrency</dt>
             <dd>{session.identity.market_currency}</dd>
-            <dt>Veri kümesi</dt>
+            <dt>Dataset</dt>
             <dd>{session.identity.source_id}</dd>
-            <dt>İmleç / en eski tutulan</dt>
+            <dt>Cursor / oldest retained</dt>
             <dd>
               {state.cursor} / {session.oldest_retained}
             </dd>
-            <dt>Okuyucu sayısı</dt>
+            <dt>Subscribers</dt>
             <dd>{session.subscribers}</dd>
-            <dt>Anlık görüntü (sunucu saati)</dt>
+            <dt>Snapshot (server time)</dt>
             <dd>
               <time dateTime={session.snapshot_at}>{session.snapshot_at}</time>
             </dd>
@@ -777,7 +787,7 @@ function Workspace(props: WorkspaceProps) {
         )}
       </section>
 
-      <div className="live-tabs" role="tablist" aria-label="Canlı akış bölümleri">
+      <div className="live-tabs" role="tablist" aria-label="Live stream sections">
         {TABS.map((item, index) => (
           <button
             key={item.id}
@@ -850,27 +860,27 @@ function StatusStrip({ state }: { readonly state: LiveClientState }) {
   return (
     <dl className="live-status">
       <div>
-        <dt>Sağlayıcı bağlantısı</dt>
+        <dt>Provider connection</dt>
         <dd data-connection={session.connection}>
           {CONNECTION_LABEL[session.connection] ?? session.connection}
         </dd>
       </div>
       <div>
-        <dt>Analize uygun zaman dilimi</dt>
+        <dt>Timeframes fit for analysis</dt>
         <dd>
           {available} / {session.timeframes.length}
         </dd>
       </div>
       <div>
-        <dt>Tarayıcı bağlantısı</dt>
+        <dt>Browser connection</dt>
         <dd data-transport={state.transport}>{TRANSPORT_LABEL[state.transport]}</dd>
       </div>
       <div>
-        <dt>Oturum</dt>
+        <dt>Session</dt>
         <dd>
           {session.lifecycle === 'RUNNING'
-            ? 'Çalışıyor'
-            : `Sona erdi · ${END_ORIGIN_LABEL[session.end_origin ?? ''] ?? ''}`}
+            ? 'Running'
+            : `Ended · ${END_ORIGIN_LABEL[session.end_origin ?? ''] ?? ''}`}
         </dd>
       </div>
     </dl>
@@ -886,29 +896,29 @@ function CandleFacts({
 }) {
   return (
     <dl className="live-candle">
-      <dt>Piyasa zamanı (mum başlangıcı)</dt>
+      <dt>Market time (candle open)</dt>
       <dd>
         <time dateTime={candle.market_open_time}>{formatTimestamp(candle.market_open_time)}</time>
       </dd>
-      <dt>Açılış / Yüksek / Düşük / Kapanış</dt>
+      <dt>Open / High / Low / Close</dt>
       <dd>
         {candle.open} / {candle.high} / {candle.low} / {candle.close}
       </dd>
-      <dt>Hacim</dt>
+      <dt>Volume</dt>
       <dd>{candle.volume}</dd>
-      <dt>Alındı (sunucu saati)</dt>
+      <dt>Received (server time)</dt>
       <dd>
         <time dateTime={candle.received_at}>{formatTimestamp(candle.received_at)}</time>
       </dd>
       {isPro && (
         <>
-          <dt>Kapsam sonu (piyasa)</dt>
+          <dt>Coverage end (market)</dt>
           <dd>{candle.market_coverage_end}</dd>
-          <dt>Olay zamanı (piyasa)</dt>
+          <dt>Event time (market)</dt>
           <dd>{candle.market_event_time}</dd>
-          <dt>Alındı (tam)</dt>
+          <dt>Received (exact)</dt>
           <dd>{candle.received_at}</dd>
-          <dt>Sıra numarası</dt>
+          <dt>Sequence number</dt>
           <dd>{candle.sequence ?? '—'}</dd>
         </>
       )}
@@ -921,32 +931,32 @@ function Overview({ state, isPro }: { readonly state: LiveClientState; readonly 
   return (
     <div className="live-overview">
       <p className="live-overview__window">
-        Oynatılan geçmiş piyasa aralığı:{' '}
+        Historical market range played back:{' '}
         <strong>{formatTimestamp(session.playback.market_window_start)}</strong> –{' '}
-        <strong>{formatTimestamp(session.playback.market_window_end)}</strong>. Bu tarihler piyasa
-        zamanıdır; mumların sunucuya ulaştığı an değildir.
+        <strong>{formatTimestamp(session.playback.market_window_end)}</strong>. These dates are
+        market time, not the moment the candles reached the server.
       </p>
       {session.timeframes.map((item) => (
         <section key={item.timeframe} className="live-overview__timeframe">
           <h4>{item.timeframe}</h4>
           <p>
-            Akış tazeliği: <strong>{FRESHNESS_LABEL[item.freshness]}</strong> · Piyasa güncelliği:{' '}
-            <strong>GEÇMİŞ VERİ — güncel fiyat değil</strong> · Bütünlük:{' '}
+            Stream freshness: <strong>{FRESHNESS_LABEL[item.freshness]}</strong> · Market currency:{' '}
+            <strong>HISTORICAL DATA — not a current price</strong> · Integrity:{' '}
             <strong>{INTEGRITY_LABEL[item.integrity]}</strong> ·{' '}
             <strong>{AVAILABILITY_LABEL[item.availability]}</strong>
           </p>
-          <h5>Son onaylı mum</h5>
+          <h5>Latest confirmed candle</h5>
           {item.latest_confirmed === null ? (
-            <p>Henüz onaylı mum yok.</p>
+            <p>No confirmed candle yet.</p>
           ) : (
             <CandleFacts candle={item.latest_confirmed} isPro={isPro} />
           )}
-          <h5>Oluşan mum (onaylı değil, analize girmez)</h5>
+          <h5>Forming candle (not confirmed, never analysed)</h5>
           {item.forming === null ? (
             <p>
               {session.playback.forming_candles_published
-                ? 'Şu anda oluşan mum yok.'
-                : 'Bu kaynak oluşan mum yayınlamaz: saklanan mumlar kapanmış mumlardır.'}
+                ? 'There is no forming candle right now.'
+                : 'This source publishes no forming candles: stored candles are closed candles.'}
             </p>
           ) : (
             <CandleFacts candle={item.forming} isPro={isPro} />
@@ -968,18 +978,18 @@ function Timeframes({
     <div className="live-table__scroll">
       <table className="live-table">
         <caption className="live-table__caption">
-          Bir zaman dilimi yalnızca sağlayıcı bağlıyken, akış tazeyken, bütünlük TAM iken ve en az
-          bir onaylı mum varken analize uygundur.
+          A timeframe is fit for analysis only while the provider is connected, the stream is fresh,
+          integrity is COMPLETE and there is at least one confirmed candle.
         </caption>
         <thead>
           <tr>
-            <th scope="col">Zaman dilimi</th>
-            <th scope="col">Tazelik</th>
-            <th scope="col">Bütünlük</th>
-            <th scope="col">Uygunluk</th>
-            <th scope="col">Onaylı mum</th>
-            <th scope="col">Nedenler</th>
-            {isPro && <th scope="col">Ayrıntı</th>}
+            <th scope="col">Timeframe</th>
+            <th scope="col">Freshness</th>
+            <th scope="col">Integrity</th>
+            <th scope="col">Fitness</th>
+            <th scope="col">Confirmed candles</th>
+            <th scope="col">Reasons</th>
+            {isPro && <th scope="col">Detail</th>}
           </tr>
         </thead>
         <tbody>
@@ -1017,35 +1027,35 @@ function Timeframes({
 function ProTimeframe({ item }: { readonly item: LiveTimeframeDto }) {
   return (
     <dl className="live-facts live-facts--compact">
-      <dt>Tazelik eşiği (alım saati)</dt>
+      <dt>Freshness threshold (receive time)</dt>
       <dd>{item.freshness_threshold_seconds} sn</dd>
-      <dt>Son sıra</dt>
+      <dt>Last sequence</dt>
       <dd>{item.last_sequence ?? '—'}</dd>
-      <dt>Eksik sıra / taşma</dt>
+      <dt>Missing sequences / overflow</dt>
       <dd>
-        {item.missing_sequences} / {item.missing_overflowed ? 'evet' : 'hayır'}
+        {item.missing_sequences} / {item.missing_overflowed ? 'yes' : 'no'}
       </dd>
-      <dt>Zaman boşluğu / sıra uyuşmazlığı</dt>
+      <dt>Time gaps / sequence mismatches</dt>
       <dd>
         {item.temporal_gaps} / {item.sequence_mismatches}
       </dd>
-      <dt>Çelişki / tekrar / geç dolum</dt>
+      <dt>Conflicts / duplicates / late fills</dt>
       <dd>
         {item.conflicts} / {item.duplicates} / {item.late_fills}
       </dd>
-      <dt>Süreklilik bekleniyor / oluşan önde</dt>
+      <dt>Awaiting continuity / forming ahead</dt>
       <dd>
-        {item.awaiting_continuity ? 'evet' : 'hayır'} / {item.forming_ahead ? 'evet' : 'hayır'}
+        {item.awaiting_continuity ? 'yes' : 'no'} / {item.forming_ahead ? 'yes' : 'no'}
       </dd>
-      <dt>Kırpılan / çözülmeden kırpılan</dt>
+      <dt>Trimmed / trimmed unresolved</dt>
       <dd>
         {item.trimmed} / {item.unresolved_trimmed}
       </dd>
-      <dt>Defter sürümü</dt>
+      <dt>Book version</dt>
       <dd>{item.version}</dd>
-      <dt>Son olay (piyasa)</dt>
+      <dt>Last event (market)</dt>
       <dd>{item.last_market_event_time ?? '—'}</dd>
-      <dt>Son alım (sunucu)</dt>
+      <dt>Last receipt (server)</dt>
       <dd>{item.last_received_at ?? '—'}</dd>
     </dl>
   );
@@ -1075,9 +1085,9 @@ function AnalysisPanel({
   return (
     <div className="live-analysis">
       <p>
-        Analiz yalnızca siz istediğinizde, yalnızca şu anda analize uygun zaman dilimlerinin{' '}
-        <strong>onaylı</strong> mumlarıyla ve mevcut deterministik analiz motoruyla çalışır. Her mum
-        için otomatik çalışmaz ve bir dil modeli çağırmaz.
+        The analysis runs only when you ask, only over the <strong>confirmed</strong> candles of the
+        timeframes currently fit for analysis, and only with the existing deterministic analysis
+        engine. It does not run automatically per candle and calls no language model.
       </p>
       <button
         type="button"
@@ -1085,12 +1095,12 @@ function AnalysisPanel({
         disabled={analysing || available.length === 0}
         aria-describedby="live-analysis-availability"
       >
-        {analysing ? 'Analiz ediliyor…' : 'ONAYLI VERİYİ ANALİZ ET'}
+        {analysing ? 'Analysing…' : 'ANALYSE CONFIRMED DATA'}
       </button>
       <p id="live-analysis-availability">
         {available.length === 0
-          ? 'Şu anda analize uygun zaman dilimi yok — BEKLE. Nedenler aşağıda.'
-          : `Analize uygun: ${available.join(', ')}`}
+          ? 'No timeframe is fit for analysis right now — WAIT. The reasons are below.'
+          : `Fit for analysis: ${available.join(', ')}`}
       </p>
       {blocked.length > 0 && (
         <ul className="live-reasons">
@@ -1104,21 +1114,21 @@ function AnalysisPanel({
 
       {analysis !== null && model !== null && (
         <section className="live-analysis__result" aria-labelledby="live-analysis-heading">
-          <h4 id="live-analysis-heading">Onaylı veri analizi</h4>
+          <h4 id="live-analysis-heading">Confirmed-data analysis</h4>
           <p className="live-analysis__currency">
-            Analiz edilen piyasa anı (geçmiş):{' '}
-            <strong>{formatTimestamp(analysis.market_as_of)}</strong>. İstek zamanı (sunucu saati):{' '}
-            {formatTimestamp(analysis.requested_at)}. Kaynak: SİMÜLE GEÇMİŞ AKIŞ · Piyasa
-            güncelliği: GEÇMİŞ VERİ.
+            Market time analysed (historical):{' '}
+            <strong>{formatTimestamp(analysis.market_as_of)}</strong>. Requested at (server time):{' '}
+            {formatTimestamp(analysis.requested_at)}. Source: SIMULATED HISTORICAL STREAM · Market
+            currency: HISTORICAL DATA.
           </p>
           <p className="live-analysis__currentness" data-current={current ? 'yes' : 'no'}>
             {current
-              ? 'Bu analiz akışın şu anki onaylı verisini yansıtıyor (piyasanın bugünkü durumunu değil).'
-              : 'GÜNCEL DEĞİL — akış bu analizden sonra değişti ya da artık analize uygun değil. Yeniden analiz edin.'}
+              ? "This analysis reflects the stream's current confirmed data (not today's market)."
+              : 'NOT CURRENT — the stream changed after this analysis or is no longer fit for analysis. Analyse again.'}
           </p>
           {analysis.excluded.length > 0 && (
             <>
-              <h5>Analize alınmayan zaman dilimleri</h5>
+              <h5>Timeframes excluded from the analysis</h5>
               <ul className="live-reasons">
                 {analysis.excluded.map((item) => (
                   <li key={item.timeframe}>
@@ -1139,7 +1149,7 @@ function AnalysisPanel({
           <TimeframeLadder readings={model.timeframes} />
           {model.missing.length > 0 && (
             <section aria-labelledby="live-missing-heading">
-              <h5 id="live-missing-heading">Eksik bilgi</h5>
+              <h5 id="live-missing-heading">Missing information</h5>
               <ul>
                 {model.missing.map((item) => (
                   <li key={item}>{item}</li>
@@ -1152,21 +1162,22 @@ function AnalysisPanel({
             <>
               <TechnicalPanel panels={model.technical ?? []} showRaw />
               <dl className="live-facts">
-                <dt>Önbellekten mi</dt>
-                <dd>{analysis.reused ? 'evet (girdiler aynı)' : 'hayır (yeni hesaplandı)'}</dd>
-                <dt>Girdi parmak izi</dt>
+                <dt>From cache</dt>
+                <dd>{analysis.reused ? 'yes (inputs unchanged)' : 'no (newly computed)'}</dd>
+                <dt>Input fingerprint</dt>
                 <dd>
                   {analysis.fingerprint
                     .map((item) => `${item.timeframe}@v${item.version}`)
                     .join(', ')}
                 </dd>
-                <dt>Sözleşme doğrulandı mı</dt>
-                <dd>{model.context.contractVerified ? 'evet' : 'hayır'}</dd>
+                <dt>Contract verified</dt>
+                <dd>{model.context.contractVerified ? 'yes' : 'no'}</dd>
               </dl>
             </>
           )}
           <p className="live-analysis__note">
-            Bu bir karar desteğidir, işlem talimatı değildir. Hiçbir pozisyon otomatik açılmaz.
+            This is decision support, not a trading instruction. No position is opened
+            automatically.
           </p>
         </section>
       )}
@@ -1189,26 +1200,26 @@ function Timeline({
     <div className="live-timeline">
       {state.timelineGap && (
         <p className="live-timeline__gap" role="note">
-          Bu liste eksiksiz değil: bazı eski kayıtlar sınır nedeniyle düşürüldü ya da bağlantı
-          sırasında atlandı. Durum, sunucudaki yetkili anlık görüntüden okunur.
+          This list is not complete: some older entries were dropped at the limit or skipped during
+          a connection. The state is read from the authoritative snapshot on the server.
         </p>
       )}
       {entries.length === 0 ? (
-        <p>Henüz kayıt yok.</p>
+        <p>No entries yet.</p>
       ) : (
-        <ol className="live-timeline__list" aria-label="Akış olayları, en yenisi önce">
+        <ol className="live-timeline__list" aria-label="Stream events, newest first">
           {entries.map((entry) => (
             <li key={entry.seq} data-kind={entry.kind}>
               <span className="live-timeline__category">{timelineCategory(entry.kind)}</span>
               <span className="live-timeline__label">
                 {TIMELINE_LABEL[entry.kind] ?? entry.kind}
                 {entry.timeframe !== null ? ` · ${entry.timeframe}` : ''}
-                {entry.backfill ? ' · geri doldurma' : ''}
+                {entry.backfill ? ' · backfill' : ''}
               </span>
               {entry.market_open_time !== null && (
-                <span>Piyasa: {formatTimestamp(entry.market_open_time)}</span>
+                <span>Market: {formatTimestamp(entry.market_open_time)}</span>
               )}
-              <span>Kayıt (sunucu): {formatTimestamp(entry.recorded_at)}</span>
+              <span>Recorded (server): {formatTimestamp(entry.recorded_at)}</span>
               {isPro && (
                 <span className="live-timeline__raw">
                   #{entry.seq} {entry.code}
@@ -1221,28 +1232,28 @@ function Timeline({
         </ol>
       )}
       <p className="live-timeline__range">
-        Gösterilen: {entries.length} kayıt
+        Shown: {entries.length} entries
         {entries.length > 0
           ? ` (#${entries[entries.length - 1]?.seq ?? ''}–#${entries[0]?.seq ?? ''})`
           : ''}
-        . Sunucuda tutulan kayıtlar: #{state.session.oldest_retained}–#{state.session.cursor}.
+        . Entries held on the server: #{state.session.oldest_retained}–#{state.session.cursor}.
       </p>
       {canLoadOlder && (
         <button type="button" onClick={onLoadOlder}>
-          Daha eski kayıtları yükle
+          Load older entries
         </button>
       )}
 
       <section className="live-transport" aria-labelledby="live-transport-heading">
-        <h4 id="live-transport-heading">Tarayıcı bağlantı günlüğü</h4>
+        <h4 id="live-transport-heading">Browser connection log</h4>
         <p>
-          Bu kayıtlar yalnızca bu tarayıcının sunucuyla bağlantısını anlatır. Piyasa olayı değildir;
-          sağlayıcının durumu değildir.
+          These entries only describe this browser&apos;s connection to the server. They are not
+          market events and not the provider&apos;s status.
         </p>
         {state.lastHeartbeatAt !== null && (
           <p>
-            Son yaşam sinyali (sunucu saati): {formatTimestamp(state.lastHeartbeatAt)} — yeni mum
-            değildir.
+            Last heartbeat (server time): {formatTimestamp(state.lastHeartbeatAt)} — not a new
+            candle.
           </p>
         )}
         <ol>
@@ -1258,9 +1269,9 @@ function Timeline({
 function Alerts({ session, isPro }: { readonly session: LiveSessionDto; readonly isPro: boolean }) {
   return (
     <div className="live-alerts">
-      <p>Bu uyarılar veri kalitesi hakkındadır; işlem talimatı değildir.</p>
+      <p>These alerts are about data quality; they are not trading instructions.</p>
       {session.alerts.length === 0 ? (
-        <p>Şu anda veri kalitesi uyarısı yok.</p>
+        <p>There are no data-quality alerts right now.</p>
       ) : (
         <ul>
           {session.alerts.map((alert) => (
@@ -1274,7 +1285,7 @@ function Alerts({ session, isPro }: { readonly session: LiveSessionDto; readonly
       )}
       {Object.keys(session.rejection_counts).length > 0 && (
         <>
-          <h4>Reddedilen gözlemler</h4>
+          <h4>Rejected observations</h4>
           <ul>
             {Object.entries(session.rejection_counts).map(([code, count]) => (
               <li key={code}>

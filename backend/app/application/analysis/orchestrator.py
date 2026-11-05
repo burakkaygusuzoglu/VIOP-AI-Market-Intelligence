@@ -378,21 +378,21 @@ def _assess_risk(request: AnalysisRequest, contract: FuturesContract | None) -> 
     stop = request.stop_price
 
     if contract is None:
-        reasons.append("Doğrulanmış kontrat bilgisi yok (çarpan, tik büyüklüğü).")
+        reasons.append("No verified contract metadata (multiplier, tick size).")
     elif not verified:
-        reasons.append("Kontrat bilgisi doğrulanmamış; pozisyon büyüklüğü hesaplanamaz.")
+        reasons.append("Contract metadata is not verified; position size cannot be calculated.")
     if account is None:
-        reasons.append("Hesap bakiyesi girilmedi.")
+        reasons.append("No account balance was entered.")
     if policy is None:
-        reasons.append("Risk ayarları girilmedi.")
+        reasons.append("No risk settings were entered.")
     if entry is None:
-        reasons.append("Planlanan giriş fiyatı girilmedi.")
+        reasons.append("No planned entry price was entered.")
     if stop is None:
-        reasons.append("Stop fiyatı girilmedi.")
+        reasons.append("No stop price was entered.")
 
     direction = _intended_direction(entry, stop)
     if direction is None and entry is not None and stop is not None:
-        reasons.append("Giriş ve stop aynı; yön belirlenemez.")
+        reasons.append("Entry and stop are equal; no direction can be determined.")
 
     # The narrowing below is the `is None` checks above, restated so the type
     # checker can see it. An `assert` would say the same thing and be stripped

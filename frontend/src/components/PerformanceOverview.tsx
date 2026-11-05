@@ -58,63 +58,63 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
   return (
     <section className="perf-overview" aria-labelledby="perf-overview-heading">
       <div className="perf-overview__header">
-        <h3 id="perf-overview-heading">Simülasyon performansı</h3>
+        <h3 id="perf-overview-heading">Simulation performance</h3>
         <p className="perf-basis">
-          Ölçüm temeli: <strong>{basis}</strong>
+          Measurement basis: <strong>{basis}</strong>
         </p>
       </div>
       <p className="perf-coverage">{coverageSentence(dto)}</p>
 
       {dto.sample_size === 0 ? (
         <p className="perf-empty" role="status">
-          Henüz tamamlanmış işlem yok. Açık, iptal veya reddedilmiş pozisyonlar kazanç oranına
-          girmez; bu yüzden burada oran yerine sebep gösterilir.
+          No completed trades yet. Open, cancelled or rejected positions do not enter the win rate,
+          so a reason is shown here instead of a rate.
         </p>
       ) : (
         <dl className="perf-metrics">
           <MetricCard
-            label="Kazanç oranı"
+            label="Win rate"
             text={percentText(dto.win_rate)}
             metric={dto.win_rate}
             hint={
               dto.win_rate.numerator !== null && dto.win_rate.denominator !== null
-                ? `${dto.win_rate.numerator} / ${dto.win_rate.denominator} tamamlanan işlem`
+                ? `${dto.win_rate.numerator} / ${dto.win_rate.denominator} completed trades`
                 : undefined
             }
           />
           <MetricCard
-            label="Tamamlanan işlemlerin brüt K/Z"
+            label="Gross P&L of completed trades"
             text={metricText(dto.realized_gross)}
             metric={dto.realized_gross}
           />
           <MetricCard
-            label="Tamamlanan işlemlerin ücretleri"
+            label="Fees of completed trades"
             text={metricText(dto.fees_known)}
             metric={dto.fees_known}
           />
           <MetricCard
-            label="Tamamlanan işlemlerin net K/Z"
+            label="Net P&L of completed trades"
             text={metricText(dto.realized_net)}
             metric={dto.realized_net}
           />
           <MetricCard
-            label="İşlem başına ortalama (beklenti)"
+            label="Expectancy (average per trade)"
             text={metricText(dto.expectancy)}
             metric={dto.expectancy}
-            hint={`${dto.expectancy.sample_size} işlemlik örnek`}
+            hint={`sample of ${dto.expectancy.sample_size} trades`}
           />
           <MetricCard
-            label="Kâr faktörü"
+            label="Profit factor"
             text={metricText(dto.profit_factor)}
             metric={dto.profit_factor}
           />
           <MetricCard
-            label="En büyük gerçekleşen düşüş"
+            label="Maximum realized drawdown"
             text={metricText(dto.max_drawdown_absolute)}
             metric={dto.max_drawdown_absolute}
           />
           <MetricCard
-            label="Açık pozisyonların gerçekleşmemiş K/Z"
+            label="Unrealized P&L of open positions"
             text={metricText(dto.unrealized_gross_open)}
             metric={dto.unrealized_gross_open}
           />
@@ -122,26 +122,26 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
       )}
 
       <section className="perf-accounting" aria-labelledby="perf-accounting-heading">
-        <h4 id="perf-accounting-heading">Gerçekleşen para (kapanmamış pozisyonlar dahil)</h4>
+        <h4 id="perf-accounting-heading">Realized money (including positions not yet closed)</h4>
         <p className="perf-accounting__note">
-          Bu bölüm tamamlanan işlem istatistiği değildir. Hedefe ulaşıp bir kısmı kapanan ama hâlâ
-          açık olan bir pozisyon, gerçekleşen parasını burada gösterir; kazanç oranına, beklentiye
-          veya seriye girmez. Her dolum kendi piyasa zamanına aittir.
+          This section is not a completed-trade statistic. A position that reached a target and
+          closed in part but is still open shows its realized money here; it does not enter the win
+          rate, expectancy or streaks. Each fill belongs to its own market time.
         </p>
         <dl className="perf-metrics">
           <MetricCard
-            label="Gerçekleşen brüt (tüm dolumlar)"
+            label="Realized gross (all fills)"
             text={metricText(dto.realized_accounting.gross)}
             metric={dto.realized_accounting.gross}
-            hint={`${dto.realized_accounting.fill_count} dolum · ${dto.realized_accounting.from_completed_positions} tamamlanan + ${dto.realized_accounting.from_open_positions} açık pozisyon`}
+            hint={`${dto.realized_accounting.fill_count} fills · ${dto.realized_accounting.from_completed_positions} completed + ${dto.realized_accounting.from_open_positions} open positions`}
           />
           <MetricCard
-            label="Bilinen ücretler (tüm dolumlar)"
+            label="Known fees (all fills)"
             text={metricText(dto.realized_accounting.fees_known)}
             metric={dto.realized_accounting.fees_known}
           />
           <MetricCard
-            label="Gerçekleşen net (tüm dolumlar)"
+            label="Realized net (all fills)"
             text={metricText(dto.realized_accounting.net)}
             metric={dto.realized_accounting.net}
           />
@@ -149,22 +149,23 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
       </section>
 
       <div className="perf-counts">
-        <h4>Pozisyonlar</h4>
+        <h4>Positions</h4>
         <ul>
           <li>
-            Tamamlanan (işlem örneği): <strong>{dto.sample_size}</strong>
+            Completed (trade sample): <strong>{dto.sample_size}</strong>
           </li>
           <li>
-            Açık: <strong>{dto.counts.open_exposure}</strong>
+            Open: <strong>{dto.counts.open_exposure}</strong>
           </li>
           <li>
-            Kazanç / kayıp / başabaş:{' '}
+            Wins / losses / breakevens:{' '}
             <strong>
               {dto.wins} / {dto.losses} / {dto.breakevens}
             </strong>
           </li>
           <li>
-            Girilmeyen (bekleyen, iptal, reddedilen): <strong>{dto.counts.never_entered}</strong>
+            Never entered (pending, cancelled, rejected):{' '}
+            <strong>{dto.counts.never_entered}</strong>
           </li>
         </ul>
         <p className="perf-streak">{streak.text}</p>
@@ -172,54 +173,54 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
 
       {mode === 'PRO' && (
         <div className="perf-pro">
-          <h4>Ayrıntı ve kaynak</h4>
+          <h4>Detail and source</h4>
           <dl className="perf-detail-grid">
             <div>
-              <dt>Temel seçimi</dt>
+              <dt>Basis selection</dt>
               <dd>{dto.basis_reason}</dd>
             </div>
             <div>
-              <dt>Ücret kapsamı</dt>
+              <dt>Fee coverage</dt>
               <dd>
                 {dto.fee_coverage.covered} / {dto.fee_coverage.total}
               </dd>
             </div>
             <div>
-              <dt>Ortalama kazanç</dt>
+              <dt>Average win</dt>
               <dd>{metricText(dto.average_win)}</dd>
             </div>
             <div>
-              <dt>Ortalama kayıp (mutlak)</dt>
+              <dt>Average loss (absolute)</dt>
               <dd>{metricText(dto.average_loss)}</dd>
             </div>
             <div>
-              <dt>En uzun kazanç / kayıp serisi</dt>
+              <dt>Longest winning / losing streak</dt>
               <dd>
                 {dto.streaks.max_win_streak} / {dto.streaks.max_loss_streak}
               </dd>
             </div>
             <div>
-              <dt>Başabaş serisi kuralı</dt>
+              <dt>Breakeven streak rule</dt>
               <dd>{dto.streaks.policy}</dd>
             </div>
             <div>
-              <dt>Dolum sayısı (kısmi çıkışlar dahil)</dt>
+              <dt>Fill count (including partial exits)</dt>
               <dd>{dto.fill_count}</dd>
             </div>
             <div>
-              <dt>Kaynak</dt>
+              <dt>Source</dt>
               <dd>{dto.source}</dd>
             </div>
             <div>
-              <dt>Tarih kuralı</dt>
+              <dt>Date rule</dt>
               <dd>{dto.filters.range_rule}</dd>
             </div>
             <div>
-              <dt>Dolum zaman kuralı</dt>
+              <dt>Fill time rule</dt>
               <dd>{dto.realized_accounting.time_rule}</dd>
             </div>
             <div>
-              <dt>Dolum ücret kapsamı</dt>
+              <dt>Fill fee coverage</dt>
               <dd>
                 {dto.realized_accounting.coverage.covered} /{' '}
                 {dto.realized_accounting.coverage.total}
@@ -227,17 +228,17 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
             </div>
           </dl>
 
-          <h4>Hesaplanamayan ölçümler</h4>
+          <h4>Metrics that cannot be calculated</h4>
           <ul className="perf-unavailable">
             {(
               [
-                ['Yüzde düşüş', dto.drawdown_percentage],
-                ['R katsayısı beklentisi', dto.realized_r_expectancy],
+                ['Percentage drawdown', dto.drawdown_percentage],
+                ['R-multiple expectancy', dto.realized_r_expectancy],
                 ['MAE', dto.mae],
                 ['MFE', dto.mfe],
                 ['Sharpe', dto.sharpe_ratio],
                 ['Sortino', dto.sortino_ratio],
-                ['Yıllıklandırılmış getiri', dto.annualised_return],
+                ['Annualised return', dto.annualised_return],
               ] as const
             ).map(([label, metric]) => (
               <li key={label}>
@@ -250,20 +251,20 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
       )}
 
       <section className="perf-timeline" aria-labelledby="perf-timeline-heading">
-        <h4 id="perf-timeline-heading">Kümülatif gerçekleşen K/Z</h4>
+        <h4 id="perf-timeline-heading">Cumulative realized P&L</h4>
         <p className="perf-timeline__note">
-          Bu bir hesap bakiyesi eğrisi değil; yalnızca tamamlanan simülasyon işlemlerinin kümülatif
-          gerçekleşen sonucudur.
+          This is not an account balance curve; it is only the cumulative realized result of
+          completed simulated trades.
         </p>
         {rows.length === 0 ? (
-          <p className="perf-empty">Gösterilecek tamamlanmış işlem yok.</p>
+          <p className="perf-empty">There are no completed trades to show.</p>
         ) : (
           <>
             <svg
               className="perf-sparkline"
               viewBox="0 0 320 80"
               role="img"
-              aria-label={`Kümülatif gerçekleşen K/Z eğrisi, ${rows.length} nokta. Son değer ${
+              aria-label={`Cumulative realized P&L curve, ${rows.length} points. Last value ${
                 rows[rows.length - 1]?.cumulative ?? MISSING
               }.`}
               preserveAspectRatio="none"
@@ -272,12 +273,12 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
             </svg>
             <div className="perf-table-scroll">
               <table className="perf-table">
-                <caption>Her satır bir tamamlanan pozisyondur.</caption>
+                <caption>Each row is one completed position.</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Kapanış (piyasa zamanı)</th>
-                    <th scope="col">İşlem sonucu</th>
-                    <th scope="col">Kümülatif</th>
+                    <th scope="col">Close (market time)</th>
+                    <th scope="col">Trade result</th>
+                    <th scope="col">Cumulative</th>
                   </tr>
                 </thead>
                 <tbody>

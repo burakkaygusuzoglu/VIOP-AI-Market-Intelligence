@@ -83,7 +83,7 @@ def get_candle_parser() -> CandleTextParser:
     """
     raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail={"code": "PARSER_NOT_CONFIGURED", "detail": "Veri okuyucu yapılandırılmamış."},
+        detail={"code": "PARSER_NOT_CONFIGURED", "detail": "The data parser is not configured."},
     )
 
 
@@ -259,7 +259,7 @@ async def synthesise(
     if analysis is None or direction is None:
         return SynthesisResponse(
             status="NOT_APPLICABLE",
-            detail="Sentez için yeterli deterministik analiz yok.",
+            detail="There is not enough deterministic analysis to synthesise.",
         )
 
     assessment = next(
@@ -269,7 +269,7 @@ async def synthesise(
     if assessment is None:
         return SynthesisResponse(
             status="NOT_APPLICABLE",
-            detail="Uygunluk değerlendirmesi üretilemedi.",
+            detail="No suitability assessment could be produced.",
         )
 
     scenario_case = (
@@ -306,7 +306,10 @@ async def synthesise(
         )
         return SynthesisResponse(
             status="CONTEXT_UNAVAILABLE",
-            detail=("Sentez bağlamı oluşturulamadı; deterministik analiz etkilenmedi."),
+            detail=(
+                "The synthesis context could not be built; "
+                "the deterministic analysis is unaffected."
+            ),
         )
 
     result = await run_synthesis(context, provider, clock, settings)

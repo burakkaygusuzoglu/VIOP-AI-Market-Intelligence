@@ -22,7 +22,7 @@ class ExperienceMode(StrEnum):
     """Who the presentation is being shaped for."""
 
     BEGINNER = "BEGINNER"
-    """The §3 default. Leads with plain Turkish, keeps raw numbers behind a
+    """The §3 default. Leads with plain English, keeps raw numbers behind a
     "show technical details" affordance."""
 
     PRO = "PRO"

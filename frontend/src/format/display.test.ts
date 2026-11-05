@@ -40,7 +40,7 @@ describe('raw value is never mutated', () => {
   it('reports when nothing was rounded', () => {
     const fact: NumericFact = {
       id: 'FACT-C',
-      label: 'Kontrat',
+      label: 'Contracts',
       raw: '4',
       unit: 'contracts',
       source: 'CALCULATED',

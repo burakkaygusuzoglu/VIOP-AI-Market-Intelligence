@@ -57,41 +57,41 @@ class BeginnerRiskWarning:
 
 _BEGINNER_TEXT: dict[str, str] = {
     "HIGH_MARGIN_UTILIZATION": (
-        "Hesabınızın teminatının büyük bölümü bu pozisyonda kullanılacak. "
-        "Piyasa aleyhinize hareket ederse ek pozisyon alacak alanınız kalmaz."
+        "Most of your account's margin would be used by this position. "
+        "If the market moves against you, there is no room left for another position."
     ),
     "EXCESSIVE_EFFECTIVE_LEVERAGE": (
-        "Bu pozisyonun kontrol ettiği büyüklük hesabınıza göre yüksek. "
-        "Küçük bir fiyat hareketi hesabınızda büyük bir değişim yaratır."
+        "The exposure this position controls is large relative to your account. "
+        "A small price move creates a large change in your account."
     ),
-    "RISK_LIMIT_EXCEEDED": ("Bu işlemin riski, kendi belirlediğiniz risk sınırının üzerinde."),
+    "RISK_LIMIT_EXCEEDED": ("This trade's risk is above the risk limit you set."),
     "MARGIN_UNKNOWN": (
-        "Teminat durumu doğrulanamadı. Bu, teminatın yeterli olduğu anlamına gelmez; "
-        "yalnızca kontrol edilemediği anlamına gelir."
+        "The margin position could not be verified. This does not mean margin is "
+        "sufficient; it only means it could not be checked."
     ),
     "MARGIN_DEFICIT": (
-        "Kullanılmış teminat hesap büyüklüğünüzü aşmış durumda. Hesap teminat açığında."
+        "Margin in use exceeds your account size. The account is in a margin deficit."
     ),
     "NO_STOP_DEFINED": (
-        "Zarar kes seviyesi tanımlanmamış. Zarar kes olmadan bu işlemin azami kaybı belirsizdir."
+        "No stop-loss is defined. Without a stop-loss the maximum loss of this trade is undefined."
     ),
     "POOR_RISK_REWARD": (
-        "Hedefe olan mesafe, zarar kes mesafesine göre düşük. Aynı riske karşılık "
-        "beklenen getiri sınırlı."
+        "The distance to the target is small compared with the distance to the stop-loss. "
+        "The potential return for the same risk is limited."
     ),
     "RISK_NOT_PERMITTED": (
-        "Bu hesap ve bu zarar kes seviyesiyle tek sözleşme bile risk sınırınızı aşıyor. "
-        "Uygun büyüklük sıfır sözleşmedir."
+        "With this account and this stop-loss, even one contract exceeds your risk limit. "
+        "The appropriate size is zero contracts."
     ),
     "SIZING_UNDETERMINED": (
-        "Pozisyon büyüklüğü belirlenemedi. Doğrulanamayan bir kısıt var; bu kısıtın "
-        "karşılandığı varsayılamaz."
+        "Position size could not be determined. A constraint could not be verified; it "
+        "cannot be assumed to be satisfied."
     ),
 }
 
 
 def _beginner_text(code: str) -> str:
-    return _BEGINNER_TEXT.get(code, f"Risk uyarısı: {code}")
+    return _BEGINNER_TEXT.get(code, f"Risk warning: {code}")
 
 
 def _translate(warning: RiskWarning) -> BeginnerRiskWarning:

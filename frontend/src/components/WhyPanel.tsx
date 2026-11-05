@@ -22,7 +22,7 @@ import './WhyPanel.css';
  * A topic with `available: false` carries the reason it cannot be explained,
  * and that is displayed as the answer it is. A position-size explanation for
  * an analysis that never sized a position would explain nothing; showing
- * "Pozisyon büyüklüğü: doğrulanmış kontrat bilgisi yok" is the honest form.
+ * "Position size: no verified contract metadata" is the honest form.
  *
  * ## Why never becomes the conclusion
  *
@@ -31,19 +31,19 @@ import './WhyPanel.css';
  */
 
 const TOPIC_LABEL: Record<string, string> = {
-  BULLISH_EVIDENCE: 'Neden yükseliş?',
-  BEARISH_EVIDENCE: 'Neden düşüş?',
-  SETUP_QUALITY: 'Kurulum kalitesi neden bu?',
-  ENTRY_QUALITY: 'Giriş kalitesi neden bu?',
-  SCENARIO_STATE: 'Senaryo neden bu durumda?',
-  PENDING_CONFIRMATION: 'Neden bekleniyor?',
-  CONTRADICTION: 'Neden çelişki var?',
-  SUPPORT_ZONE: 'Neden destek?',
-  RESISTANCE_ZONE: 'Neden direnç?',
-  POSITION_SIZE: 'Pozisyon büyüklüğü neden bu?',
-  RISK_FINDING: 'Risk neden uyarıyor?',
-  NO_TRADE_BLOCK: 'Neden işlem yok?',
-  SCORE_CHANGE: 'Puan neden değişti?',
+  BULLISH_EVIDENCE: 'Why bullish?',
+  BEARISH_EVIDENCE: 'Why bearish?',
+  SETUP_QUALITY: 'Why this setup quality?',
+  ENTRY_QUALITY: 'Why this entry quality?',
+  SCENARIO_STATE: 'Why is the scenario in this state?',
+  PENDING_CONFIRMATION: 'Why is it pending?',
+  CONTRADICTION: 'Why is there a contradiction?',
+  SUPPORT_ZONE: 'Why support?',
+  RESISTANCE_ZONE: 'Why resistance?',
+  POSITION_SIZE: 'Why this position size?',
+  RISK_FINDING: 'Why is risk warning?',
+  NO_TRADE_BLOCK: 'Why no trade?',
+  SCORE_CHANGE: 'Why did the score change?',
 };
 
 export interface WhyPanelProps {
@@ -57,11 +57,11 @@ export function WhyPanel({ explanations, showRaw = false }: WhyPanelProps) {
   return (
     <section className="why" aria-labelledby="why-heading">
       <h3 className="why__heading" id="why-heading">
-        Gerekçeler
+        Reasoning
       </h3>
       <p className="why__note">
-        Her açıklama, sonucun kendi hesap dökümünden okunur; sonucu değiştirmez, yeni bir değer
-        üretmez.
+        Every explanation is read from the result's own calculation breakdown; it does not change
+        the result and produces no new value.
       </p>
 
       <ul className="why__list">

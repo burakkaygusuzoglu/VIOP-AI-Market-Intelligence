@@ -133,7 +133,7 @@ function decision(
     outcome,
     operational: null,
     strategy_kind: outcome,
-    reason: `kural cevabı ${sequence}`,
+    reason: `rule answer ${sequence}`,
     direction: intent ? 'LONG' : null,
     entry: intent
       ? {
@@ -328,7 +328,7 @@ afterEach(() => {
 async function openRun(label: string) {
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: new RegExp(label) }));
-  await screen.findByRole('tablist', { name: 'Gölge gözlemi bölümleri' });
+  await screen.findByRole('tablist', { name: 'Shadow observation sections' });
   return user;
 }
 
@@ -341,44 +341,48 @@ describe('the screen states what it is', () => {
     stubBackend({});
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
 
-    expect(await screen.findByText('GÖLGE MODU — YALNIZCA GÖZLEM')).toBeInTheDocument();
-    const chips = await screen.findByRole('list', { name: 'Gölge modunun niteliği' });
-    expect(within(chips).getByText('Kaynak: SİMÜLE GEÇMİŞ AKIŞ')).toBeInTheDocument();
-    expect(within(chips).getByText('Emir yürütme: DEVRE DIŞI')).toBeInTheDocument();
+    expect(await screen.findByText('SHADOW MODE — OBSERVATION ONLY')).toBeInTheDocument();
+    const chips = await screen.findByRole('list', { name: 'Nature of Shadow Mode' });
+    expect(within(chips).getByText('Source: SIMULATED HISTORICAL STREAM')).toBeInTheDocument();
+    expect(within(chips).getByText('Order execution: DISABLED')).toBeInTheDocument();
     expect(
-      within(chips).getByText(/KULLANILAMAZ — doğrulanmış sözleşme bilgisi yok/),
+      within(chips).getByText(/UNAVAILABLE — no verified contract metadata/),
     ).toBeInTheDocument();
   });
 
-  it('explains Shadow Mode to a beginner in Turkish', async () => {
+  it('explains Shadow Mode to a beginner in plain English', async () => {
     stubBackend({});
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
 
-    const guide = await screen.findByRole('region', { name: 'Gölge modu nedir?' });
-    expect(within(guide).getByText(/varsayımsal kararlarını/)).toBeInTheDocument();
-    expect(within(guide).getByText(/Gerçek emir verilmez/)).toBeInTheDocument();
-    expect(within(guide).getByText(/simüle edilmiş oynatımıdır/)).toBeInTheDocument();
-    expect(within(guide).getByText(/bir işlem değildir/)).toBeInTheDocument();
-    expect(within(guide).getByText(/kâr demek değildir/)).toBeInTheDocument();
-    expect(within(guide).getByText(/belirlenemedi/)).toBeInTheDocument();
-    expect(within(guide).getByText(/finansal\s+olarak onaylanamaz/)).toBeInTheDocument();
+    const guide = await screen.findByRole('region', { name: 'What is Shadow Mode?' });
+    expect(within(guide).getByText(/hypothetical decisions/)).toBeInTheDocument();
+    expect(within(guide).getByText(/No real order is placed/)).toBeInTheDocument();
+    expect(within(guide).getByText(/simulated playback of historical data/)).toBeInTheDocument();
+    expect(within(guide).getByText(/is not a trade/)).toBeInTheDocument();
+    expect(within(guide).getByText(/does not mean a profit/)).toBeInTheDocument();
+    expect(within(guide).getByText(/could not be determined/)).toBeInTheDocument();
+    expect(within(guide).getByText(/can be financially\s+approved/)).toBeInTheDocument();
   });
 
   it('does not overwhelm a Pro user with the guide', async () => {
     stubBackend({});
     render(<ShadowScreen mode="PRO" onBack={() => undefined} />);
-    await screen.findByText('GÖLGE MODU — YALNIZCA GÖZLEM');
+    await screen.findByText('SHADOW MODE — OBSERVATION ONLY');
 
-    expect(screen.queryByRole('region', { name: 'Gölge modu nedir?' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'What is Shadow Mode?' })).not.toBeInTheDocument();
   });
 
   it('shows the disabled reason and offers no form when shadow is off', async () => {
-    stubBackend({ capability: capabilityDto({ available: false, reason: 'Gölge modu kapalı.' }) });
+    stubBackend({
+      capability: capabilityDto({ available: false, reason: 'Shadow Mode is disabled.' }),
+    });
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
 
-    expect(await screen.findByText(/Durum: KAPALI — Gölge modu kapalı\./)).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Gölge gözlemini başlat' }),
+      await screen.findByText(/Status: DISABLED — Shadow Mode is disabled\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Start Shadow observation' }),
     ).not.toBeInTheDocument();
   });
 
@@ -398,14 +402,14 @@ describe('the screen states what it is', () => {
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = userEvent.setup();
 
-    expect(await screen.findByText(/30 gözlemin en yeni 25 tanesi/)).toBeInTheDocument();
+    expect(await screen.findByText(/newest 25 of 30 observations/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /RUN_29 / })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Daha eski gözlemleri yükle' }));
+    await user.click(screen.getByRole('button', { name: 'Load older observations' }));
 
     expect(await screen.findByRole('button', { name: /RUN_29 / })).toBeInTheDocument();
-    expect(screen.getByText(/30 gözlemin en yeni 30 tanesi/)).toBeInTheDocument();
+    expect(screen.getByText(/newest 30 of 30 observations/)).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Daha eski gözlemleri yükle' }),
+      screen.queryByRole('button', { name: 'Load older observations' }),
     ).not.toBeInTheDocument();
   });
 
@@ -441,7 +445,7 @@ describe('the screen states what it is', () => {
     stubBackend({ runs: [] });
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
 
-    expect(await screen.findByText('Henüz gölge gözlemi yok.')).toBeInTheDocument();
+    expect(await screen.findByText('No Shadow observation yet.')).toBeInTheDocument();
   });
 });
 
@@ -470,24 +474,28 @@ describe('a run, its decisions and what came after', () => {
     const { container } = render(<ShadowScreen mode="PRO" onBack={() => undefined} />);
     await openRun('ALPHA_FUT');
 
-    const table = await screen.findByRole('table', { name: 'Yüklenen kararların dağılımı' });
-    expect(within(table).getByText('Giriş niyeti (işlem değil)')).toBeInTheDocument();
+    const table = await screen.findByRole('table', {
+      name: 'Distribution of the loaded decisions',
+    });
+    expect(within(table).getByText('Entry intent (not a trade)')).toBeInTheDocument();
     const text = container.textContent ?? '';
-    expect(text).toMatch(/kazanma oranı ya da kâr gösterilmez/);
-    expect(text).not.toMatch(/PnL|P&L|kazanma oranı:|win rate|%\s*kazan|toplam kâr/i);
+    expect(text).toMatch(/no win rate or profit is shown/);
+    expect(text).not.toMatch(/PnL|P&L|kazanma oranı:|win rate:|%\s*kazan|toplam kâr|total profit/i);
   });
 
   it('describes a touched target as a touch, not a gain', async () => {
     stubBackend(backendWithDecisions());
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = await openRun('ALPHA_FUT');
-    await user.click(screen.getByRole('tab', { name: 'Kararlar' }));
+    await user.click(screen.getByRole('tab', { name: 'Decisions' }));
 
     expect(
-      await screen.findByText(/Fiyat hedef seviyesine dokundu \(dolmuş emir değil, kâr değil\)/),
+      await screen.findByText(
+        /Price touched the target level \(not a filled order, not a profit\)/,
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText(/Doğrulanmış sözleşme bilgisi yok — finansal onay verilemez/).length,
+      screen.getAllByText(/No verified contract metadata — no financial approval possible/).length,
     ).toBeGreaterThan(0);
   });
 
@@ -495,16 +503,16 @@ describe('a run, its decisions and what came after', () => {
     stubBackend(backendWithDecisions());
     render(<ShadowScreen mode="PRO" onBack={() => undefined} />);
     const user = await openRun('ALPHA_FUT');
-    await user.click(screen.getByRole('tab', { name: 'Kararlar' }));
-    const buttons = await screen.findAllByRole('button', { name: 'Kanıtı göster' });
+    await user.click(screen.getByRole('tab', { name: 'Decisions' }));
+    const buttons = await screen.findAllByRole('button', { name: 'Show evidence' });
     const intent = buttons[1];
     if (intent === undefined) throw new Error('expected a second decision');
     await user.click(intent);
 
     const panel = screen.getByRole('tabpanel');
-    expect(within(panel).getByText('Onaylanmadı')).toBeInTheDocument();
+    expect(within(panel).getByText('Not approved')).toBeInTheDocument();
     expect(within(panel).getByText('100.5 / 99.5')).toBeInTheDocument();
-    expect(within(panel).getByText(/EMA hızlı 100.4/)).toBeInTheDocument();
+    expect(within(panel).getByText(/EMA fast 100.4/)).toBeInTheDocument();
     expect(within(panel).getByText('e'.repeat(64))).toBeInTheDocument();
   });
 
@@ -522,10 +530,10 @@ describe('a run, its decisions and what came after', () => {
     });
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = await openRun('ALPHA_FUT');
-    expect(screen.getByText(/toplam sayılar gözlem bittiğinde kesinleşir/)).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Kararlar' }));
+    expect(screen.getByText(/the totals become final when it ends/)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Decisions' }));
 
-    expect(await screen.findByText(/Gözlem penceresi hâlâ açık/)).toBeInTheDocument();
+    expect(await screen.findByText(/The observation window is still open/)).toBeInTheDocument();
   });
 
   it('lists observed, unavailable, invalidated and ambiguous developments as words', async () => {
@@ -555,15 +563,17 @@ describe('a run, its decisions and what came after', () => {
     });
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = await openRun('ALPHA_FUT');
-    await user.click(screen.getByRole('tab', { name: 'Sonraki gelişme' }));
+    await user.click(screen.getByRole('tab', { name: 'Later development' }));
 
     expect(await screen.findByText(/skips an interval/)).toBeInTheDocument();
-    expect(screen.getAllByText('Gözlendi').length).toBe(2);
-    expect(screen.getByText('Belirlenemedi')).toBeInTheDocument();
-    expect(screen.getByText(/Geçersiz — kararın dayandığı kanıt düzeltildi/)).toBeInTheDocument();
-    expect(screen.getByText(/SIRA BELİRSİZ/)).toBeInTheDocument();
-    expect(screen.getByText(/hangisinin önce olduğu bilinemez/)).toBeInTheDocument();
-    expect(screen.getByText(/dolmuş emir, kâr ya da zarar değildir/)).toBeInTheDocument();
+    expect(screen.getAllByText('Observed').length).toBe(2);
+    expect(screen.getByText('Could not be determined')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Invalidated — the evidence behind the decision was corrected/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/ORDER AMBIGUOUS/)).toBeInTheDocument();
+    expect(screen.getByText(/which came first cannot be known/)).toBeInTheDocument();
+    expect(screen.getByText(/is not a filled order, a profit or a loss/)).toBeInTheDocument();
   });
 
   it('says why there is no outcome at all rather than showing zeros', async () => {
@@ -574,9 +584,9 @@ describe('a run, its decisions and what came after', () => {
     });
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = await openRun('ALPHA_FUT');
-    await user.click(screen.getByRole('tab', { name: 'Sonraki gelişme' }));
+    await user.click(screen.getByRole('tab', { name: 'Later development' }));
 
-    expect(await screen.findByText(/Yalnızca giriş niyetleri izlenir/)).toBeInTheDocument();
+    expect(await screen.findByText(/Only entry intents are tracked/)).toBeInTheDocument();
   });
 
   it('marks decisions whose evidence a correction contested, without changing them', async () => {
@@ -593,11 +603,11 @@ describe('a run, its decisions and what came after', () => {
     });
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = await openRun('ALPHA_FUT');
-    await user.click(screen.getByRole('tab', { name: 'Kararlar' }));
+    await user.click(screen.getByRole('tab', { name: 'Decisions' }));
 
-    expect(await screen.findAllByText(/KANITI DÜZELTİLDİ/)).toHaveLength(1);
-    expect(screen.getByText('Giriş niyeti (işlem değil)')).toBeInTheDocument(); // still as published
-    expect(screen.getByText(/kararlar değiştirilmedi/)).toBeInTheDocument();
+    expect(await screen.findAllByText(/EVIDENCE CORRECTED/)).toHaveLength(1);
+    expect(screen.getByText('Entry intent (not a trade)')).toBeInTheDocument(); // still as published
+    expect(screen.getByText(/the decisions were not changed/)).toBeInTheDocument();
   });
 
   it('says so when a run recorded no decision at all', async () => {
@@ -610,7 +620,7 @@ describe('a run, its decisions and what came after', () => {
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     await openRun('ALPHA_FUT');
 
-    expect(await screen.findByText(/uydurulmuş kararlarla doldurulmaz/)).toBeInTheDocument();
+    expect(await screen.findByText(/never filled with invented decisions/)).toBeInTheDocument();
   });
 
   it('labels an interrupted and a cancelled run for what they are', async () => {
@@ -622,9 +632,11 @@ describe('a run, its decisions and what came after', () => {
     });
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
 
-    expect(await screen.findByText(/Kesildi — gözlem yarıda kaldı/)).toBeInTheDocument();
-    expect(screen.getByText(/Kısmi — iptal edildi/)).toBeInTheDocument();
-    expect(screen.queryByText(/Tamamlandı/)).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(/Interrupted — observation stopped part-way/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Partial — cancelled/)).toBeInTheDocument();
+    expect(screen.queryByText(/Complete — observed/)).not.toBeInTheDocument();
   });
 });
 
@@ -644,13 +656,13 @@ describe('Beginner and Pro parity', () => {
       stubBackend(backend());
       const view = render(<ShadowScreen mode={mode} onBack={() => undefined} />);
       const user = await openRun('ALPHA_FUT');
-      await user.click(screen.getByRole('tab', { name: 'Kararlar' }));
-      await user.click(await screen.findByRole('button', { name: 'Kanıtı göster' }));
+      await user.click(screen.getByRole('tab', { name: 'Decisions' }));
+      await user.click(await screen.findByRole('button', { name: 'Show evidence' }));
       const panel = screen.getByRole('tabpanel');
       const facts = {
-        financial: within(panel).getByText(/finansal onay verilemez/).textContent,
-        approved: within(panel).getByText('Onaylanmadı').textContent,
-        development: within(panel).getByText(/Fiyat hedef seviyesine dokundu/).textContent,
+        financial: within(panel).getByText(/no financial approval possible/).textContent,
+        approved: within(panel).getByText('Not approved').textContent,
+        development: within(panel).getByText(/Price touched the target level/).textContent,
         pro: within(panel).queryByText('e'.repeat(64)) !== null,
       };
       view.unmount();
@@ -679,8 +691,8 @@ describe('stale response protection', () => {
     stubBackend({
       runs: [runDto(RUN_A), runDto(RUN_B)],
       journals: {
-        [RUN_A]: page(RUN_A, [decision(2, 'WAIT', { reason: 'A kararı' })]),
-        [RUN_B]: page(RUN_B, [decision(2, 'NO_SIGNAL', { reason: 'B kararı' })]),
+        [RUN_A]: page(RUN_A, [decision(2, 'WAIT', { reason: 'Decision A' })]),
+        [RUN_B]: page(RUN_B, [decision(2, 'NO_SIGNAL', { reason: 'Decision B' })]),
       },
       extra: (url) => {
         if (url === `/api/shadow/runs/${RUN_A}`) {
@@ -739,8 +751,8 @@ describe('stale response protection', () => {
     expect(held.entries).toHaveLength(MAX_HELD_ENTRIES);
     expect(held.capped).toBe(true);
     expect(held.nextAfter).toBeNull();
-    expect(heldSummary(held)).toMatch(/9000 kaydın ilk 500 tanesi/);
-    expect(heldSummary(held)).toMatch(/sunucuda eksiksiz/);
+    expect(heldSummary(held)).toMatch(/first 500 of 9000 entries/);
+    expect(heldSummary(held)).toMatch(/remain complete on the server/);
   });
 
   it('keeps a transport notification out of the journal', () => {
@@ -778,16 +790,16 @@ describe('creating a run', () => {
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = userEvent.setup();
 
-    await user.selectOptions(await screen.findByLabelText('Canlı oturum'), SESSION);
+    await user.selectOptions(await screen.findByLabelText('Live session'), SESSION);
     await user.selectOptions(
-      screen.getByLabelText('Kayıtlı strateji ve sürüm'),
+      screen.getByLabelText('Registered strategy and version'),
       'ema-crossover-atr@1.0.0',
     );
-    await waitFor(() => expect(screen.getByLabelText('Karar zaman dilimi')).not.toBeDisabled());
-    await user.selectOptions(screen.getByLabelText('Karar zaman dilimi'), '5M');
-    await user.click(screen.getByRole('button', { name: 'Gölge gözlemini başlat' }));
+    await waitFor(() => expect(screen.getByLabelText('Decision timeframe')).not.toBeDisabled());
+    await user.selectOptions(screen.getByLabelText('Decision timeframe'), '5M');
+    await user.click(screen.getByRole('button', { name: 'Start Shadow observation' }));
     await screen.findByRole('alert');
-    await user.click(screen.getByRole('button', { name: 'Gölge gözlemini başlat' }));
+    await user.click(screen.getByRole('button', { name: 'Start Shadow observation' }));
     await waitFor(() => expect(attempts).toBe(2));
 
     const posts = calls.filter((call) => call.method === 'POST' && call.url === '/api/shadow/runs');
@@ -812,10 +824,10 @@ describe('creating a run', () => {
     stubBackend({});
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
 
-    expect(await screen.findByLabelText('Canlı oturum')).toBeInTheDocument();
-    expect(screen.getByLabelText('Kayıtlı strateji ve sürüm')).toBeInTheDocument();
-    expect(screen.getByLabelText('Karar zaman dilimi')).toBeInTheDocument();
-    expect(screen.getByLabelText(/mevcut analizi/)).toBeInTheDocument();
+    expect(await screen.findByLabelText('Live session')).toBeInTheDocument();
+    expect(screen.getByLabelText('Registered strategy and version')).toBeInTheDocument();
+    expect(screen.getByLabelText('Decision timeframe')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Record the current analysis/)).toBeInTheDocument();
   });
 });
 
@@ -832,20 +844,17 @@ describe('keyboard and announcements', () => {
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = await openRun('ALPHA_FUT');
 
-    screen.getByRole('tab', { name: 'Genel bakış' }).focus();
+    screen.getByRole('tab', { name: 'Overview' }).focus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: 'Kararlar' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Kararlar' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Decisions' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Decisions' })).toHaveFocus();
     await user.keyboard('{End}');
-    expect(screen.getByRole('tab', { name: 'Geçmiş gözlemler' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Past observations' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
     await user.keyboard('{Home}');
-    expect(screen.getByRole('tab', { name: 'Genel bakış' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('announces status politely and errors as alerts', async () => {
@@ -855,7 +864,7 @@ describe('keyboard and announcements', () => {
 
     const status = screen.getByRole('status');
     expect(status).toHaveAttribute('aria-live', 'polite');
-    expect(status).toHaveTextContent('ALPHA_FUT gözlemi açıldı.');
+    expect(status).toHaveTextContent('Observation of ALPHA_FUT opened.');
   });
 
   it('can stop an observing run and says the record stays', async () => {
@@ -876,12 +885,12 @@ describe('keyboard and announcements', () => {
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = await openRun('ALPHA_FUT');
 
-    await user.click(screen.getByRole('button', { name: 'GÖZLEMİ DURDUR' }));
+    await user.click(screen.getByRole('button', { name: 'STOP OBSERVATION' }));
 
-    expect(await screen.findByText(/Kaydedilen her şey yerinde duruyor/)).toBeInTheDocument();
-    expect(screen.getByText(/Kısmi — iptal edildi/)).toBeInTheDocument();
+    expect(await screen.findByText(/Everything recorded remains in place/)).toBeInTheDocument();
+    expect(screen.getByText(/Partial — cancelled/)).toBeInTheDocument();
     expect(calls.some((call) => call.url.endsWith('/cancel'))).toBe(true);
-    expect(screen.getByRole('button', { name: 'GÖZLEMİ DURDUR' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'STOP OBSERVATION' })).toBeDisabled();
   });
 });
 
@@ -915,13 +924,13 @@ describe('no financial arithmetic in the browser', () => {
   });
 
   it('describes developments only from the vocabulary it was given', () => {
-    expect(describeDevelopment(null)).toBe('Sonraki gelişme yayımlanmadı.');
+    expect(describeDevelopment(null)).toBe('No later development has been published.');
     expect(describeDevelopment(development({ state: 'PENDING', event: 'NONE_REACHED' }))).toMatch(
-      /Bekleniyor/,
+      /Pending/,
     );
     expect(
       describeDevelopment(development({ state: 'UNAVAILABLE', unresolved_reason: 'a gap' })),
-    ).toBe('Belirlenemedi: a gap');
+    ).toBe('Could not be determined: a gap');
   });
 
   it('names superseded decisions by their real dependency, not by proximity', () => {

@@ -20,14 +20,14 @@ export interface ModeToggleProps {
 }
 
 const OPTIONS: ReadonlyArray<{ value: ExperienceMode; label: string; hint: string }> = [
-  { value: 'BEGINNER', label: 'Başlangıç', hint: 'Özet ve gerekçe' },
-  { value: 'PRO', label: 'Profesyonel', hint: 'Ham değerler ve referanslar' },
+  { value: 'BEGINNER', label: 'Beginner', hint: 'Summary and reasoning' },
+  { value: 'PRO', label: 'Pro', hint: 'Raw values and references' },
 ];
 
 export function ModeToggle({ mode, onChange }: ModeToggleProps) {
   return (
     <fieldset className="mode-toggle">
-      <legend className="mode-toggle__legend">Görünüm</legend>
+      <legend className="mode-toggle__legend">View</legend>
       {OPTIONS.map((option) => (
         <label key={option.value} className="mode-toggle__option">
           <input

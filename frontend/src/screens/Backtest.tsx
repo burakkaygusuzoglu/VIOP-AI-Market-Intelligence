@@ -67,28 +67,28 @@ export interface BacktestScreenProps {
 type Tab = 'configure' | 'history' | 'results' | 'trace' | 'positions';
 
 const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
-  { id: 'configure', label: 'Kur' },
-  { id: 'history', label: 'Geçmiş' },
-  { id: 'results', label: 'Sonuçlar' },
-  { id: 'trace', label: 'Karar izi' },
-  { id: 'positions', label: 'Pozisyonlar' },
+  { id: 'configure', label: 'Configure' },
+  { id: 'history', label: 'History' },
+  { id: 'results', label: 'Results' },
+  { id: 'trace', label: 'Decision trace' },
+  { id: 'positions', label: 'Positions' },
 ];
 
 const STATUS_LABEL: Record<string, string> = {
-  PENDING: 'Beklemede',
-  RUNNING: 'Çalışıyor',
-  COMPLETED: 'Tamamlandı',
-  FAILED: 'Başarısız',
+  PENDING: 'Pending',
+  RUNNING: 'Running',
+  COMPLETED: 'Completed',
+  FAILED: 'Failed',
 };
 
 const OUTCOME_LABEL: Record<string, string> = {
-  NO_SIGNAL: 'Sinyal yok',
-  WAIT: 'Bekle',
-  ENTERED: 'Pozisyon açıldı',
-  REFUSED_BY_RISK: 'Risk reddetti',
-  REFUSED_BY_ENGINE: 'Motor reddetti',
-  EXIT_REQUESTED: 'Çıkış istendi',
-  HOLDING: 'Pozisyon taşınıyor',
+  NO_SIGNAL: 'No signal',
+  WAIT: 'Wait',
+  ENTERED: 'Position opened',
+  REFUSED_BY_RISK: 'Refused by risk',
+  REFUSED_BY_ENGINE: 'Refused by the engine',
+  EXIT_REQUESTED: 'Exit requested',
+  HOLDING: 'Position held',
 };
 
 const TRACE_PAGE = 25;
@@ -139,7 +139,7 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
 
   const report = useCallback((cause: unknown) => {
     if (cause instanceof DOMException && cause.name === 'AbortError') return;
-    setError(cause instanceof ApiError ? cause.message : 'Beklenmeyen bir hata oluştu.');
+    setError(cause instanceof ApiError ? cause.message : 'An unexpected error occurred.');
   }, []);
 
   useEffect(() => {
@@ -239,7 +239,7 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
       try {
         const created = await createBacktestRun(payload, newKey());
         setRun(created);
-        setNotice(`Koşu ${created.run_id} oluşturuldu.`);
+        setNotice(`Run ${created.run_id} created.`);
         const history = await listBacktestRuns(20);
         setRuns(history.items);
         await select(created.run_id);
@@ -274,7 +274,7 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
     try {
       const updated = await abandonBacktestRun(run.run_id);
       setRun(updated);
-      setNotice('Yarıda kalan koşu sonlandırıldı. Yeniden denemek yeni bir koşu açar.');
+      setNotice('The interrupted run was closed. Retrying opens a new run.');
     } catch (cause) {
       report(cause);
     } finally {
@@ -313,11 +313,11 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
   return (
     <section className="backtest" aria-labelledby="backtest-heading">
       <header className="backtest__header">
-        <h2 id="backtest-heading">Geriye dönük test</h2>
+        <h2 id="backtest-heading">Backtesting</h2>
         <p className="backtest__lede">
-          Sabit strateji kuralları geçmiş veriler üzerinde adım adım çalıştırılır. Girişler ve
-          çıkışlar <strong>simülasyondur</strong>; hiçbir emir gönderilmez. Geçmişteki sonuçlar
-          gelecekteki getiriyi garanti etmez.
+          Fixed strategy rules are run step by step over historical data. Entries and exits are{' '}
+          <strong>simulated</strong>; no order is ever sent. Past results do not guarantee future
+          returns.
         </p>
       </header>
 
@@ -325,13 +325,13 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
 
       {blocked ? (
         <div className="backtest__banner backtest__banner--blocked" role="status">
-          <strong>Finansal test şu anda kullanılamıyor.</strong>
+          <strong>Financial testing is currently unavailable.</strong>
           <p>{capability?.reason}</p>
           {pro && capability?.refusal_code ? <code>{capability.refusal_code}</code> : null}
         </div>
       ) : null}
 
-      <nav className="backtest__tabs" aria-label="Geriye dönük test bölümleri">
+      <nav className="backtest__tabs" aria-label="Backtesting sections">
         <ul role="tablist">
           {TABS.map((item) => (
             <li key={item.id} role="presentation">
@@ -352,7 +352,7 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
       </nav>
 
       <div aria-live="polite" className="backtest__announce">
-        {busy ? 'Yükleniyor…' : null}
+        {busy ? 'Loading…' : null}
         {notice}
       </div>
       {error !== null ? (
@@ -370,8 +370,8 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
         {tab === 'configure' ? (
           <form className="backtest__form" onSubmit={submit}>
             <fieldset disabled={busy || blocked}>
-              <legend>Veri ve pencere</legend>
-              <label htmlFor={`${formId}-dataset`}>Geçmiş veri seti</label>
+              <legend>Data and window</legend>
+              <label htmlFor={`${formId}-dataset`}>Historical dataset</label>
               <select
                 id={`${formId}-dataset`}
                 value={datasetId}
@@ -379,17 +379,17 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
               >
                 {datasets.map((item) => (
                   <option key={item.dataset_id} value={item.dataset_id}>
-                    {item.symbol} — {item.total_rows} mum
+                    {item.symbol} — {item.total_rows} candles
                   </option>
                 ))}
               </select>
               {datasets.length === 0 ? (
                 <p className="backtest__empty">
-                  Kayıtlı geçmiş veri seti yok. Önce Replay ekranından veri yükleyin.
+                  No stored historical dataset. Upload data on the Market Replay screen first.
                 </p>
               ) : null}
 
-              <label htmlFor={`${formId}-driver`}>Sürücü zaman dilimi</label>
+              <label htmlFor={`${formId}-driver`}>Driver timeframe</label>
               <select
                 id={`${formId}-driver`}
                 value={driver}
@@ -402,7 +402,7 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
                 ))}
               </select>
 
-              <label htmlFor={`${formId}-start`}>Başlangıç</label>
+              <label htmlFor={`${formId}-start`}>Start</label>
               <input
                 id={`${formId}-start`}
                 type="datetime-local"
@@ -411,7 +411,7 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
                 required
               />
 
-              <label htmlFor={`${formId}-end`}>Bitiş</label>
+              <label htmlFor={`${formId}-end`}>End</label>
               <input
                 id={`${formId}-end`}
                 type="datetime-local"
@@ -424,8 +424,8 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
             {strategy !== null ? <StrategyCard strategy={strategy} pro={pro} /> : null}
 
             <fieldset disabled={busy || blocked}>
-              <legend>Hesap ve risk</legend>
-              <label htmlFor={`${formId}-equity`}>Hesap büyüklüğü</label>
+              <legend>Account and risk</legend>
+              <label htmlFor={`${formId}-equity`}>Account size</label>
               <input
                 id={`${formId}-equity`}
                 inputMode="decimal"
@@ -433,7 +433,7 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
                 onChange={(event) => setEquity(event.target.value)}
                 required
               />
-              <label htmlFor={`${formId}-risk`}>İşlem başına risk</label>
+              <label htmlFor={`${formId}-risk`}>Risk per trade</label>
               <input
                 id={`${formId}-risk`}
                 inputMode="decimal"
@@ -444,29 +444,29 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
             </fieldset>
 
             <fieldset disabled={busy || blocked}>
-              <legend>Simülasyon varsayımları</legend>
-              <label htmlFor={`${formId}-samebar`}>Aynı mumda hem stop hem hedef</label>
+              <legend>Simulation assumptions</legend>
+              <label htmlFor={`${formId}-samebar`}>Stop and target in the same candle</label>
               <select
                 id={`${formId}-samebar`}
                 value={sameBar}
                 onChange={(event) => setSameBar(event.target.value)}
               >
-                <option value="STOP_FIRST">Önce stop varsayılır (kötümser)</option>
-                <option value="HALT">Karar verilmez, pozisyon dondurulur</option>
+                <option value="STOP_FIRST">Assume the stop first (pessimistic)</option>
+                <option value="HALT">No decision; the position is halted</option>
               </select>
 
-              <label htmlFor={`${formId}-slippage`}>Kayma</label>
+              <label htmlFor={`${formId}-slippage`}>Slippage</label>
               <select
                 id={`${formId}-slippage`}
                 value={slippageMode}
                 onChange={(event) => setSlippageMode(event.target.value)}
               >
-                <option value="ZERO">Modellenmiyor</option>
-                <option value="FIXED_POINTS">Sabit puan</option>
+                <option value="ZERO">Not modelled</option>
+                <option value="FIXED_POINTS">Fixed points</option>
               </select>
               {slippageMode === 'FIXED_POINTS' ? (
                 <>
-                  <label htmlFor={`${formId}-slippage-points`}>Kayma (puan)</label>
+                  <label htmlFor={`${formId}-slippage-points`}>Slippage (points)</label>
                   <input
                     id={`${formId}-slippage-points`}
                     inputMode="decimal"
@@ -476,18 +476,18 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
                 </>
               ) : null}
 
-              <label htmlFor={`${formId}-fee`}>Komisyon</label>
+              <label htmlFor={`${formId}-fee`}>Fees</label>
               <select
                 id={`${formId}-fee`}
                 value={feeMode}
                 onChange={(event) => setFeeMode(event.target.value)}
               >
-                <option value="NOT_MODELLED">Modellenmiyor</option>
-                <option value="USER_DEFINED_PER_UNIT">Birim başına, kullanıcı tanımlı</option>
+                <option value="NOT_MODELLED">Not modelled</option>
+                <option value="USER_DEFINED_PER_UNIT">Per unit, user-defined</option>
               </select>
               {feeMode === 'USER_DEFINED_PER_UNIT' ? (
                 <>
-                  <label htmlFor={`${formId}-fee-per-unit`}>Birim başına komisyon</label>
+                  <label htmlFor={`${formId}-fee-per-unit`}>Fee per unit</label>
                   <input
                     id={`${formId}-fee-per-unit`}
                     inputMode="decimal"
@@ -497,14 +497,14 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
                 </>
               ) : (
                 <p className="backtest__hint">
-                  Komisyon modellenmediğinde <strong>net sonuç hiç raporlanmaz</strong>. Bilinmeyen
-                  maliyet sıfır maliyet demek değildir.
+                  When fees are not modelled, <strong>no net result is reported at all</strong>. An
+                  unknown cost is not a zero cost.
                 </p>
               )}
             </fieldset>
 
             <button type="submit" disabled={busy || blocked || datasets.length === 0}>
-              Testi çalıştır
+              Run backtest
             </button>
           </form>
         ) : null}
@@ -541,20 +541,20 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
 
 function BeginnerNotes() {
   return (
-    <aside className="backtest__beginner" aria-label="Nasıl okunur">
-      <h3>Bu ekran ne yapar?</h3>
+    <aside className="backtest__beginner" aria-label="How to read this">
+      <h3>What does this screen do?</h3>
       <ul>
-        <li>Geçmiş mum verileri üzerinde sabit kurallar adım adım çalıştırılır.</li>
-        <li>Kararları yapay zekâ değil, önceden yazılmış kurallar üretir.</li>
-        <li>Alım ve satımlar simülasyondur; gerçek bir emir oluşmaz.</li>
+        <li>Fixed rules are run step by step over historical candle data.</li>
+        <li>Decisions come from pre-written rules, not from AI.</li>
+        <li>Buys and sells are simulated; no real order is created.</li>
         <li>
-          Geçmiş sonuçlar gelecekteki getiriyi <strong>garanti etmez</strong>.
+          Past results <strong>do not guarantee</strong> future returns.
         </li>
         <li>
-          Sözleşme bilgileri (çarpan, tik, teminat) doğrulanmadan para hesabı yapılamaz; bu yüzden
-          test reddedilebilir.
+          Money cannot be calculated until contract metadata (multiplier, tick, margin) is verified;
+          that is why a backtest can be refused.
         </li>
-        <li>Komisyon bilinmiyorsa net sonuç sıfır sayılmaz, hiç gösterilmez.</li>
+        <li>If fees are unknown, the net result is never shown as zero; it is not shown at all.</li>
       </ul>
     </aside>
   );
@@ -563,24 +563,24 @@ function BeginnerNotes() {
 function StrategyCard({ strategy, pro }: { strategy: StrategyDto; pro: boolean }) {
   return (
     <section className="backtest__strategy" aria-labelledby="backtest-strategy-heading">
-      <h3 id="backtest-strategy-heading">Strateji</h3>
+      <h3 id="backtest-strategy-heading">Strategy</h3>
       <p>{strategy.summary}</p>
       <dl>
-        <dt>Isınma</dt>
-        <dd>{strategy.warm_up_bars} mum</dd>
-        <dt>Yön</dt>
+        <dt>Warm-up</dt>
+        <dd>{strategy.warm_up_bars} candles</dd>
+        <dt>Direction</dt>
         <dd>{strategy.directions.join(', ')}</dd>
-        <dt>Pozisyon politikası</dt>
+        <dt>Position policy</dt>
         <dd>{strategy.exposure}</dd>
         <dt>Stop</dt>
         <dd>{strategy.stop_model}</dd>
-        <dt>Hedef</dt>
+        <dt>Target</dt>
         <dd>{strategy.target_model}</dd>
-        <dt>Giriş zamanlaması</dt>
+        <dt>Entry timing</dt>
         <dd>{strategy.entry_timing}</dd>
         {pro ? (
           <>
-            <dt>Kimlik</dt>
+            <dt>Identifier</dt>
             <dd>
               {strategy.identifier} v{strategy.version}
             </dd>
@@ -588,7 +588,7 @@ function StrategyCard({ strategy, pro }: { strategy: StrategyDto; pro: boolean }
         ) : null}
       </dl>
       <p className="backtest__hint">
-        Parametreler kod içinde sabittir ve bu ekrandan değiştirilemez.
+        Parameters are fixed in code and cannot be changed from this screen.
       </p>
       <ul className="backtest__params">
         {strategy.parameters.map((item) => (
@@ -613,18 +613,18 @@ function RunHistory({
   pro: boolean;
 }) {
   if (runs.length === 0) {
-    return <p className="backtest__empty">Henüz hiç test çalıştırılmadı.</p>;
+    return <p className="backtest__empty">No backtest has been run yet.</p>;
   }
   return (
     <table className="backtest__table">
-      <caption>Çalıştırılan testler</caption>
+      <caption>Backtests run</caption>
       <thead>
         <tr>
-          <th scope="col">Durum</th>
-          <th scope="col">Sembol</th>
-          <th scope="col">Değerlendirilen sınır</th>
-          <th scope="col">Pozisyon</th>
-          {pro ? <th scope="col">Yapılandırma</th> : null}
+          <th scope="col">Status</th>
+          <th scope="col">Symbol</th>
+          <th scope="col">Boundaries evaluated</th>
+          <th scope="col">Positions</th>
+          {pro ? <th scope="col">Configuration</th> : null}
           <th scope="col"> </th>
         </tr>
       </thead>
@@ -646,7 +646,7 @@ function RunHistory({
             ) : null}
             <td>
               <button type="button" onClick={() => onSelect(item.run_id)}>
-                Aç
+                Open
               </button>
             </td>
           </tr>
@@ -670,7 +670,7 @@ function Results({
   busy: boolean;
 }) {
   if (run === null) {
-    return <p className="backtest__empty">Görüntülemek için geçmişten bir test seçin.</p>;
+    return <p className="backtest__empty">Select a backtest from History to view it.</p>;
   }
 
   return (
@@ -684,55 +684,55 @@ function Results({
 
       {run.status === 'FAILED' ? (
         <div className="backtest__banner backtest__banner--failed" role="status">
-          <strong>Bu koşu tamamlanmadı.</strong>
+          <strong>This run did not complete.</strong>
           <p>{run.failure_reason}</p>
           {pro && run.failure_code ? <code>{run.failure_code}</code> : null}
-          <p>Performans raporu yoktur — başarısız bir koşunun metriği yoktur, sıfır değildir.</p>
+          <p>There is no performance report — a failed run has no metrics; they are not zero.</p>
         </div>
       ) : null}
 
       {run.status === 'PENDING' || run.status === 'RUNNING' ? (
         <div className="backtest__banner backtest__banner--pending" role="status">
-          <strong>Bu koşu yarıda kalmış olabilir.</strong>
+          <strong>This run may have been interrupted.</strong>
           <p>
-            Yapılandırma ve sayaçlar görünür, ancak <strong>sonuç yoktur</strong>. Kesintiye uğramış
-            bir koşuyu sonlandırıp yeni bir koşu açabilirsiniz.
+            The configuration and counters are visible, but <strong>there is no result</strong>. You
+            can close an interrupted run and open a new one.
           </p>
           <button type="button" onClick={onAbandon} disabled={busy}>
-            Koşuyu sonlandır
+            Close run
           </button>
         </div>
       ) : null}
 
       <dl className="backtest__totals">
-        <dt>Değerlendirilen sınır</dt>
+        <dt>Boundaries evaluated</dt>
         <dd>{run.totals.boundaries_evaluated}</dd>
-        <dt>Karar kaydı</dt>
+        <dt>Decision records</dt>
         <dd>{run.totals.decision_count}</dd>
-        <dt>Üretilen pozisyon</dt>
+        <dt>Positions produced</dt>
         <dd>{run.totals.position_count}</dd>
-        <dt>Pencere</dt>
+        <dt>Window</dt>
         <dd>
           {formatTimestamp(run.configuration.interval_start)} —{' '}
           {formatTimestamp(run.configuration.interval_end)}
         </dd>
-        <dt>Strateji</dt>
+        <dt>Strategy</dt>
         <dd>
           {run.configuration.strategy_id} v{run.configuration.strategy_version}
         </dd>
         {pro ? (
           <>
-            <dt>Veri seti</dt>
+            <dt>Dataset</dt>
             <dd>
               <code>{run.configuration.dataset_id}</code>
             </dd>
-            <dt>Yapılandırma izi</dt>
+            <dt>Configuration fingerprint</dt>
             <dd>
               <code>{run.configuration_fingerprint}</code>
             </dd>
-            <dt>Sonuç izi</dt>
+            <dt>Result digest</dt>
             <dd>
-              <code>{run.totals.result_digest ?? 'yok'}</code>
+              <code>{run.totals.result_digest ?? 'none'}</code>
             </dd>
           </>
         ) : null}
@@ -740,7 +740,7 @@ function Results({
 
       {pro ? (
         <section aria-labelledby="backtest-assumptions">
-          <h3 id="backtest-assumptions">Simülasyon varsayımları</h3>
+          <h3 id="backtest-assumptions">Simulation assumptions</h3>
           <ul className="backtest__kv">
             {Object.entries(run.configuration.simulation).map(([key, value]) => (
               <li key={key}>
@@ -755,7 +755,7 @@ function Results({
       {run.results_are_final && performance !== null ? (
         <PerformanceOverview dto={performance.performance} mode={pro ? 'PRO' : 'BEGINNER'} />
       ) : (
-        <p className="backtest__empty">Bu koşu için kesinleşmiş bir performans raporu yok.</p>
+        <p className="backtest__empty">There is no final performance report for this run.</p>
       )}
     </div>
   );
@@ -773,27 +773,25 @@ function Trace({
   finalised: boolean;
 }) {
   if (!finalised) {
-    return (
-      <p className="backtest__empty">Karar izi yalnızca tamamlanmış bir koşu için gösterilir.</p>
-    );
+    return <p className="backtest__empty">The decision trace is shown only for a completed run.</p>;
   }
   if (trace === null || trace.items.length === 0) {
-    return <p className="backtest__empty">Karar kaydı yok.</p>;
+    return <p className="backtest__empty">No decision records.</p>;
   }
   return (
     <div>
       <p className="backtest__hint">
-        {trace.total} karar kaydından {offset + 1}–{offset + trace.items.length} arası. Bir
-        reddediliş işlem değildir; “sinyal yok” da bir emir değildir.
+        Records {offset + 1}–{offset + trace.items.length} of {trace.total}. A refusal is not a
+        trade, and “no signal” is not an order.
       </p>
       <table className="backtest__table">
-        <caption>Karar izi</caption>
+        <caption>Decision trace</caption>
         <thead>
           <tr>
             <th scope="col">#</th>
-            <th scope="col">Piyasa anı</th>
-            <th scope="col">Sonuç</th>
-            <th scope="col">Gerekçe</th>
+            <th scope="col">Market time</th>
+            <th scope="col">Outcome</th>
+            <th scope="col">Reason</th>
             <th scope="col">Risk</th>
           </tr>
         </thead>
@@ -815,14 +813,14 @@ function Trace({
           disabled={offset === 0}
           onClick={() => onPage(Math.max(0, offset - TRACE_PAGE))}
         >
-          Önceki
+          Previous
         </button>
         <button
           type="button"
           disabled={offset + trace.items.length >= trace.total}
           onClick={() => onPage(offset + TRACE_PAGE)}
         >
-          Sonraki
+          Next
         </button>
       </div>
     </div>
@@ -845,31 +843,29 @@ function Positions({
   finalised: boolean;
 }) {
   if (!finalised) {
-    return (
-      <p className="backtest__empty">Pozisyonlar yalnızca tamamlanmış bir koşu için gösterilir.</p>
-    );
+    return <p className="backtest__empty">Positions are shown only for a completed run.</p>;
   }
   if (positions.length === 0) {
     return (
       <p className="backtest__empty">
-        Bu koşuda hiç pozisyon açılmadı. Bu bir hata değildir — kurallar sinyal üretmemiş veya risk
-        motoru izin vermemiş olabilir.
+        No position was opened in this run. This is not an error — the rules may have produced no
+        signal or the Risk Engine may not have permitted one.
       </p>
     );
   }
   return (
     <div>
-      <p className="backtest__hint">{total} simüle pozisyon.</p>
+      <p className="backtest__hint">{total} simulated position(s).</p>
       <table className="backtest__table">
-        <caption>Simüle pozisyonlar</caption>
+        <caption>Simulated positions</caption>
         <thead>
           <tr>
             <th scope="col">#</th>
-            <th scope="col">Yön</th>
-            <th scope="col">Durum</th>
-            <th scope="col">Giriş</th>
+            <th scope="col">Direction</th>
+            <th scope="col">Status</th>
+            <th scope="col">Entry</th>
             <th scope="col">Stop</th>
-            <th scope="col">Gerçekleşen brüt</th>
+            <th scope="col">Realized gross</th>
             <th scope="col">Net</th>
             <th scope="col"> </th>
           </tr>
@@ -878,15 +874,15 @@ function Positions({
           {positions.map((item) => (
             <tr key={item.position_id}>
               <td>{item.ordinal}</td>
-              <td>{item.direction === 'LONG' ? 'Alış' : 'Satış'}</td>
+              <td>{item.direction === 'LONG' ? 'Long' : 'Short'}</td>
               <td>{item.state}</td>
-              <td>{item.entry_fill_price ?? 'dolmadı'}</td>
+              <td>{item.entry_fill_price ?? 'not filled'}</td>
               <td>{item.stop}</td>
               <td>{item.realized_gross}</td>
-              <td>{item.realized_net ?? 'komisyon modellenmedi'}</td>
+              <td>{item.realized_net ?? 'fees not modelled'}</td>
               <td>
                 <button type="button" onClick={() => onInspect(item.position_id)}>
-                  Defteri aç
+                  Open ledger
                 </button>
               </td>
             </tr>
@@ -896,9 +892,9 @@ function Positions({
 
       {events !== null ? (
         <section aria-labelledby="backtest-ledger">
-          <h3 id="backtest-ledger">İşlem defteri</h3>
+          <h3 id="backtest-ledger">Trade ledger</h3>
           <p className="backtest__hint">
-            {events.total} kayıttan ilk {events.items.length} tanesi.
+            First {events.items.length} of {events.total} entries.
           </p>
           <ol className="backtest__ledger">
             {events.items.map((item) => (

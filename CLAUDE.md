@@ -38,12 +38,21 @@ fix, re-validate, re-report, and stop again.
   CI-green. Real licensed provider integration is still pending, so no
   verified contract metadata is composed and every production backtest and
   validation is refused `PRODUCT_METADATA_UNAVAILABLE`.
-- Strategy Validation research workstream Parts 1 and 2 implemented and
-  validated locally (report: `docs/phase_reports/strategy_validation_part2_report.md`);
-  awaiting commit and CI. Migration `0010_strategy_validation` is applied to
-  the development database.
-- No verified real-market profitability exists. Every populated validation
-  result is TEST_FIXTURE data; nothing claims profit.
+- Strategy Validation research workstream Parts 1 and 2 committed (`0b4b3f1`;
+  report: `docs/phase_reports/strategy_validation_part2_report.md`). Migration
+  `0010_strategy_validation` is applied to the development database.
+- Anthropic SDK compatibility repair committed (`2a16248`, CI-green). This is
+  the latest verified baseline before the English workstream.
+- English Product Standardization (Final MVP Preparation, Work Package 1) is
+  implemented and validated locally and is **awaiting review, commit and CI**.
+  English is the default product language; Turkish remains an alternative
+  locale. API codes, enums and database fields are unchanged. The Phase 8
+  parity test maps current English prose back through the reviewed table
+  `backend/tests/unit/multi_asset/phase8_prose_en.json`; the golden baseline
+  itself is never rewritten.
+- Licensed market-data integration is still pending.
+- No real-market profitability has been demonstrated. Every populated
+  validation result is TEST_FIXTURE data; nothing claims profit.
 - Phase 16 has not started and needs explicit approval.
 - Next priorities, each only when explicitly instructed: final MVP, codebase
   simplification, project renaming, security hardening, deployment and CI/CD,

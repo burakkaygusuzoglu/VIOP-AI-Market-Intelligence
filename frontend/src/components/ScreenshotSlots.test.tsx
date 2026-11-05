@@ -15,7 +15,7 @@ const analysisPayload = {
   height: 720,
   detected_timeframe: '15M',
   timeframe_agreement: 'MISMATCH',
-  mismatches: ['Beklenen 1H, algılanan 15M.'],
+  mismatches: ['Expected 1H, detected 15M.'],
   observations: [
     { field: 'INDICATOR_READING', value: '99', kind: 'DIRECTLY_VISIBLE', confidence: '0.74' },
     { field: 'LAST_PRICE', value: '120.5', kind: 'VISUALLY_INFERRED', confidence: null },
@@ -93,10 +93,10 @@ function png(name = 'chart.png') {
 }
 
 async function upload(user: ReturnType<typeof userEvent.setup>, name = 'chart.png') {
-  await user.upload(screen.getByLabelText('1H (Eğilim) ekran görüntüsü'), png(name));
+  await user.upload(screen.getByLabelText('1H (Bias) screenshot'), png(name));
   // The "analysed artifact" line is the single place dimensions appear, and it
   // only renders once the server has answered.
-  await waitFor(() => expect(screen.getByText(/Analiz edilen:/)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/Analysed:/)).toBeInTheDocument());
 }
 
 describe('slots and upload state', () => {
@@ -110,7 +110,7 @@ describe('slots and upload state', () => {
   it('says up front that Vision is not configured here', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     expect(screen.getByText(/VISION_NOT_CONFIGURED/)).toBeInTheDocument();
-    expect(screen.getByText(/piyasa\s+hakkında bir şey söylemez/)).toBeInTheDocument();
+    expect(screen.getByText(/says nothing\s+about the market/)).toBeInTheDocument();
   });
 
   it('states what happens to the file you chose', () => {
@@ -120,11 +120,11 @@ describe('slots and upload state', () => {
     // nor sent, and the file actually read is named.
     render(<ScreenshotSlots expectedSymbol="X" />);
 
-    const note = screen.getByText(/özgün dosyanız değişmez ve gönderilmez/);
+    const note = screen.getByText(/your original file is not\s+changed and not sent/);
 
     expect(note).toBeInTheDocument();
-    expect(note).toHaveTextContent(/hangi dosyanın okunduğu/);
-    expect(note).toHaveTextContent(/yakınlaştırma yalnızca önizlemedir/i);
+    expect(note).toHaveTextContent(/the file that was read is named/);
+    expect(note).toHaveTextContent(/zoom is preview only/i);
   });
 
   it('shows a preview and the result after upload', async () => {
@@ -134,9 +134,9 @@ describe('slots and upload state', () => {
 
     // Two previews: the slot's own and the crop control's, both of the
     // original file. The analysed-artifact line names which was read.
-    expect(screen.getAllByAltText('1H önizleme').length).toBeGreaterThan(0);
+    expect(screen.getAllByAltText('1H preview').length).toBeGreaterThan(0);
     expect(screen.getByText('chart.png')).toBeInTheDocument();
-    expect(screen.getByText(/yüklediğiniz orijinal görüntü/)).toBeInTheDocument();
+    expect(screen.getByText(/the original image you uploaded/)).toBeInTheDocument();
   });
 
   it('renders a hostile filename as text', async () => {
@@ -148,7 +148,7 @@ describe('slots and upload state', () => {
     // Every <img> is a preview this component rendered; none was created by
     // the filename, which is why they all carry the preview alt text.
     for (const image of container.querySelectorAll('img')) {
-      expect(image.getAttribute('alt')).toBe('1H önizleme');
+      expect(image.getAttribute('alt')).toBe('1H preview');
     }
   });
 
@@ -157,7 +157,7 @@ describe('slots and upload state', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(screen.getByRole('button', { name: 'Kaldır' }));
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:preview');
   });
 });
@@ -168,8 +168,8 @@ describe('mismatch is never hidden', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    expect(screen.getByText(/UYUŞMUYOR/)).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Beklenen 1H, algılanan 15M.');
+    expect(screen.getByText(/MISMATCH/)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Expected 1H, detected 15M.');
   });
 
   it('lists unreadable fields rather than omitting them', async () => {
@@ -187,8 +187,8 @@ describe('vision confidence is extraction confidence (§17)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    expect(screen.getByText(/okunabilirlik 0\.74/)).toBeInTheDocument();
-    expect(screen.getByText(/\(model beyanı\)/)).toBeInTheDocument();
+    expect(screen.getByText(/legibility 0\.74/)).toBeInTheDocument();
+    expect(screen.getByText(/\(model statement\)/)).toBeInTheDocument();
   });
 
   it('never presents it as a probability or a percentage', async () => {
@@ -198,8 +198,8 @@ describe('vision confidence is extraction confidence (§17)', () => {
     const text = container.textContent ?? '';
 
     expect(text).not.toContain('74%');
-    expect(text).not.toMatch(/olasılık|ihtimal|şans/i);
-    expect(text).not.toMatch(/doğruluk oranı/i);
+    expect(text).not.toMatch(/olasılık|ihtimal|şans|probability|likelihood|chance/i);
+    expect(text).not.toMatch(/doğruluk oranı|accuracy rate/i);
   });
 
   it('keeps a missing confidence missing rather than showing zero', async () => {
@@ -207,8 +207,8 @@ describe('vision confidence is extraction confidence (§17)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    expect(screen.getByText('güven bildirilmedi')).toBeInTheDocument();
-    expect(screen.queryByText(/okunabilirlik 0(\.0+)?$/)).toBeNull();
+    expect(screen.getByText('no confidence reported')).toBeInTheDocument();
+    expect(screen.queryByText(/legibility 0(\.0+)?$/)).toBeNull();
   });
 });
 
@@ -218,9 +218,9 @@ describe('the correction workflow (§16)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    expect(screen.getAllByRole('button', { name: 'ONAYLA' })).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'DÜZELT' })).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'REDDET' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'CONFIRM' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'CORRECT' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'REJECT' })).toHaveLength(2);
   });
 
   it('shows the original observation beside the result, never overwriting it', async () => {
@@ -228,8 +228,8 @@ describe('the correction workflow (§16)', () => {
     const { container } = render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(firstAction('ONAYLA'));
-    await waitFor(() => expect(screen.getByText('Orijinal gözlem')).toBeInTheDocument());
+    await user.click(firstAction('CONFIRM'));
+    await waitFor(() => expect(screen.getByText('Original observation')).toBeInTheDocument());
 
     const outcome = container.querySelector('.shot__outcome');
     expect(outcome?.textContent).toContain('CLIENT_REPLAYED_UNVERIFIED');
@@ -241,9 +241,9 @@ describe('the correction workflow (§16)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(firstAction('ONAYLA'));
+    await user.click(firstAction('CONFIRM'));
     await waitFor(() =>
-      expect(screen.getByText(/doğrulanmış piyasa verisinden.*üstün değil/)).toBeInTheDocument(),
+      expect(screen.getByText(/not above verified market data/)).toBeInTheDocument(),
     );
   });
 
@@ -252,8 +252,8 @@ describe('the correction workflow (§16)', () => {
     const { container } = render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(firstAction('ONAYLA'));
-    await waitFor(() => expect(screen.getByText('Geçerli kaynak')).toBeInTheDocument());
+    await user.click(firstAction('CONFIRM'));
+    await waitFor(() => expect(screen.getByText('Effective source')).toBeInTheDocument());
 
     expect(container.textContent).not.toContain('STRUCTURED_MARKET_DATA');
   });
@@ -283,9 +283,9 @@ describe('the correction workflow (§16)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(firstAction('DÜZELT'));
-    await user.type(screen.getByLabelText('Doğru değer'), '61');
-    await user.click(screen.getByRole('button', { name: 'Gönder' }));
+    await user.click(firstAction('CORRECT'));
+    await user.type(screen.getByLabelText('Correct value'), '61');
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
 
     await waitFor(() => expect(sent).toHaveLength(1));
     const body = sent[0] as Record<string, unknown>;
@@ -306,17 +306,17 @@ describe('an unconfigured provider is a system state, not a verdict', () => {
       body: {
         detail: {
           code: 'VISION_NOT_CONFIGURED',
-          detail: 'Görüntü analizi servisi yapılandırılmamış.',
+          detail: 'The vision service is not configured.',
         },
       },
     }));
 
     const { container } = render(<ScreenshotSlots expectedSymbol="X" />);
-    await user.upload(screen.getByLabelText('1H (Eğilim) ekran görüntüsü'), png());
+    await user.upload(screen.getByLabelText('1H (Bias) screenshot'), png());
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
-    expect(screen.getByRole('alert')).toHaveTextContent('Sistem durumu');
-    for (const word of ['AL', 'SAT', 'BEKLE', 'İŞLEM YOK']) {
+    expect(screen.getByRole('alert')).toHaveTextContent('System status');
+    for (const word of ['LONG', 'SHORT', 'WAIT', 'NO TRADE']) {
       expect(container.textContent, word).not.toContain(`>${word}<`);
     }
   });
@@ -328,12 +328,12 @@ describe('crop produces a derived artifact, not a visual lie (§8)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    const analysed = screen.getByText(/yüklediğiniz orijinal görüntü/);
+    const analysed = screen.getByText(/the original image you uploaded/);
 
     expect(analysed).toBeInTheDocument();
     // Scoped to the artifact line: the standing note above mentions cropping in
     // general, and a document-wide query would match that instead.
-    expect(analysed.closest('.shot__analysed')).not.toHaveTextContent(/kırpılmış görüntü/);
+    expect(analysed.closest('.shot__analysed')).not.toHaveTextContent(/cropped image/);
   });
 
   it('offers a re-analyse action whose label tracks the region', async () => {
@@ -341,20 +341,16 @@ describe('crop produces a derived artifact, not a visual lie (§8)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    expect(
-      screen.getByRole('button', { name: 'Tam görüntüyü yeniden analiz et' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Re-analyse the full image' })).toBeInTheDocument();
 
     // A single digit, deliberately. The inputs are controlled and clamped on
     // every keystroke, so typing "40" would be re-normalised mid-word; one
     // digit expresses the same intent without fighting the control.
-    const left = screen.getByLabelText('Sol %');
+    const left = screen.getByLabelText('Left %');
     await user.clear(left);
     await user.type(left, '9');
 
-    expect(
-      screen.getByRole('button', { name: 'Kırpılmış görüntüyü analiz et' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Analyse the cropped image' })).toBeInTheDocument();
   });
 
   it('uploads the original again when the region is the whole image', async () => {
@@ -375,7 +371,7 @@ describe('crop produces a derived artifact, not a visual lie (§8)', () => {
 
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
-    await user.click(screen.getByRole('button', { name: 'Tam görüntüyü yeniden analiz et' }));
+    await user.click(screen.getByRole('button', { name: 'Re-analyse the full image' }));
 
     await waitFor(() => expect(uploaded.length).toBe(2));
     // No crop was requested, so the bytes sent are the ones the user chose.
@@ -387,8 +383,8 @@ describe('crop produces a derived artifact, not a visual lie (§8)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    expect(screen.getByText(/yalnızca görüntüleme; dosyayı değiştirmez/)).toBeInTheDocument();
-    expect(screen.getByText(/yeni bir görsel üretilir/)).toBeInTheDocument();
+    expect(screen.getByText(/display only; does not change the file/)).toBeInTheDocument();
+    expect(screen.getByText(/a new image is produced/)).toBeInTheDocument();
   });
 
   it('revokes the derived preview URL when the slot is cleared', async () => {
@@ -396,7 +392,7 @@ describe('crop produces a derived artifact, not a visual lie (§8)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(screen.getByRole('button', { name: 'Kaldır' }));
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
     expect(revokeObjectURL).toHaveBeenCalled();
   });
 });

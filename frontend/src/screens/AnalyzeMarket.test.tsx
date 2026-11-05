@@ -33,7 +33,7 @@ describe('progress is announced, not only drawn', () => {
 
     const status = screen.getByRole('status');
 
-    expect(status).toHaveTextContent(/analiz ediliyor/i);
+    expect(status).toHaveTextContent(/analysing/i);
     expect(status).toHaveAttribute('aria-live', 'polite');
   });
 
@@ -52,6 +52,6 @@ describe('progress is announced, not only drawn', () => {
   it('still labels the button for sighted users', () => {
     show(true);
 
-    expect(screen.getByRole('button', { name: /analiz ediliyor/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /analysing/i })).toBeDisabled();
   });
 });

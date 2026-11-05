@@ -56,7 +56,7 @@ export function SetupQualityCard({ quality }: SetupQualityCardProps) {
   return (
     <section className="quality" aria-labelledby="quality-heading">
       <h3 className="quality__heading" id="quality-heading">
-        Kurulum Kalitesi
+        Setup Quality
       </h3>
 
       <p className="quality__value">
@@ -77,26 +77,26 @@ export function SetupQualityCard({ quality }: SetupQualityCardProps) {
       </div>
 
       <p className="quality__caveat">
-        Bu bir <strong>olasılık değildir</strong>. Kazanma ihtimalini ifade etmez; kurulumun
-        ölçülebilen özelliklerinin ağırlıklı bir değerlendirmesidir.
+        This is <strong>not a probability</strong>. It does not express a chance of winning; it is a
+        weighted assessment of the setup's measurable characteristics.
       </p>
 
       {/* The engine's own classification constant, shown as such.
           `QUALITY_LABEL` is English ("HEURISTIC SETUP QUALITY") and exists in
           the domain precisely so this number can never be read as a
           probability - so it is worth surfacing. Dropping it raw into a
-          Turkish paragraph, styled like the sentences around it, made it look
+          paragraph, styled like the sentences around it, made it look
           like untranslated copy rather than a machine tag. It is glossed and
           set apart instead. */}
       {label && (
         <p className="quality__tag">
-          <span className="quality__tag-note">Motor etiketi:</span>{' '}
+          <span className="quality__tag-note">Engine label:</span>{' '}
           <code className="quality__tag-value">{label}</code>
         </p>
       )}
       {score === null && (
         <p className="quality__missing">
-          Puan üretilemedi ({MISSING_DISPLAY}). Bu, kötü bir kurulum anlamına gelmez.
+          No score could be produced ({MISSING_DISPLAY}). This does not mean the setup is poor.
         </p>
       )}
     </section>

@@ -59,7 +59,7 @@ export type CapabilityState =
 
 export interface Capability {
   readonly id: string;
-  /** Turkish label, shown wherever the state is surfaced to a user. */
+  /** User-facing label, shown wherever the state is surfaced to a user. */
   readonly label: string;
   readonly state: CapabilityState;
   /** The HTTP surface, when there is one. */
@@ -71,75 +71,75 @@ export interface Capability {
 export const CAPABILITIES: readonly Capability[] = [
   {
     id: 'health',
-    label: 'Sistem durumu',
+    label: 'System status',
     state: 'AVAILABLE_NOW',
     endpoint: 'GET /api/health',
-    detail: 'Canlılık, hazırlık ve bileşen sağlığı.',
+    detail: 'Liveness, readiness and component health.',
   },
   {
     id: 'screenshot-analysis',
-    label: 'Ekran görüntüsü analizi',
+    label: 'Screenshot analysis',
     state: 'REQUIRES_CONFIGURATION',
     endpoint: 'POST /api/screenshots/analyse',
     detail:
-      'Faz 8 kompozisyon kökündeki bağlantıyı kurdu: görüntü modeli yapılandırıldığında gerçek çözümleyici oluşturulur. Yapılandırılmadığında tipli 503 VISION_NOT_CONFIGURED döner - bu bir sistem durumudur, piyasa görüşü değildir. Bu kurulumda kimlik bilgisi yok.',
+      'Phase 8 wired the composition root: when a vision model is configured, the real analyzer is built. When it is not, a typed 503 VISION_NOT_CONFIGURED is returned - a system status, not a market opinion. This deployment has no credential.',
   },
   {
     id: 'screenshot-correction',
-    label: 'Gözlem düzeltme',
+    label: 'Observation correction',
     state: 'AVAILABLE_NOW',
     endpoint: 'POST /api/screenshots/corrections',
     detail:
-      'ONAYLA / DÜZELT / REDDET. Uç nokta çalışır ve orijinal gözlem asla silinmez; ancak düzeltilecek gözlemi üreten görüntü analizi bağlı olmadığı için kullanıcı akışında henüz erişilebilir değildir.',
+      'CONFIRM / CORRECT / REJECT. The endpoint works and the original observation is never deleted; but because the vision analysis that produces observations is not connected, it is not yet reachable in the user flow.',
   },
   {
     id: 'deterministic-analysis',
-    label: 'Deterministik piyasa analizi',
+    label: 'Deterministic market analysis',
     state: 'AVAILABLE_NOW',
     endpoint: 'POST /api/analysis',
     detail:
-      'Kullanıcının verdiği geçmiş OHLCV verisi üzerinde Faz 1-4 motorları çalışır. Sonuç geçicidir: kaydedilmez ve geri çağrılamaz.',
+      'The Phase 1-4 engines run over historical OHLCV data supplied by the user. The result is temporary: it is not saved and cannot be recalled.',
   },
   {
     id: 'market-data',
-    label: 'Piyasa verisi yükleme',
+    label: 'Market data upload',
     state: 'AVAILABLE_NOW',
     endpoint: 'POST /api/analysis',
     detail:
-      'Kullanıcı CSV yükler. Sistem kendi başına piyasa verisi indirmez; canlı veri Faz 13, dış sağlayıcılar Faz 15 kapsamındadır.',
+      'The user uploads a CSV. The system never downloads market data on its own; live data belongs to Phase 13 and external providers to Phase 15.',
   },
   {
     id: 'synthesis',
-    label: 'Claude sentezi',
+    label: 'Claude synthesis',
     state: 'REQUIRES_CONFIGURATION',
     endpoint: 'POST /api/analysis',
     detail:
-      'Faz 8 gerçek analiz bağlamını üretti; sentez artık bu akışın isteğe bağlı bir adımıdır. Yapılandırılmadığında deterministik analiz yine döner ve sentez durumu NOT_CONFIGURED olur. Ayrı bir sentez uç noktası yoktur.',
+      'Phase 8 produced the real analysis context; synthesis is now an optional step of this flow. When it is not configured the deterministic analysis is still returned and the synthesis status is NOT_CONFIGURED. There is no separate synthesis endpoint.',
   },
   {
     id: 'persisted-analysis',
-    label: 'Kaydedilmiş analiz',
+    label: 'Saved analysis',
     state: 'NOT_IMPLEMENTED',
     endpoint: null,
-    detail: 'Analiz yaşam döngüsü ve kalıcılık henüz yok.',
+    detail: 'There is no analysis lifecycle or persistence yet.',
   },
   {
     id: 'historical-analysis',
-    label: 'Geçmiş analiz kaydı',
+    label: 'Analysis history',
     state: 'NOT_IMPLEMENTED',
     endpoint: null,
-    detail: 'Kalıcılık gerektirir.',
+    detail: 'Requires persistence.',
   },
   {
     id: 'live-analysis',
-    label: 'Canlı analiz',
+    label: 'Live analysis',
     state: 'NOT_IMPLEMENTED',
     endpoint: null,
-    detail: 'Canlı piyasa verisi sağlayıcısı yok.',
+    detail: 'There is no live market data provider.',
   },
   {
     id: 'simulated-live-stream',
-    label: 'Canlı izleme (simüle geçmiş akış)',
+    label: 'Live monitoring (simulated historical stream)',
     // Phase 13 Part 2A. Real routes, a real stream and the real Part 1 market
     // state - over *stored historical* datasets. Its provenance is
     // SIMULATED_HISTORICAL_STREAM and its market currency HISTORICAL, so it is
@@ -148,11 +148,11 @@ export const CAPABILITIES: readonly Capability[] = [
     state: 'AVAILABLE_NOW',
     endpoint: 'POST /api/live/sessions',
     detail:
-      'Daha önce yüklenmiş geçmiş veri kümeleri canlı akış altyapısı üzerinden oynatılır. Borsaya bağlı değildir ve fiyatlar güncel fiyat değildir. Yalnızca yerel geliştirme ortamında açıktır; kimlik doğrulama olmadan herkese açık kurulumda kapalıdır.',
+      'Previously uploaded historical datasets are played back through the live streaming pipeline. It is not connected to an exchange and prices are not current prices. It is enabled only in local development; without authentication it is disabled in any public deployment.',
   },
   {
     id: 'paper-trading',
-    label: 'Kağıt üzerinde işlem (simülasyon)',
+    label: 'Paper trading (simulation)',
     // Phase 9. The engine, the ledger, persistence and every route exist and are
     // reachable, but no verified contract metadata provider is composed, so the
     // server refuses every new position with PRODUCT_METADATA_UNAVAILABLE. That is
@@ -161,22 +161,22 @@ export const CAPABILITIES: readonly Capability[] = [
     state: 'ENDPOINT_NOT_WIRED',
     endpoint: 'POST /api/paper/positions',
     detail:
-      'Simülasyon motoru, olay defteri ve kalıcılık hazır; ancak bu kurulumda doğrulanmış sözleşme meta verisi sağlayıcısı yok, bu yüzden sunucu her yeni kağıt pozisyonu reddeder. Gerçek emir yürütme kalıcı olarak devre dışıdır (ana şartname 120).',
+      'The simulation engine, event ledger and persistence are ready; but this deployment has no verified contract metadata provider, so the server refuses every new paper position. Real order execution is permanently disabled (master specification 120).',
   },
   {
     id: 'paper-performance',
-    label: 'Kağıt işlem performansı ve günlük (simülasyon)',
+    label: 'Paper trading performance and journal (simulation)',
     // Phase 10. The analytics read the append-only ledger, so the endpoint works
     // whatever is in it: with no positions it truthfully reports that nothing has
     // completed. Writing a note works as soon as a position exists.
     state: 'AVAILABLE_NOW',
     endpoint: 'GET /api/paper/performance',
     detail:
-      'Kaydedilmiş kağıt pozisyonların değiştirilemez olay defterinden hesaplanır. Hesaplanamayan ölçümler sıfır olarak değil, sebebiyle birlikte gösterilir. Notlar ve etiketler kullanıcıya aittir ve hiçbir finansal değeri değiştirmez.',
+      'Computed from the immutable event ledger of recorded paper positions. Metrics that cannot be computed are shown with their reason, never as zero. Notes and tags belong to the user and change no financial value.',
   },
   {
     id: 'market-replay',
-    label: 'Geçmişe sarma (deterministik simülasyon)',
+    label: 'Market replay (deterministic simulation)',
     // Phase 11. The session, the cursor and every read are reachable and work
     // against real storage; opening a position inside a replay goes through the
     // Phase 9 engine and is refused for the same reason it is elsewhere - no
@@ -184,11 +184,11 @@ export const CAPABILITIES: readonly Capability[] = [
     state: 'AVAILABLE_NOW',
     endpoint: 'POST /api/replay/sessions',
     detail:
-      'Kendi yüklediğiniz değiştirilemez geçmiş veri üzerinde mum mum ilerlersiniz. Her sayı, oturumun geçmiş piyasa anına göre üretilir; kapanışı o andan sonra olan hiçbir mum okunmaz. Oturumda kağıt pozisyon açmak, bu kurulumda doğrulanmış sözleşme meta verisi olmadığı için reddedilir.',
+      "You step candle by candle through immutable historical data you uploaded. Every number is produced for the session's historical market time; no candle that closes after that moment is read. Opening a paper position in a session is refused because this deployment has no verified contract metadata.",
   },
   {
     id: 'source-status',
-    label: 'Veri kaynakları ve doğrulama durumu',
+    label: 'Data sources and verification status',
     // Phase 15 Part 2B. Read-only routes over what this process composed and the
     // durable verification journal. Always answers: with no provider, every
     // category reads NOT_CONFIGURED. Writes happen only through the local
@@ -196,7 +196,7 @@ export const CAPABILITIES: readonly Capability[] = [
     state: 'AVAILABLE_NOW',
     endpoint: 'GET /api/sources/capabilities',
     detail:
-      'Kategori başına kaynak durumu, doğrulanmış sözleşme bilgileri, seans takvimi durumu ve inceleme geçmişi. Yalnızca okuma: doğrulama tarayıcıdan yapılamaz, sunucudaki operatör komutuyla yapılır. Gerçek veri sağlayıcısı bağlı değildir.',
+      'Source status per category, verified contract metadata, session calendar status and review history. Read-only: verification cannot be done from the browser, only with the operator command on the server. No real data provider is connected.',
   },
 ] as const;
 

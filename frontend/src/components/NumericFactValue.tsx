@@ -49,7 +49,7 @@ export function NumericFactValue({ fact, showRaw = false }: NumericFactValueProp
           className="numeric-fact__value"
           /* A sighted-mouse convenience only. The guaranteed route to the
              exact value is Pro mode, below - see the note above. */
-          title={formatted.wasRounded ? `Tam değer: ${formatted.raw}` : undefined}
+          title={formatted.wasRounded ? `Exact value: ${formatted.raw}` : undefined}
         >
           {formatted.display}
         </span>

@@ -1,11 +1,11 @@
 """Educational explanations (master spec §7).
 
-Every concept answers the same four questions §7 requires, in Turkish:
+Every concept answers the same four questions §7 requires:
 
-    Bu nedir?                  WHAT IS THIS?
-    Neden önemli?              WHY DOES IT MATTER?
-    Nasıl yorumlanmalı?        HOW SHOULD I INTERPRET IT?
-    Ne varsayılmamalı?         WHAT SHOULD I NOT ASSUME?
+    WHAT IS THIS?
+    WHY DOES IT MATTER?
+    HOW SHOULD I INTERPRET IT?
+    WHAT SHOULD I NOT ASSUME?
 
 The fourth is the one that matters most and the one a shorter implementation
 would drop. §7 forbids teaching rules like *"RSI > 70 = SELL"*, so every
@@ -19,6 +19,9 @@ whether the project can actually *measure* the concept: `Liquidity` and
 quotes that this repository does not receive, so they are explained and
 explicitly marked `NOT_MEASURED`. A test proves that marker cannot be read as
 a live reading.
+
+English is the product language. The Turkish name of each concept remains in
+the terminology registry (`terms.py`) for the VİOP glossary.
 """
 
 from __future__ import annotations
@@ -84,6 +87,10 @@ class ConceptExplanation:
     availability: ConceptAvailability
 
     @property
+    def name(self) -> str:
+        return term(self.term_key).english
+
+    @property
     def turkish_name(self) -> str:
         return term(self.term_key).turkish
 
@@ -116,276 +123,278 @@ _EXPLANATIONS: dict[Concept, ConceptExplanation] = {
         ConceptExplanation(
             Concept.EMA,
             TermKey.EMA,
-            "Son fiyatlara daha fazla ağırlık veren bir hareketli ortalamadır.",
-            "Fiyatın yönünü, tek tek mumların gürültüsünden arındırarak gösterir.",
-            "Fiyat ortalamanın üstündeyse yükseliş, altındaysa düşüş eğilimi "
-            "vardır. Kısa ve uzun periyotlu ortalamaların sıralanışı trendin "
-            "yönü hakkında fikir verir.",
-            "Ortalamalar geçmiş fiyattan hesaplanır; geleceği bilmezler. "
-            "Kesişme tek başına al ya da sat işareti değildir ve yatay "
-            "piyasada sık sık yanıltır.",
+            "A moving average that gives more weight to recent prices.",
+            "It shows the direction of price with the noise of individual candles filtered out.",
+            "Price above the average suggests an upward tendency, below it a "
+            "downward one. The ordering of short and long averages gives a view "
+            "of the trend's direction.",
+            "Averages are computed from past prices; they do not know the "
+            "future. A crossover on its own is not a buy or sell signal, and it "
+            "misleads often in a sideways market.",
             M,
         ),
         ConceptExplanation(
             Concept.SMA,
             TermKey.SMA,
-            "Belirli sayıda mumun kapanış fiyatının düz ortalamasıdır.",
-            "Uzun vadeli eğilimi sade biçimde özetler.",
-            "Üstel ortalamaya göre daha yavaş tepki verir; bu yüzden uzun "
-            "vadeli bakışta daha durağan bir referans sağlar.",
-            "Yavaş tepki vermesi onu daha doğru yapmaz, sadece daha geç "
-            "yapar. Dönüşleri geriden bildirir.",
+            "The plain average of the closing prices of a fixed number of candles.",
+            "It summarises the longer-term tendency simply.",
+            "It reacts more slowly than an exponential average, so it gives a "
+            "steadier reference for a longer-term view.",
+            "Reacting slowly does not make it more accurate, only later. It "
+            "reports turning points after the fact.",
             M,
         ),
         ConceptExplanation(
             Concept.RSI,
             TermKey.RSI,
-            "Son dönemdeki yükselişlerin düşüşlere oranını 0-100 arasında "
-            "ölçen bir momentum göstergesidir.",
-            "Hareketin hızının arttığını mı yoksa yavaşladığını mı gösterir.",
-            "Yüksek değerler alıcıların baskın olduğunu, düşük değerler "
-            "satıcıların baskın olduğunu gösterir. Güçlü bir trendde uzun süre "
-            "yüksek ya da düşük kalabilir; bu normaldir.",
-            "Yüksek RSI 'sat', düşük RSI 'al' anlamına gelmez. Güçlü bir "
-            "yükseliş trendinde gösterge haftalarca yüksek kalabilir ve bu "
-            "süre boyunca fiyat yükselmeye devam edebilir. RSI bir olasılık "
-            "değil, bir ölçümdür.",
+            "A momentum indicator that measures recent gains against recent "
+            "losses on a scale of 0 to 100.",
+            "It shows whether the pace of a move is increasing or slowing.",
+            "High values show buyers have dominated recently, low values that "
+            "sellers have. In a strong trend it can stay high or low for a long "
+            "time; that is normal.",
+            "A high RSI does not mean 'sell' and a low RSI does not mean 'buy'. "
+            "In a strong uptrend the indicator can stay high for weeks while "
+            "price keeps rising. RSI is a measurement, not a probability.",
             M,
         ),
         ConceptExplanation(
             Concept.MACD,
             TermKey.MACD,
-            "İki hareketli ortalamanın farkını ve bu farkın kendi ortalamasını karşılaştırır.",
-            "Momentumun yönünü ve güç değişimini birlikte gösterir.",
-            "Histogramın sıfırın üstünde olması yukarı yönlü momentumu, "
-            "altında olması aşağı yönlü momentumu gösterir.",
-            "Kesişmeler gecikmeli sinyallerdir ve yatay piyasada çok sayıda "
-            "yanlış işaret üretir. Tek başına işlem kararı vermez.",
+            "Compares the difference between two moving averages with its own average.",
+            "It shows the direction of momentum and changes in its strength together.",
+            "A histogram above zero indicates upward momentum, below zero downward momentum.",
+            "Crossovers are lagging signals and produce many false signals in a "
+            "sideways market. On its own it does not make a trading decision.",
             M,
         ),
         ConceptExplanation(
             Concept.ATR,
             TermKey.ATR,
-            "Fiyatın belirli bir dönemde ortalama olarak ne kadar hareket ettiğini ölçer.",
-            "Zarar kes seviyesinin ne kadar geniş olması gerektiğini anlamak "
-            "için kullanılır; oynaklık arttıkça dar bir stop gürültüye takılır.",
-            "Yüksek değer geniş hareket, düşük değer dar hareket demektir. "
-            "Yönü değil, büyüklüğü ölçer.",
-            "ATR yön göstermez. Yükselen ATR fiyatın yükseleceği anlamına "
-            "gelmez; sadece hareketin büyüdüğünü söyler.",
+            "Measures how far price has moved, on average, over a given period.",
+            "It is used to judge how wide a stop-loss needs to be; as volatility "
+            "rises, a tight stop gets caught by noise.",
+            "A high value means wide movement, a low value narrow movement. It "
+            "measures size, not direction.",
+            "ATR shows no direction. A rising ATR does not mean price will rise; "
+            "it only says the movement has grown.",
             M,
         ),
         ConceptExplanation(
             Concept.VWAP,
             TermKey.VWAP,
-            "İşlem hacmiyle ağırlıklandırılmış ortalama fiyattır.",
-            "Gün içinde alıcıların ve satıcıların ortalama maliyetine yakın bir referans verir.",
-            "Fiyatın VWAP üstünde olması gün içi alıcıların, altında olması "
-            "satıcıların önde olduğunu gösterir.",
-            "Bu projede VWAP, doğrulanmış borsa seans saatleri bulunmadığı "
-            "için UTC takvim gününe göre hesaplanır. Bu bir geliştirme "
-            "varsayılanıdır ve gerçek VİOP seansıyla birebir örtüşmeyebilir.",
+            "The average price weighted by traded volume.",
+            "It gives an intraday reference close to the average cost of buyers and sellers.",
+            "Price above VWAP shows intraday buyers ahead, below it shows sellers ahead.",
+            "In this project VWAP is computed per UTC calendar day, because no "
+            "verified exchange session hours are available. This is a "
+            "development default and may not match the actual VIOP session.",
             M,
         ),
         ConceptExplanation(
             Concept.ADX,
             TermKey.ADX,
-            "Trendin gücünü ölçer; yönünü değil.",
-            "Aynı sinyalin güçlü bir trendde mi yoksa yatay bir piyasada mı "
-            "oluştuğunu ayırt etmeye yarar.",
-            "Yüksek değerler yönü ne olursa olsun güçlü bir trende, düşük "
-            "değerler yönsüz bir piyasaya işaret eder.",
-            "Yüksek ADX yükseliş demek değildir. Güçlü bir düşüş trendinde de "
-            "ADX yüksektir. Yön için başka bir ölçüme bakmak gerekir.",
+            "Measures the strength of a trend, not its direction.",
+            "It helps tell whether the same signal formed in a strong trend or "
+            "in a sideways market.",
+            "High values point to a strong trend in either direction, low "
+            "values to a market without direction.",
+            "A high ADX does not mean an uptrend. ADX is also high in a strong "
+            "downtrend. Direction has to come from another measurement.",
             M,
         ),
         ConceptExplanation(
             Concept.BOLLINGER_BANDS,
             TermKey.BOLLINGER_BANDS,
-            "Bir ortalamanın etrafına, fiyatın kendi oynaklığına göre "
-            "genişleyip daralan bantlar çizer.",
-            "Fiyatın kendi son dönemine kıyasla ne kadar uçta olduğunu gösterir.",
-            "Bantların daralması oynaklığın azaldığını, genişlemesi arttığını "
-            "gösterir. Fiyatın banda değmesi, hareketin o dönem için uçta "
-            "olduğu anlamına gelir.",
-            "Üst banda değmek satış, alt banda değmek alış işareti değildir. "
-            "Güçlü trendlerde fiyat bant boyunca yürüyebilir.",
+            "Draws bands around an average that widen and narrow with price's own volatility.",
+            "It shows how extreme price is compared with its own recent history.",
+            "Narrowing bands mean volatility is falling, widening bands that it "
+            "is rising. Price touching a band means the move is extreme for "
+            "that period.",
+            "Touching the upper band is not a sell signal and touching the "
+            "lower band is not a buy signal. In strong trends price can walk "
+            "along a band.",
             M,
         ),
         ConceptExplanation(
             Concept.VOLUME,
             TermKey.VOLUME,
-            "Belirli bir sürede el değiştiren sözleşme miktarıdır.",
-            "Bir hareketin arkasında gerçek katılım olup olmadığını gösterir.",
-            "Yüksek hacimle gelen hareket daha fazla katılımcının fikrini "
-            "yansıtır; düşük hacimli hareket daha az bilgi taşır.",
-            "Hacim yön göstermez ve yüksek hacim hareketin devam edeceğini "
-            "garanti etmez. Hacim verisi yoksa bu 'hacim düşük' demek "
-            "değildir; ölçüm yapılamamış demektir.",
+            "The number of contracts that changed hands in a given period.",
+            "It shows whether a move is backed by real participation.",
+            "A move on high volume reflects the view of more participants; a "
+            "move on low volume carries less information.",
+            "Volume shows no direction, and high volume does not guarantee "
+            "that a move will continue. Missing volume data does not mean "
+            "'low volume'; it means no measurement could be made.",
             M,
         ),
         ConceptExplanation(
             Concept.RELATIVE_VOLUME,
             TermKey.RELATIVE_VOLUME,
-            "Güncel hacmin, aynı enstrümanın son dönemdeki ortalama hacmine oranıdır.",
-            "Hacmin mutlak büyüklüğü enstrümandan enstrümana değişir; oran "
-            "bunu karşılaştırılabilir hale getirir.",
-            "1'in üzerindeki değerler olağandan yoğun, altındaki değerler "
-            "olağandan sakin bir katılıma işaret eder.",
-            "Yüksek göreceli hacim hareketin doğru yönde olduğunu göstermez; "
-            "sadece olağandan fazla katılım olduğunu söyler.",
+            "Current volume as a ratio of the same instrument's recent average volume.",
+            "Absolute volume differs from instrument to instrument; the ratio makes it comparable.",
+            "Values above 1 indicate busier-than-usual participation, values "
+            "below 1 quieter-than-usual participation.",
+            "High relative volume does not show that a move is in the right "
+            "direction; it only says participation is above normal.",
             M,
         ),
         ConceptExplanation(
             Concept.OPEN_INTEREST,
             TermKey.OPEN_INTEREST,
-            "Kapatılmamış vadeli sözleşme sayısıdır.",
-            "Piyasaya yeni para mı giriyor yoksa mevcut pozisyonlar mı "
-            "kapanıyor sorusuna bağlam sağlar.",
-            "Fiyat ve açık pozisyon değişiminin birlikte okunması gerekir; "
-            "tek başına açık pozisyon bir yön bildirmez.",
-            "Açık pozisyon okumaları bu projede bilinçli olarak yönsüzdür. "
-            "Artan açık pozisyon 'al', azalan 'sat' anlamına gelmez.",
+            "The number of futures contracts that have not been closed.",
+            "It gives context on whether new money is entering the market or "
+            "existing positions are being closed.",
+            "Price and open-interest changes have to be read together; open "
+            "interest alone does not state a direction.",
+            "Open-interest readings are deliberately directionless in this "
+            "project. Rising open interest does not mean 'buy', falling open "
+            "interest does not mean 'sell'.",
             M,
         ),
         ConceptExplanation(
             Concept.BASIS,
             TermKey.BASIS,
-            "Vadeli sözleşme fiyatı ile dayanak varlığın spot fiyatı arasındaki farktır.",
-            "Vadeli fiyatın spota göre primli mi iskontolu mu işlem gördüğünü gösterir.",
-            "Pozitif baz vadelinin spottan pahalı, negatif baz ucuz olduğunu "
-            "gösterir. Bu bir bağlam bilgisidir.",
-            "Prim 'yükselecek', iskonto 'düşecek' anlamına gelmez. Baz bu "
-            "projede yön üretmez; sadece bağlam sunar.",
+            "The difference between a futures price and the spot price of its underlying.",
+            "It shows whether the future trades at a premium or a discount to spot.",
+            "A positive basis means the future is more expensive than spot, a "
+            "negative basis that it is cheaper. This is context.",
+            "A premium does not mean 'will rise', a discount does not mean "
+            "'will fall'. Basis produces no direction in this project; it only "
+            "provides context.",
             M,
         ),
         ConceptExplanation(
             Concept.MARGIN,
             TermKey.MARGIN,
-            "Bir vadeli pozisyon açmak için hesapta bloke edilen tutardır.",
-            "Hesabın kaç sözleşme taşıyabileceğini belirler.",
-            "Teminat, pozisyonun kontrol ettiği toplam büyüklüğün küçük bir "
-            "kısmıdır. Serbest teminat azaldıkça yeni pozisyon kapasitesi azalır.",
-            "Teminat azami zarar değildir. Vadeli bir pozisyon, yatırılan "
-            "teminattan daha fazla zarar ettirebilir.",
+            "The amount blocked in the account to open a futures position.",
+            "It determines how many contracts the account can carry.",
+            "Margin is a small part of the total exposure the position "
+            "controls. As free margin falls, capacity for new positions falls.",
+            "Margin is not the maximum loss. A futures position can lose more "
+            "than the margin posted.",
             M,
         ),
         ConceptExplanation(
             Concept.LEVERAGE,
             TermKey.LEVERAGE,
-            "Pozisyonun kontrol ettiği büyüklüğün hesap büyüklüğüne oranıdır.",
-            "Aynı fiyat hareketinin hesaba kaç kat yansıyacağını belirler.",
-            "Kaldıraç arttıkça hem kâr hem zarar aynı oranda büyür. Küçük bir "
-            "fiyat hareketi hesapta büyük bir değişim yaratabilir.",
-            "Kaldıraç kazanç aracı değil, büyütme aracıdır. Yüksek kaldıraç "
-            "kazanma ihtimalini artırmaz; kaybın hızını artırır.",
+            "The ratio of the exposure a position controls to the size of the account.",
+            "It determines how many times over the same price move is reflected in the account.",
+            "As leverage rises, profit and loss grow in the same proportion. A "
+            "small price move can create a large change in the account.",
+            "Leverage is an amplifier, not a source of gains. High leverage "
+            "does not increase the chance of winning; it increases how fast "
+            "losses accumulate.",
             M,
         ),
         ConceptExplanation(
             Concept.RISK_REWARD,
             TermKey.RISK_REWARD,
-            "Hedefe olan mesafenin, zarar kes seviyesine olan mesafeye oranıdır.",
-            "Bir işlemin geometrisinin makul olup olmadığını gösterir.",
-            "Oranın yüksek olması, aynı riske karşılık daha fazla potansiyel "
-            "getiri olduğunu gösterir.",
-            "Bu oran bir başarı olasılığı değildir ve kurulum kalitesiyle "
-            "aynı şey değildir. Yüksek oran, hedefe ulaşılacağı anlamına gelmez.",
+            "The distance to the target divided by the distance to the stop-loss.",
+            "It shows whether a trade's geometry is reasonable.",
+            "A higher ratio means more potential return for the same risk.",
+            "This ratio is not a probability of success and is not the same "
+            "thing as setup quality. A high ratio does not mean the target will "
+            "be reached.",
             M,
         ),
         ConceptExplanation(
             Concept.SUPPORT,
             TermKey.SUPPORT,
-            "Fiyatın daha önce birden fazla kez tepki verdiği, altta kalan bölgedir.",
-            "Düşüşlerin yavaşlayabileceği alanları önceden görmeyi sağlar.",
-            "Bir seviye değil bir bölgedir. Ne kadar çok dokunulmuşsa o kadar dikkate değerdir.",
-            "Destek fiyatın oradan döneceğini garanti etmez. Destekler "
-            "kırılır; bu normal bir piyasa davranışıdır.",
+            "A zone below price where price has reacted more than once before.",
+            "It helps anticipate areas where declines may slow.",
+            "It is a zone, not a single level. The more often it has been "
+            "touched, the more notable it is.",
+            "Support does not guarantee that price will turn there. Support "
+            "breaks; that is normal market behaviour.",
             M,
         ),
         ConceptExplanation(
             Concept.RESISTANCE,
             TermKey.RESISTANCE,
-            "Fiyatın daha önce birden fazla kez geri döndüğü, üstte kalan bölgedir.",
-            "Yükselişlerin zorlanabileceği alanları önceden görmeyi sağlar.",
-            "Destek gibi bir bölgedir; kesin bir fiyat değildir.",
-            "Direnç fiyatın oradan döneceğini garanti etmez ve dirence yakın "
-            "olmak 'sat' demek değildir.",
+            "A zone above price where price has turned back more than once before.",
+            "It helps anticipate areas where advances may struggle.",
+            "Like support, it is a zone, not an exact price.",
+            "Resistance does not guarantee that price will turn there, and "
+            "being near resistance does not mean 'sell'.",
             M,
         ),
         ConceptExplanation(
             Concept.BREAKOUT,
             TermKey.BREAKOUT,
-            "Fiyatın bir destek ya da direnç bölgesinin dışına çıkmasıdır.",
-            "Bir bölgenin artık geçerli olmayabileceğine dair ilk işarettir.",
-            "Kırılımın teyit edilmesi gerekir; bölgenin dışına çıkan her hareket kalıcı olmaz.",
-            "Kırılım anında girmek çoğu zaman en kötü fiyattır. Teyit "
-            "edilmemiş bir kırılım henüz bir olgu değildir.",
+            "Price moving outside a support or resistance zone.",
+            "It is the first sign that a zone may no longer hold.",
+            "A breakout needs confirmation; not every move outside a zone lasts.",
+            "Entering at the moment of a breakout is often the worst price. An "
+            "unconfirmed breakout is not yet a fact.",
             M,
         ),
         ConceptExplanation(
             Concept.RETEST,
             TermKey.RETEST,
-            "Kırılan bölgeye fiyatın geri dönüp o bölgeyi sınamasıdır.",
-            "Kırılımın gerçek olup olmadığını gösteren en somut kanıtlardan biridir.",
-            "Bölge yeni yönde tutarsa kırılım güç kazanır; tutmazsa kırılım başarısız sayılır.",
-            "Her kırılımın yeniden testi olmaz ve yeniden test başarılı olsa "
-            "bile hareketin devam edeceği kesin değildir.",
+            "Price returning to a broken zone and testing it.",
+            "It is one of the most concrete pieces of evidence that a breakout is genuine.",
+            "If the zone holds in the new direction the breakout gains "
+            "strength; if it fails, the breakout is considered failed.",
+            "Not every breakout is retested, and even a successful retest does "
+            "not make it certain that the move will continue.",
             M,
         ),
         ConceptExplanation(
             Concept.BOS,
             TermKey.BOS,
-            "Piyasanın mevcut yönünü sürdürerek son önemli tepe ya da dibi geçmesidir.",
-            "Mevcut yapının devam ettiğini gösterir.",
-            "Yükselişte önceki tepenin, düşüşte önceki dibin geçilmesi yapının "
-            "sürdüğü anlamına gelir.",
-            "Yapı kırılımı bir al-sat emri değildir. Yapının devam ettiğini "
-            "söyler, hareketin nereye kadar gideceğini değil.",
+            "The market passing its last significant high or low while continuing in "
+            "its current direction.",
+            "It shows the current structure is continuing.",
+            "Passing the previous high in an advance, or the previous low in a "
+            "decline, means the structure continues.",
+            "A break of structure is not a buy or sell order. It says the "
+            "structure continues, not how far the move will go.",
             M,
         ),
         ConceptExplanation(
             Concept.CHOCH,
             TermKey.CHOCH,
-            "Piyasanın yönünü değiştirdiğine dair ilk yapısal işarettir.",
-            "Mevcut yönün zayıfladığını erken gösterir.",
-            "Yükseliş yapısında son dibin kırılması ya da düşüş yapısında son "
-            "tepenin aşılması karakter değişimi sayılır.",
-            "Karakter değişimi trendin tamamen döndüğünü kanıtlamaz. Alt "
-            "zaman dilimlerinde her geri çekilmede görülebilir.",
+            "The first structural sign that the market has changed direction.",
+            "It shows early that the current direction is weakening.",
+            "Breaking the last low in a rising structure, or exceeding the "
+            "last high in a falling structure, counts as a change of character.",
+            "A change of character does not prove the trend has fully "
+            "reversed. On lower timeframes it can appear at every pullback.",
             M,
         ),
         ConceptExplanation(
             Concept.MARKET_REGIME,
             TermKey.MARKET_REGIME,
-            "Piyasanın hangi tür davranış içinde olduğunun sınıflandırmasıdır: "
-            "trend, yatay bant, kırılım ya da belirsiz.",
-            "Aynı gösterge farklı rejimlerde farklı anlamlar taşır.",
-            "Trend rejiminde yön takip edilir, yatay bantta bölge sınırları önem kazanır.",
-            "Rejim bir tahmin değildir; şu ana kadarki davranışın "
-            "sınıflandırmasıdır ve değişebilir. 'Belirsiz' sonucu bir hata "
-            "değil, geçerli bir cevaptır.",
+            "A classification of the kind of behaviour the market is in: "
+            "trend, range, breakout or uncertain.",
+            "The same indicator means different things in different regimes.",
+            "In a trend regime the direction is followed; in a range the zone "
+            "boundaries matter more.",
+            "A regime is not a forecast; it classifies behaviour so far and "
+            "can change. 'Uncertain' is a valid answer, not an error.",
             M,
         ),
         ConceptExplanation(
             Concept.LIQUIDITY,
             TermKey.LIQUIDITY,
-            "Bir enstrümanda, fiyatı fazla hareket ettirmeden işlem yapılabilme kolaylığıdır.",
-            "Düşük likiditede giriş ve çıkış maliyeti beklenenden yüksek olur.",
-            "Derin bir emir defteri ve dar bir makas yüksek likiditeye işaret eder.",
-            "Bu projede likidite ölçülmemektedir. Emir defteri derinliği "
-            "verisi alınmadığı için hiçbir analiz likidite hakkında bir şey "
-            "söylemez; buradaki açıklama yalnızca eğitim amaçlıdır.",
+            "How easily an instrument can be traded without moving its price much.",
+            "In low liquidity the cost of entering and exiting is higher than expected.",
+            "A deep order book and a narrow spread indicate high liquidity.",
+            "Liquidity is not measured in this project. No order-book depth "
+            "data is received, so no analysis says anything about liquidity; "
+            "this explanation is for education only.",
             N,
         ),
         ConceptExplanation(
             Concept.SPREAD,
             TermKey.SPREAD,
-            "En iyi alış ile en iyi satış fiyatı arasındaki farktır.",
-            "Bir işleme girer girmez oluşan gizli maliyettir.",
-            "Dar makas düşük işlem maliyeti, geniş makas yüksek maliyet anlamına gelir.",
-            "Bu projede makas ölçülmemektedir. Alış-satış kotasyonu "
-            "alınmadığı için hiçbir analiz makas hakkında bir şey söylemez; "
-            "buradaki açıklama yalnızca eğitim amaçlıdır.",
+            "The difference between the best bid and the best ask.",
+            "It is the hidden cost incurred the moment a trade is entered.",
+            "A narrow spread means low trading cost, a wide spread high cost.",
+            "The spread is not measured in this project. No bid/ask quotes are "
+            "received, so no analysis says anything about the spread; this "
+            "explanation is for education only.",
             N,
         ),
     )

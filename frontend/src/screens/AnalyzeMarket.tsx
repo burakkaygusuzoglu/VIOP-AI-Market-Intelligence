@@ -22,10 +22,10 @@ import './AnalyzeMarket.css';
  */
 
 const TIMEFRAMES = [
-  { code: '1D', role: 'Rejim' },
-  { code: '1H', role: 'Eğilim' },
-  { code: '15M', role: 'Kurulum' },
-  { code: '5M', role: 'Giriş' },
+  { code: '1D', role: 'Regime' },
+  { code: '1H', role: 'Bias' },
+  { code: '15M', role: 'Setup' },
+  { code: '5M', role: 'Entry' },
 ] as const;
 
 type TimeframeCode = (typeof TIMEFRAMES)[number]['code'];
@@ -95,7 +95,7 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
       const rows = Math.max(content.trim().split('\n').length - 1, 0);
       setFiles((current) => ({ ...current, [code]: { name: file.name, content, rows } }));
     } catch {
-      setReadError(`${code} dosyası okunamadı.`);
+      setReadError(`The ${code} file could not be read.`);
     }
   }, []);
 
@@ -137,11 +137,11 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
   return (
     <section className="analyze" aria-labelledby="analyze-heading">
       <h2 className="analyze__heading" id="analyze-heading">
-        Piyasa Analizi
+        Market Analysis
       </h2>
       <p className="analyze__intro">
-        Kendi geçmiş OHLCV verinizi yükleyin. Analiz, verdiğiniz veriden deterministik motorlarla
-        hesaplanır; sistem sizin adınıza piyasa verisi indirmez.
+        Upload your own historical OHLCV data. The analysis is computed from the data you supply by
+        deterministic engines; the system never downloads market data on your behalf.
       </p>
 
       <form
@@ -152,8 +152,8 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
         }}
       >
         <fieldset className="analyze__section">
-          <legend>1. Enstrüman</legend>
-          <label htmlFor={symbolId}>Sözleşme / sembol</label>
+          <legend>1. Instrument</legend>
+          <label htmlFor={symbolId}>Contract / symbol</label>
           <input
             id={symbolId}
             value={symbol}
@@ -165,17 +165,17 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
           {/* §10: typing a code does not make it verified metadata. Said here,
               before submission, not discovered in the risk panel afterwards. */}
           <p className="analyze__note">
-            Yazdığınız kod <strong>doğrulanmış sözleşme bilgisi değildir</strong>. Çarpan, tik
-            büyüklüğü ve teminat doğrulanmış bir sağlayıcıdan gelmediği sürece bu değerlere bağlı
-            hesaplamalar yapılmaz.
+            The code you type <strong>is not verified contract metadata</strong>. Unless the
+            multiplier, tick size and margin come from a verified provider, calculations that depend
+            on them are not performed.
           </p>
         </fieldset>
 
         <fieldset className="analyze__section">
-          <legend>2. Zaman dilimi verileri</legend>
+          <legend>2. Timeframe data</legend>
           <p className="analyze__note">
-            CSV sütunları: <code>open_time,open,high,low,close,volume</code>. Eksik bir zaman dilimi{' '}
-            <strong>nötr sayılmaz</strong>; eksik olarak raporlanır.
+            CSV columns: <code>open_time,open,high,low,close,volume</code>. A missing timeframe{' '}
+            <strong>is not treated as neutral</strong>; it is reported as missing.
           </p>
           <ul className="analyze__timeframes">
             {TIMEFRAMES.map((item) => {
@@ -189,7 +189,7 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
                   <input
                     type="file"
                     accept=".csv,text/csv"
-                    aria-label={`${item.code} (${item.role}) CSV dosyası`}
+                    aria-label={`${item.code} (${item.role}) CSV file`}
                     onChange={(event) => {
                       const chosen = event.target.files?.[0];
                       if (chosen) void readFile(item.code, chosen);
@@ -200,13 +200,13 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
                       {/* Rendered as text. A filename is user-controlled and
                           never interpolated into markup (§36). */}
                       <span className="analyze__file-name">{file.name}</span>
-                      <span className="analyze__file-rows">~{file.rows} satır</span>
+                      <span className="analyze__file-rows">~{file.rows} rows</span>
                       <button type="button" onClick={() => clear(item.code)}>
-                        Kaldır
+                        Remove
                       </button>
                     </span>
                   ) : (
-                    <span className="analyze__file analyze__file--empty">Dosya seçilmedi</span>
+                    <span className="analyze__file analyze__file--empty">No file selected</span>
                   )}
                 </li>
               );
@@ -215,10 +215,10 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
         </fieldset>
 
         <fieldset className="analyze__section">
-          <legend>3. Hesap ve risk (isteğe bağlı)</legend>
+          <legend>3. Account and risk (optional)</legend>
           <div className="analyze__grid">
             <div>
-              <label htmlFor={equityId}>Hesap bakiyesi</label>
+              <label htmlFor={equityId}>Account balance</label>
               <input
                 id={equityId}
                 value={equity}
@@ -228,7 +228,7 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
               />
             </div>
             <div>
-              <label htmlFor={currencyId}>Para birimi</label>
+              <label htmlFor={currencyId}>Currency</label>
               <input
                 id={currencyId}
                 value={currency}
@@ -239,7 +239,7 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
               />
             </div>
             <div>
-              <label htmlFor={riskId}>İşlem başına risk</label>
+              <label htmlFor={riskId}>Risk per trade</label>
               <input
                 id={riskId}
                 value={fixedRisk}
@@ -249,7 +249,7 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
               />
             </div>
             <div>
-              <label htmlFor={entryId}>Planlanan giriş</label>
+              <label htmlFor={entryId}>Planned entry</label>
               <input
                 id={entryId}
                 value={entry}
@@ -270,49 +270,49 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
             </div>
           </div>
           <p className="analyze__note">
-            Para birimi yalnızca sizin belirttiğiniz koddur; sistem bunu tahmin etmez. Kod
-            girilmezse tutarlar birimsiz gösterilir.
+            The currency is only the code you state; the system never guesses it. If no code is
+            entered, amounts are shown without a unit.
           </p>
         </fieldset>
 
         <fieldset className="analyze__section">
-          <legend>4. Ekran görüntüleri (isteğe bağlı)</legend>
+          <legend>4. Screenshots (optional)</legend>
           <ScreenshotSlots expectedSymbol={symbol.trim()} />
         </fieldset>
 
         <section className="analyze__summary" aria-labelledby="analyze-summary-heading">
-          <h3 id="analyze-summary-heading">Gönderim öncesi durum</h3>
+          <h3 id="analyze-summary-heading">Before you submit</h3>
           <ul className="analyze__summary-list">
             <li>
-              <strong>Verilen zaman dilimleri:</strong>{' '}
-              {supplied.length > 0 ? supplied.map((item) => item.code).join(', ') : 'yok'}
+              <strong>Timeframes supplied:</strong>{' '}
+              {supplied.length > 0 ? supplied.map((item) => item.code).join(', ') : 'none'}
             </li>
             <li>
-              <strong>Eksik zaman dilimleri:</strong>{' '}
-              {missing.length > 0 ? missing.map((item) => item.code).join(', ') : 'yok'}
+              <strong>Missing timeframes:</strong>{' '}
+              {missing.length > 0 ? missing.map((item) => item.code).join(', ') : 'none'}
             </li>
             <li>
-              <strong>Risk hesaplaması:</strong>{' '}
+              <strong>Risk calculation:</strong>{' '}
               {entry.trim() && stop.trim() && equity.trim()
-                ? 'girdiler tamam; yine de doğrulanmış sözleşme bilgisi gerekir'
-                : 'giriş, stop ve bakiye olmadan hesaplanamaz'}
+                ? 'inputs complete; verified contract metadata is still required'
+                : 'cannot be calculated without entry, stop and balance'}
             </li>
             {/* The last thing read before pressing ANALYSE. Naming Vision's
                 availability here without naming its scope would let a user
                 reasonably conclude an uploaded chart takes part in the result
                 they are about to request. It does not. */}
             <li>
-              <strong>Ekran görüntüsü analizi:</strong> {vision?.label}{' '}
-              {vision?.state === 'AVAILABLE_NOW' ? 'kullanılabilir' : 'bu kurulumda kapalı'}{' '}
+              <strong>Screenshot analysis:</strong> {vision?.label}{' '}
+              {vision?.state === 'AVAILABLE_NOW' ? 'available' : 'disabled in this deployment'}{' '}
               <em className="analyze__scope">
-                — ayrı bir gözlem aracıdır; bu analize ve yapay zekâ sentezine dahil edilmez.
+                — a separate observation tool; it is not part of this analysis or the AI synthesis.
               </em>
             </li>
             <li>
-              <strong>Yapay zekâ sentezi:</strong>{' '}
+              <strong>AI synthesis:</strong>{' '}
               {synthesis?.state === 'AVAILABLE_NOW'
-                ? 'yapılandırılmış'
-                : 'yapılandırılmamış; deterministik analiz yine de üretilir'}
+                ? 'configured'
+                : 'not configured; the deterministic analysis is still produced'}
             </li>
           </ul>
         </section>
@@ -325,21 +325,21 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
         )}
 
         {/* Progress is announced, not only drawn (§12).
-            The button's label changing to "Analiz ediliyor..." is a visual
+            The button's label changing to "Analysing..." is a visual
             cue only: a screen reader user who has moved past the button hears
             nothing at all. A polite live region states the same fact without
             interrupting, and the workspace heading takes focus when the result
             arrives, so both ends of the wait are spoken. */}
         <p className="visually-hidden" role="status" aria-live="polite">
-          {busy ? 'Analiz ediliyor, lütfen bekleyin.' : ''}
+          {busy ? 'Analysing, please wait.' : ''}
         </p>
         <div className="analyze__actions">
           <button type="submit" className="analyze__submit" disabled={!canSubmit}>
-            {busy ? 'Analiz ediliyor…' : 'ANALİZ ET'}
+            {busy ? 'Analysing…' : 'ANALYSE'}
           </button>
           {busy && onCancel && (
             <button type="button" onClick={onCancel}>
-              İptal
+              Cancel
             </button>
           )}
         </div>

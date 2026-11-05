@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SystemStatus } from './SystemStatus';
-import { tr } from '../i18n/tr';
+import { en } from '../i18n/en';
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
@@ -41,29 +41,29 @@ afterEach(() => {
 });
 
 describe('SystemStatus', () => {
-  it('renders Turkish labels by default', async () => {
+  it('renders English labels by default', async () => {
     mockHealth('ok', true);
     render(<SystemStatus />, { wrapper });
-    expect(await screen.findByText(tr.systemStatus.ok)).toBeInTheDocument();
-    expect(screen.getByText(tr.systemStatus.title)).toBeInTheDocument();
+    expect(await screen.findByText(en.systemStatus.ok)).toBeInTheDocument();
+    expect(screen.getByText(en.systemStatus.title)).toBeInTheDocument();
   });
 
   it('shows the degraded state when a dependency is down', async () => {
     mockHealth('degraded', false);
     render(<SystemStatus />, { wrapper });
-    expect(await screen.findAllByText(tr.systemStatus.degraded)).not.toHaveLength(0);
+    expect(await screen.findAllByText(en.systemStatus.degraded)).not.toHaveLength(0);
   });
 
   it('shows an unreachable message when the request fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     render(<SystemStatus />, { wrapper });
-    expect(await screen.findByText(tr.systemStatus.unreachable)).toBeInTheDocument();
+    expect(await screen.findByText(en.systemStatus.unreachable)).toBeInTheDocument();
   });
 
   it('never renders colour as the only signal', async () => {
     mockHealth('ok', true);
     render(<SystemStatus />, { wrapper });
-    const badge = await screen.findByText(tr.systemStatus.ok);
+    const badge = await screen.findByText(en.systemStatus.ok);
     expect(badge.textContent?.trim()).not.toBe('');
   });
 });

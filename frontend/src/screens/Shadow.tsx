@@ -78,11 +78,11 @@ export interface ShadowScreenProps {
 type Tab = 'overview' | 'decisions' | 'evidence' | 'outcomes' | 'history';
 
 const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
-  { id: 'overview', label: 'Genel bakış' },
-  { id: 'decisions', label: 'Kararlar' },
-  { id: 'evidence', label: 'Kanıt' },
-  { id: 'outcomes', label: 'Sonraki gelişme' },
-  { id: 'history', label: 'Geçmiş gözlemler' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'decisions', label: 'Decisions' },
+  { id: 'evidence', label: 'Evidence' },
+  { id: 'outcomes', label: 'Later development' },
+  { id: 'history', label: 'Past observations' },
 ];
 
 type RunningSession = LiveSessionListDto['items'][number];
@@ -140,7 +140,7 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       setRunTotal(history.total);
     } catch (cause) {
       // Disabled answers 503 with a readable reason; the capability says so.
-      report(cause, 'Gölge modu bilgisi okunamadı.');
+      report(cause, 'Shadow Mode information could not be read.');
     }
     try {
       const live = await listLiveSessions();
@@ -165,7 +165,7 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       setError(null);
       setSelectedKey(null);
       setOutcomes(null);
-      setNotice('Gözlem yükleniyor…');
+      setNotice('Loading observation…');
       try {
         const [found, page] = await Promise.all([
           getShadowRun(runId, controller.signal),
@@ -174,10 +174,10 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
         if (ticket !== generation.current) return; // another run was chosen meanwhile
         setRun(found);
         setJournal(withPage(emptyJournal(runId, ticket), page, runId, ticket));
-        setNotice(`${found.instrument_label} gözlemi açıldı.`);
+        setNotice(`Observation of ${found.instrument_label} opened.`);
       } catch (cause) {
         if (ticket === generation.current) {
-          report(cause, 'Gözlem açılamadı.');
+          report(cause, 'The observation could not be opened.');
           setNotice('');
         }
       }
@@ -191,7 +191,7 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       setRuns((held) => withRunPage(held, page.items));
       setRunTotal(page.total);
     } catch (cause) {
-      report(cause, 'Daha eski gözlemler okunamadı.');
+      report(cause, 'Older observations could not be read.');
     }
   }, [runs.length, report]);
 
@@ -205,7 +205,7 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
         current === null ? current : withPage(current, page, runId, ticket),
       );
     } catch (cause) {
-      if (ticket === generation.current) report(cause, 'Sonraki sayfa okunamadı.');
+      if (ticket === generation.current) report(cause, 'The next page could not be read.');
     }
   }, [journal, report]);
 
@@ -233,7 +233,7 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
           };
         });
       } catch (cause) {
-        if (ticket === generation.current) report(cause, 'Sonraki gelişmeler okunamadı.');
+        if (ticket === generation.current) report(cause, 'Later developments could not be read.');
       }
     },
     [report],
@@ -254,10 +254,10 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       const ended = await cancelShadowRun(current.run_id);
       if (ticket !== generation.current) return;
       setRun(ended);
-      setNotice('Gözlem durduruldu. Kaydedilen her şey yerinde duruyor.');
+      setNotice('Observation stopped. Everything recorded remains in place.');
       void refreshLists();
     } catch (cause) {
-      if (ticket === generation.current) report(cause, 'Gözlem durdurulamadı.');
+      if (ticket === generation.current) report(cause, 'The observation could not be stopped.');
     } finally {
       setBusy(false);
     }
@@ -269,13 +269,13 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       setError(null);
       try {
         const created = await createShadowRun(payload);
-        setNotice('Gölge gözlemi başlatıldı. Emir verilmez, pozisyon açılmaz.');
+        setNotice('Shadow observation started. No order is placed and no position is opened.');
         await refreshLists();
         await openRun(created.run_id);
         setTab('overview');
         return true;
       } catch (cause) {
-        report(cause, 'Gözlem başlatılamadı.');
+        report(cause, 'The observation could not be started.');
         return false;
       } finally {
         setBusy(false);
@@ -307,11 +307,11 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
 
       <div className="live-screen__controls">
         <button type="button" onClick={onBack}>
-          Panele dön
+          Back to dashboard
         </button>
         {run !== null && (
           <button type="button" onClick={closeRun}>
-            Gözlem listesine dön
+            Back to observation list
           </button>
         )}
       </div>
@@ -380,12 +380,12 @@ function ShadowBanner() {
   return (
     <section className="live-screen__banner" aria-labelledby="shadow-banner-title">
       <p id="shadow-banner-title" className="live-screen__banner-title">
-        GÖLGE MODU — YALNIZCA GÖZLEM
+        SHADOW MODE — OBSERVATION ONLY
       </p>
       <p>
-        Kayıtlı bir stratejinin ne karar <em>vereceğini</em> kaydeder. Gerçek emir verilmez, kâğıt
-        pozisyon açılmaz. Veri, saklanan geçmiş verinin simüle akışıdır; güncel piyasa fiyatı
-        değildir.
+        Records what a registered strategy <em>would</em> decide. No real order is placed and no
+        paper position is opened. The data is a simulated stream of stored historical data, not a
+        current market price.
       </p>
     </section>
   );
@@ -394,22 +394,25 @@ function ShadowBanner() {
 function BeginnerGuide() {
   return (
     <section className="shadow-guide" aria-labelledby="shadow-guide-title">
-      <h3 id="shadow-guide-title">Gölge modu nedir?</h3>
+      <h3 id="shadow-guide-title">What is Shadow Mode?</h3>
       <ul>
-        <li>Gölge modu, bir stratejinin varsayımsal kararlarını izler ve kaydeder.</li>
-        <li>Gerçek emir verilmez. Kâğıt işlem pozisyonu da kendiliğinden açılmaz.</li>
-        <li>Akış, geçmiş verinin simüle edilmiş oynatımıdır; canlı borsa verisi değildir.</li>
-        <li>“Giriş niyeti” bir işlem değildir: kural girmek isterdi, ama hiçbir emir dolmadı.</li>
+        <li>Shadow Mode follows and records a strategy&apos;s hypothetical decisions.</li>
+        <li>No real order is placed. No paper trading position is opened on its own either.</li>
+        <li>The stream is a simulated playback of historical data, not live exchange data.</li>
         <li>
-          Fiyatın hedef seviyesine dokunması kâr demek değildir; stopa dokunması da zarar demek
-          değildir. Kimse o piyasada değildi.
+          An “entry intent” is not a trade: the rule would have entered, but no order was filled.
         </li>
         <li>
-          Veride boşluk varsa, sonrasında ne olduğu “belirlenemedi” olarak yazılır; tahmin edilmez.
+          Price touching the target level does not mean a profit, and touching the stop does not
+          mean a loss. Nobody was in that market.
         </li>
         <li>
-          Doğrulanmış vadeli sözleşme bilgisi olmadan hiçbir miktar ya da risk tutarı finansal
-          olarak onaylanamaz.
+          If there is a gap in the data, what happened afterwards is recorded as “could not be
+          determined”; it is never guessed.
+        </li>
+        <li>
+          Without verified futures contract metadata, no quantity or risk amount can be financially
+          approved.
         </li>
       </ul>
     </section>
@@ -418,19 +421,19 @@ function BeginnerGuide() {
 
 function CapabilityFacts({ capability }: { readonly capability: ShadowCapabilityDto }) {
   return (
-    <ul className="live-chips" aria-label="Gölge modunun niteliği">
-      <li className="live-chip live-chip--simulated">Kaynak: SİMÜLE GEÇMİŞ AKIŞ</li>
-      <li className="live-chip live-chip--historical">Piyasa güncelliği: GEÇMİŞ VERİ</li>
-      <li className="live-chip">Emir yürütme: DEVRE DIŞI</li>
+    <ul className="live-chips" aria-label="Nature of Shadow Mode">
+      <li className="live-chip live-chip--simulated">Source: SIMULATED HISTORICAL STREAM</li>
+      <li className="live-chip live-chip--historical">Market currency: HISTORICAL DATA</li>
+      <li className="live-chip">Order execution: DISABLED</li>
       <li className="live-chip">
-        Finansal onay:{' '}
+        Financial approval:{' '}
         {capability.financial_metadata_available
-          ? 'doğrulanmış sözleşme bilgisiyle mümkün'
-          : 'KULLANILAMAZ — doğrulanmış sözleşme bilgisi yok'}
+          ? 'possible with verified contract metadata'
+          : 'UNAVAILABLE — no verified contract metadata'}
       </li>
       {!capability.available && (
         <li className="live-chip" role="note">
-          Durum: KAPALI — {capability.reason}
+          Status: DISABLED — {capability.reason}
         </li>
       )}
     </ul>
@@ -457,14 +460,15 @@ function RunHistory({
   const capped = runs.length >= MAX_HELD_RUNS && runs.length < total;
   return (
     <section className="shadow-history" aria-labelledby="shadow-history-title">
-      <h3 id="shadow-history-title">Geçmiş gölge gözlemleri</h3>
+      <h3 id="shadow-history-title">Past Shadow observations</h3>
       {runs.length === 0 ? (
-        <p>Henüz gölge gözlemi yok.</p>
+        <p>No Shadow observation yet.</p>
       ) : (
         <>
           <p>
-            {total} gözlemin en yeni {runs.length} tanesi gösteriliyor.
-            {capped && ' Ekran sınırına ulaşıldı; daha eski gözlemler sunucuda eksiksiz duruyor.'}
+            Showing the newest {runs.length} of {total} observations.
+            {capped &&
+              ' The screen limit was reached; older observations remain complete on the server.'}
           </p>
           <ul className="shadow-history__list">
             {runs.map((item) => (
@@ -475,7 +479,7 @@ function RunHistory({
                 </button>
                 <span className="shadow-muted">
                   {' '}
-                  başladı <time dateTime={item.started_at}>{formatTimestamp(item.started_at)}</time>
+                  started <time dateTime={item.started_at}>{formatTimestamp(item.started_at)}</time>
                 </span>
                 {isPro && <span className="shadow-code"> · {item.run_id}</span>}
               </li>
@@ -483,7 +487,7 @@ function RunHistory({
           </ul>
           {runs.length < total && !capped && (
             <button type="button" onClick={onMore}>
-              Daha eski gözlemleri yükle
+              Load older observations
             </button>
           )}
         </>
@@ -565,13 +569,14 @@ function CreateForm({
         });
       }}
     >
-      <h3 id={`${formId}-title`}>Yeni gölge gözlemi</h3>
+      <h3 id={`${formId}-title`}>New Shadow observation</h3>
       {sessions.length === 0 ? (
         <p role="note">
-          İzlenecek çalışan bir canlı oturum yok. Önce Canlı Akış ekranından bir oturum başlatın.
+          There is no running live session to observe. Start a session on the Live Monitoring screen
+          first.
         </p>
       ) : null}
-      <label htmlFor={`${formId}-session`}>Canlı oturum</label>
+      <label htmlFor={`${formId}-session`}>Live session</label>
       <select
         id={`${formId}-session`}
         value={sessionId}
@@ -580,7 +585,7 @@ function CreateForm({
           renew();
         }}
       >
-        <option value="">Seçin</option>
+        <option value="">Select</option>
         {sessions.map((item) => (
           <option key={item.id} value={item.id}>
             {item.instrument_label} ({item.id})
@@ -588,7 +593,7 @@ function CreateForm({
         ))}
       </select>
 
-      <label htmlFor={`${formId}-strategy`}>Kayıtlı strateji ve sürüm</label>
+      <label htmlFor={`${formId}-strategy`}>Registered strategy and version</label>
       <select
         id={`${formId}-strategy`}
         value={strategy}
@@ -597,15 +602,15 @@ function CreateForm({
           renew();
         }}
       >
-        <option value="">Seçin</option>
+        <option value="">Select</option>
         {choices.map((value) => (
           <option key={value} value={value}>
-            {value.replace('@', ' sürüm ')}
+            {value.replace('@', ' version ')}
           </option>
         ))}
       </select>
 
-      <label htmlFor={`${formId}-driver`}>Karar zaman dilimi</label>
+      <label htmlFor={`${formId}-driver`}>Decision timeframe</label>
       <select
         id={`${formId}-driver`}
         value={driver}
@@ -615,7 +620,7 @@ function CreateForm({
           renew();
         }}
       >
-        <option value="">{offered.length === 0 ? 'Önce oturum seçin' : 'Seçin'}</option>
+        <option value="">{offered.length === 0 ? 'Select a session first' : 'Select'}</option>
         {offered.map((value) => (
           <option key={value} value={value}>
             {value}
@@ -634,16 +639,17 @@ function CreateForm({
           }}
         />
         <label htmlFor={`${formId}-analysis`}>
-          Giriş niyetinin yanında mevcut analizi (rejim, uygunluk, kurulum kalitesi) kaydet
+          Record the current analysis (regime, suitability, setup quality) alongside the entry
+          intent
         </label>
       </div>
 
       <p className="shadow-muted">
-        Gözlem, oluşturulduktan sonraki ilk onaylı mumdan başlar; oturumun daha önce oynattığı
-        geçmişe geriye dönük karar yazılmaz.
+        The observation starts from the first confirmed candle after it is created; no decision is
+        written retroactively for history the session already played.
       </p>
       <button type="submit" disabled={!ready}>
-        Gölge gözlemini başlat
+        Start Shadow observation
       </button>
     </form>
   );
@@ -683,23 +689,23 @@ function Workspace(props: WorkspaceProps) {
     <div className="live-workspace">
       <section className="live-workspace__header" aria-labelledby="shadow-run-heading">
         <h3 id="shadow-run-heading">
-          {run.instrument_label} · {run.strategy_id} sürüm {run.strategy_version}
+          {run.instrument_label} · {run.strategy_id} version {run.strategy_version}
         </h3>
         <dl className="live-status">
           <div>
-            <dt>Gözlem durumu</dt>
+            <dt>Observation status</dt>
             <dd data-completeness={run.completeness}>
               {labelOf(COMPLETENESS_LABEL, run.completeness)}
             </dd>
           </div>
           {run.end_reason !== null && (
             <div>
-              <dt>Bitiş nedeni</dt>
+              <dt>End reason</dt>
               <dd>{labelOf(END_REASON_LABEL, run.end_reason)}</dd>
             </div>
           )}
           <div>
-            <dt>Gözlem aralığı (piyasa zamanı)</dt>
+            <dt>Observation range (market time)</dt>
             <dd>
               {formatTimestamp(run.first_boundary)} → {formatTimestamp(run.last_boundary)}
             </dd>
@@ -707,39 +713,39 @@ function Workspace(props: WorkspaceProps) {
         </dl>
         <div className="live-workspace__actions">
           <button type="button" onClick={props.onRefresh}>
-            Yenile
+            Refresh
           </button>
           <button
             type="button"
             onClick={props.onCancel}
             disabled={run.status !== 'OBSERVING' || props.busy}
           >
-            GÖZLEMİ DURDUR
+            STOP OBSERVATION
           </button>
         </div>
         {isPro && (
           <dl className="live-facts">
-            <dt>Gözlem kimliği</dt>
+            <dt>Observation id</dt>
             <dd>{run.run_id}</dd>
-            <dt>Yapılandırma parmak izi</dt>
+            <dt>Configuration fingerprint</dt>
             <dd>{run.configuration}</dd>
-            <dt>Köken</dt>
+            <dt>Provenance</dt>
             <dd>{run.provenance}</dd>
             <dt>MarketCurrency</dt>
             <dd>{run.market_currency}</dd>
-            <dt>Veri kümesi</dt>
+            <dt>Dataset</dt>
             <dd>{run.source_id}</dd>
-            <dt>Karar / gerekli zaman dilimleri</dt>
+            <dt>Decision / required timeframes</dt>
             <dd>
               {run.driver} / {run.required_timeframes.join(', ')}
             </dd>
-            <dt>Başlangıç / bitiş (sunucu saati)</dt>
+            <dt>Start / end (server time)</dt>
             <dd>
               {run.started_at} / {run.ended_at ?? '—'}
             </dd>
             {run.failure_code !== null && (
               <>
-                <dt>Hata kodu</dt>
+                <dt>Error code</dt>
                 <dd>{run.failure_code}</dd>
               </>
             )}
@@ -747,7 +753,7 @@ function Workspace(props: WorkspaceProps) {
         )}
       </section>
 
-      <div className="live-tabs" role="tablist" aria-label="Gölge gözlemi bölümleri">
+      <div className="live-tabs" role="tablist" aria-label="Shadow observation sections">
         {TABS.map((item, index) => (
           <button
             key={item.id}
@@ -836,25 +842,25 @@ function Overview({ run, journal }: { readonly run: ShadowRunDto; readonly journ
     <div className="live-overview">
       <p>
         {run.status === 'OBSERVING'
-          ? 'Gözlem sürüyor; toplam sayılar gözlem bittiğinde kesinleşir.'
-          : `Bu gözlem ${run.observations} onaylı sınırı işledi.`}{' '}
-        Aşağıdaki sayılar kural <strong>cevaplarının</strong> sayısıdır; işlem sayısı değildir.
-        Hiçbiri işlem olmadığı için kazanma oranı ya da kâr gösterilmez.
+          ? 'The observation is running; the totals become final when it ends.'
+          : `This observation processed ${run.observations} confirmed boundaries.`}{' '}
+        The counts below are counts of rule <strong>answers</strong>, not of trades. Since none of
+        them is a trade, no win rate or profit is shown.
       </p>
       <p className="shadow-muted">{heldSummary(journal)}</p>
       {decisions.length === 0 ? (
         <p role="note">
           {run.status === 'OBSERVING'
-            ? 'Henüz karar yok: gözlem, bir sonraki onaylı mumu bekliyor.'
-            : 'Bu gözlem hiçbir karar kaydetmedi. Boş bir kayıt, uydurulmuş kararlarla doldurulmaz.'}
+            ? 'No decision yet: the observation is waiting for the next confirmed candle.'
+            : 'This observation recorded no decision. An empty record is never filled with invented decisions.'}
         </p>
       ) : (
         <table className="shadow-table">
-          <caption>Yüklenen kararların dağılımı</caption>
+          <caption>Distribution of the loaded decisions</caption>
           <thead>
             <tr>
-              <th scope="col">Karar</th>
-              <th scope="col">Adet</th>
+              <th scope="col">Decision</th>
+              <th scope="col">Count</th>
             </tr>
           </thead>
           <tbody>
@@ -887,7 +893,7 @@ function Decisions({
   readonly onLoadMore: () => void;
 }) {
   if (journal.entries.length === 0) {
-    return <p role="note">Günlükte henüz kayıt yok.</p>;
+    return <p role="note">The journal has no entries yet.</p>;
   }
   return (
     <div className="live-timeline">
@@ -906,11 +912,11 @@ function Decisions({
                     {formatTimestamp(entry.market_boundary)}
                   </time>
                 ) : (
-                  'işlem kaydı'
+                  'operational entry'
                 )}
               </span>{' '}
               <strong>{describeEntry(entry)}</strong>
-              {superseded && <span className="shadow-flag"> · KANITI DÜZELTİLDİ</span>}
+              {superseded && <span className="shadow-flag"> · EVIDENCE CORRECTED</span>}
               {entry.kind === 'DECISION' && (
                 <>
                   {' '}
@@ -927,7 +933,7 @@ function Decisions({
                     </span>
                   )}{' '}
                   <button type="button" onClick={() => onSelect(entry.decision_key)}>
-                    Kanıtı göster
+                    Show evidence
                   </button>
                 </>
               )}
@@ -946,7 +952,7 @@ function Decisions({
       </ol>
       {journal.nextAfter !== null && (
         <button type="button" onClick={onLoadMore}>
-          Sonraki {JOURNAL_PAGE} kaydı yükle
+          Load the next {JOURNAL_PAGE} entries
         </button>
       )}
     </div>
@@ -965,7 +971,7 @@ function Evidence({
   readonly isPro: boolean;
 }) {
   if (entry === null) {
-    return <p role="note">Kanıtını görmek için Kararlar sekmesinden bir karar seçin.</p>;
+    return <p role="note">Select a decision on the Decisions tab to see its evidence.</p>;
   }
   const evidence = entry.evidence;
   return (
@@ -976,37 +982,37 @@ function Evidence({
       </h4>
       {superseded && (
         <p className="live-workspace__stale" role="note">
-          Bu kararın okuduğu bir mum daha sonra çelişen bir düzeltmeyle karşılaştı. Karar
-          yayımlandığı gibi duruyor; değiştirilmedi.
+          A candle this decision read later met a conflicting correction. The decision stands as
+          published; it was not changed.
         </p>
       )}
       <p>{entry.reason}</p>
       <dl className="live-facts">
-        <dt>Finansal durum</dt>
+        <dt>Financial state</dt>
         <dd>{labelOf(FINANCIAL_LABEL, entry.financial_state)}</dd>
         {entry.risk_reason !== null && (
           <>
-            <dt>Risk motoru</dt>
+            <dt>Risk Engine</dt>
             <dd>{entry.risk_reason}</dd>
           </>
         )}
         {entry.entry !== null && (
           <>
-            <dt>Önerilen giriş / stop</dt>
+            <dt>Proposed entry / stop</dt>
             <dd>
               {entry.entry.intended_entry} / {entry.entry.stop}
             </dd>
-            <dt>Hedefler</dt>
+            <dt>Targets</dt>
             <dd>{entry.entry.targets.map(([price]) => price).join(', ')}</dd>
-            <dt>Onaylanan miktar</dt>
+            <dt>Approved quantity</dt>
             <dd>
               {entry.entry.approved_quantity === null
-                ? 'Onaylanmadı'
-                : `${entry.entry.approved_quantity} (pozisyon ya da emir değil)`}
+                ? 'Not approved'
+                : `${entry.entry.approved_quantity} (not a position or an order)`}
             </dd>
           </>
         )}
-        <dt>Sonraki gelişme</dt>
+        <dt>Later development</dt>
         <dd>
           {entry.development !== null
             ? describeDevelopment(entry.development)
@@ -1015,15 +1021,15 @@ function Evidence({
       </dl>
       {evidence !== null && (
         <>
-          <h5>Kullanılan zaman dilimleri</h5>
-          <p>{evidence.included.length > 0 ? evidence.included.join(', ') : 'Hiçbiri'}</p>
+          <h5>Timeframes used</h5>
+          <p>{evidence.included.length > 0 ? evidence.included.join(', ') : 'None'}</p>
           {evidence.excluded.length > 0 && (
             <>
-              <h5>Dışarıda kalanlar ve nedenleri</h5>
+              <h5>Excluded timeframes and reasons</h5>
               <ul>
                 {evidence.excluded.map((item) => (
                   <li key={item.timeframe}>
-                    {item.timeframe}: {item.reasons.join('; ') || 'neden bildirilmedi'}
+                    {item.timeframe}: {item.reasons.join('; ') || 'no reason reported'}
                   </li>
                 ))}
               </ul>
@@ -1031,26 +1037,26 @@ function Evidence({
           )}
           {(evidence.regime !== null || evidence.setup_quality !== null) && (
             <p>
-              Rejim: {evidence.regime ?? '—'} · Uygunluk: {evidence.suitability ?? '—'} · Kurulum
-              kalitesi: {evidence.setup_quality ?? '—'}
+              Regime: {evidence.regime ?? '—'} · Suitability: {evidence.suitability ?? '—'} · Setup
+              quality: {evidence.setup_quality ?? '—'}
             </p>
           )}
           {isPro && (
             <dl className="live-facts">
-              <dt>Bağlantı</dt>
+              <dt>Connection</dt>
               <dd>{evidence.connection}</dd>
-              <dt>Mevcut bar</dt>
+              <dt>Bars available</dt>
               <dd>{evidence.bars_available}</dd>
               {evidence.readings.map((reading) => (
                 <FragmentReading key={reading.timeframe} reading={reading} />
               ))}
-              <dt>Girdi parmak izi</dt>
+              <dt>Input fingerprint</dt>
               <dd>{entry.input_fingerprint ?? '—'}</dd>
-              <dt>Karar kimliği / sıra</dt>
+              <dt>Decision id / sequence</dt>
               <dd>
                 {entry.decision_key} / #{entry.sequence}
               </dd>
-              <dt>Kaydedilme (sunucu saati)</dt>
+              <dt>Recorded (server time)</dt>
               <dd>{entry.recorded_at}</dd>
             </dl>
           )}
@@ -1067,9 +1073,9 @@ function FragmentReading({
 }) {
   return (
     <>
-      <dt>{reading.timeframe} göstergeleri</dt>
+      <dt>{reading.timeframe} indicators</dt>
       <dd>
-        EMA hızlı {reading.ema_fast ?? '—'} · EMA yavaş {reading.ema_slow ?? '—'} · RSI{' '}
+        EMA fast {reading.ema_fast ?? '—'} · EMA slow {reading.ema_slow ?? '—'} · RSI{' '}
         {reading.rsi ?? '—'} · ATR {reading.atr ?? '—'} · ADX {reading.adx ?? '—'}
       </dd>
     </>
@@ -1085,27 +1091,27 @@ function Outcomes({
   readonly isPro: boolean;
   readonly onMore: () => void;
 }) {
-  if (held === null) return <p role="status">Sonraki gelişmeler yükleniyor…</p>;
+  if (held === null) return <p role="status">Loading later developments…</p>;
   if (held.items.length === 0) {
     return (
       <p role="note">
-        Yayımlanmış bir sonraki gelişme yok. Yalnızca giriş niyetleri izlenir; sinyal yok, bekle ve
-        reddedilen kararların izlenecek seviyesi yoktur.
+        No later development has been published. Only entry intents are tracked; no-signal, wait and
+        refused decisions have no level to track.
       </p>
     );
   }
   return (
     <div className="live-timeline">
       <p>
-        Bunlar fiyatın, önerilen seviyelere göre sonradan nereye gittiğinin gözlemleridir. Bir
-        seviyeye dokunmak dolmuş emir, kâr ya da zarar değildir. {held.total} kaydın{' '}
-        {held.items.length} tanesi gösteriliyor.
+        These are observations of where price went afterwards relative to the proposed levels. A
+        level touch is not a filled order, a profit or a loss. Showing {held.items.length} of{' '}
+        {held.total} entries.
       </p>
       <ol className="shadow-journal">
         {held.items.map((item) => (
           <li key={item.outcome_key}>
             <span className="shadow-journal__when">
-              Karar sınırı{' '}
+              Decision boundary{' '}
               <time dateTime={item.decision_boundary}>
                 {formatTimestamp(item.decision_boundary)}
               </time>
@@ -1117,17 +1123,17 @@ function Outcomes({
             {item.development.unresolved_reason !== null && (
               <span className="shadow-muted"> — {item.development.unresolved_reason}</span>
             )}
-            {item.development.ambiguous && <span className="shadow-flag"> · SIRA BELİRSİZ</span>}
+            {item.development.ambiguous && <span className="shadow-flag"> · ORDER AMBIGUOUS</span>}
             <span className="shadow-muted">
               {' '}
-              · {item.development.candles_observed} mum
+              · {item.development.candles_observed} candles
               {item.development.event_at !== null &&
-                `, olay ${formatTimestamp(item.development.event_at)}`}
+                `, event ${formatTimestamp(item.development.event_at)}`}
             </span>
             {isPro && (
               <span className="shadow-code">
                 {' '}
-                · en iyi {item.development.best_price ?? '—'} / en kötü{' '}
+                · best {item.development.best_price ?? '—'} / worst{' '}
                 {item.development.worst_price ?? '—'} · {item.development.rules} · #{item.sequence}
               </span>
             )}
@@ -1136,7 +1142,7 @@ function Outcomes({
       </ol>
       {held.nextAfter !== null && held.items.length < held.total && (
         <button type="button" onClick={onMore}>
-          Sonraki {OUTCOME_PAGE} gelişmeyi yükle
+          Load the next {OUTCOME_PAGE} developments
         </button>
       )}
     </div>

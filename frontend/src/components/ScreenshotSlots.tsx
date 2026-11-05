@@ -51,10 +51,10 @@ import './ScreenshotSlots.css';
  */
 
 const SLOTS = [
-  { code: '1D', role: 'Rejim' },
-  { code: '1H', role: 'Eğilim' },
-  { code: '15M', role: 'Kurulum' },
-  { code: '5M', role: 'Giriş' },
+  { code: '1D', role: 'Regime' },
+  { code: '1H', role: 'Bias' },
+  { code: '15M', role: 'Setup' },
+  { code: '5M', role: 'Entry' },
 ] as const;
 
 type SlotCode = (typeof SLOTS)[number]['code'];
@@ -77,10 +77,10 @@ interface SlotState {
 }
 
 const AGREEMENT_LABEL: Record<string, string> = {
-  AGREES: 'Beklenen zaman dilimiyle uyumlu',
-  MISMATCH: 'UYUŞMUYOR',
-  UNDETECTED: 'Zaman dilimi okunamadı',
-  UNSUPPORTED_TIMEFRAME: 'Desteklenmeyen zaman dilimi',
+  AGREES: 'Matches the expected timeframe',
+  MISMATCH: 'MISMATCH',
+  UNDETECTED: 'Timeframe could not be read',
+  UNSUPPORTED_TIMEFRAME: 'Unsupported timeframe',
 };
 
 /**
@@ -95,14 +95,16 @@ function ConfidenceNote({ value }: { value: string | null }) {
   if (value === null) {
     // Missing stays missing. A model that omitted the field did not thereby
     // express low confidence.
-    return <span className="shot__confidence shot__confidence--absent">güven bildirilmedi</span>;
+    return (
+      <span className="shot__confidence shot__confidence--absent">no confidence reported</span>
+    );
   }
   return (
     <span
       className="shot__confidence"
-      title="Modelin okunabilirlik beyanı; piyasa olasılığı değildir."
+      title="The model's legibility statement; not a market probability."
     >
-      okunabilirlik {value} <span className="shot__confidence-note">(model beyanı)</span>
+      legibility {value} <span className="shot__confidence-note">(model statement)</span>
     </span>
   );
 }
@@ -137,7 +139,7 @@ function ObservationRow({
         );
         setEditing(false);
       } catch (cause) {
-        setError(cause instanceof ApiError ? cause.message : 'Düzeltme gönderilemedi.');
+        setError(cause instanceof ApiError ? cause.message : 'The correction could not be sent.');
       }
     },
     [observation.field, observation.value, screenshotId, slot],
@@ -154,26 +156,26 @@ function ObservationRow({
 
       <div className="shot__actions">
         <button type="button" onClick={() => void send('CONFIRMED')}>
-          ONAYLA
+          CONFIRM
         </button>
         <button type="button" onClick={() => setEditing((current) => !current)}>
-          DÜZELT
+          CORRECT
         </button>
         <button type="button" onClick={() => void send('REJECTED')}>
-          REDDET
+          REJECT
         </button>
       </div>
 
       {editing && (
         <div className="shot__edit">
-          <label htmlFor={`fix-${screenshotId}-${observation.field}`}>Doğru değer</label>
+          <label htmlFor={`fix-${screenshotId}-${observation.field}`}>Correct value</label>
           <input
             id={`fix-${screenshotId}-${observation.field}`}
             value={replacement}
             onChange={(event) => setReplacement(event.target.value)}
           />
           <button type="button" onClick={() => void send('CORRECTED', replacement)}>
-            Gönder
+            Submit
           </button>
         </div>
       )}
@@ -182,16 +184,16 @@ function ObservationRow({
 
       {outcome && (
         <dl className="shot__outcome">
-          <dt>Orijinal gözlem</dt>
+          <dt>Original observation</dt>
           {/* Never overwritten. The original reading survives the correction. */}
           <dd>{outcome.observed_screen_value ?? '—'}</dd>
-          <dt>Gözlem kaynağı</dt>
+          <dt>Observation source</dt>
           <dd>{outcome.observed_value_origin}</dd>
-          <dt>Sizin değeriniz</dt>
+          <dt>Your value</dt>
           <dd>{outcome.user_value ?? '—'}</dd>
-          <dt>Geçerli değer</dt>
+          <dt>Effective value</dt>
           <dd>{outcome.authoritative_value ?? '—'}</dd>
-          <dt>Geçerli kaynak</dt>
+          <dt>Effective source</dt>
           <dd>
             {outcome.authoritative_source ?? '—'}
             {outcome.authoritative_source === 'USER_CONFIRMED' && (
@@ -200,16 +202,15 @@ function ObservationRow({
                  market data, and the copy says both. */
               <span className="shot__rank">
                 {' '}
-                — kullanıcı teyidi: ekran okumasından üstün, doğrulanmış piyasa verisinden üstün
-                değil
+                — user confirmation: ranks above a screen reading, not above verified market data
               </span>
             )}
           </dd>
           {outcome.user_input_was_overridden && (
             <>
-              <dt>Not</dt>
+              <dt>Note</dt>
               <dd className="shot__overridden">
-                Girdiğiniz değer, daha yetkili bir kaynak tarafından geçersiz kılındı.
+                Your value was overridden by a more authoritative source.
               </dd>
             </>
           )}
@@ -283,7 +284,7 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
         });
       } catch (cause) {
         const message =
-          cause instanceof ApiError ? cause.message : 'Görüntü analizi tamamlanamadı.';
+          cause instanceof ApiError ? cause.message : 'The vision analysis could not be completed.';
         setSlots((current) => {
           const existing = current[code];
           if (!existing) return current;
@@ -342,7 +343,7 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
           if (!slot) return current;
           return {
             ...current,
-            [code]: { ...slot, phase: 'error', error: 'Görüntü kırpılamadı.' },
+            [code]: { ...slot, phase: 'error', error: 'The image could not be cropped.' },
           };
         });
         return;
@@ -383,14 +384,14 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
   return (
     <section className="shots" aria-labelledby="shots-heading">
       <h3 className="shots__heading" id="shots-heading">
-        Grafik ekran görüntüleri (isteğe bağlı)
+        Chart screenshots (optional)
       </h3>
 
       {vision?.state !== 'AVAILABLE_NOW' && (
         <p className="shots__unconfigured">
-          Bu kurulumda görüntü modeli yapılandırılmamış. Yükleyebilirsiniz, ancak sunucu tipli bir
-          <code> VISION_NOT_CONFIGURED</code> durumu döndürür. Bu bir sistem durumudur; piyasa
-          hakkında bir şey söylemez ve deterministik analizi etkilemez.
+          No vision model is configured in this deployment. You can upload, but the server returns a
+          typed <code> VISION_NOT_CONFIGURED</code> status. This is a system status; it says nothing
+          about the market and does not affect the deterministic analysis.
         </p>
       )}
 
@@ -399,9 +400,10 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
           Analyze Market form, so without this a user would reasonably assume
           uploading a chart changes the result. It does not. */}
       <p className="shots__scope" role="note">
-        <strong>Bu okumalar analizi etkilemez.</strong> Ekran görüntüsü okuma ve düzeltme, bu fazda
-        ayrı bir araçtır: deterministik analiz yalnızca yüklediğiniz OHLCV verisinden hesaplanır.
-        Buradan okunan hiçbir değer kanıtlara, riske veya senteze girmez.
+        <strong>These readings do not affect the analysis.</strong> Screenshot reading and
+        correction is a separate tool in this phase: the deterministic analysis is computed only
+        from the OHLCV data you upload. No value read here enters the evidence, the risk or the
+        synthesis.
       </p>
 
       {/* This note used to say no crop is ever applied. That was true when it
@@ -409,10 +411,10 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
           states the guarantee that actually holds: a crop produces a separate
           file, and whichever file was read is named per slot below. */}
       <p className="shots__note">
-        Kırparsanız, kırpılmış görüntü ayrı bir dosya olarak yüklenir; özgün dosyanız değişmez ve
-        gönderilmez. Her görüntünün altında hangi dosyanın okunduğu adıyla ve sunucunun bildirdiği
-        boyutlarıyla yazar. Yakınlaştırma yalnızca önizlemedir, yüklenen veriyi değiştirmez.
-        Görüntüden okunan hiçbir değer hesaplanmış veri yerine geçmez.
+        If you crop, the cropped image is uploaded as a separate file; your original file is not
+        changed and not sent. Below each image, the file that was read is named with the dimensions
+        the server reported. Zoom is preview only and does not change the uploaded data. No value
+        read from an image replaces calculated data.
       </p>
 
       <ul className="shots__list">
@@ -428,7 +430,7 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                aria-label={`${slot.code} (${slot.role}) ekran görüntüsü`}
+                aria-label={`${slot.code} (${slot.role}) screenshot`}
                 onChange={(event) => {
                   const chosen = event.target.files?.[0];
                   if (chosen) void choose(slot.code, chosen);
@@ -439,10 +441,10 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
                 <div className="shot__body">
                   <div className="shot__preview">
                     {/* The filename is rendered as text, never as markup. */}
-                    <img src={state.previewUrl} alt={`${slot.code} önizleme`} />
+                    <img src={state.previewUrl} alt={`${slot.code} preview`} />
                     <span className="shot__filename">{state.file.name}</span>
                     <button type="button" onClick={() => remove(slot.code)}>
-                      Kaldır
+                      Remove
                     </button>
                   </div>
 
@@ -467,8 +469,8 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
                     onClick={() => void applyCrop(slot.code)}
                   >
                     {isFullRegion(state.region)
-                      ? 'Tam görüntüyü yeniden analiz et'
-                      : 'Kırpılmış görüntüyü analiz et'}
+                      ? 'Re-analyse the full image'
+                      : 'Analyse the cropped image'}
                   </button>
 
                   {/* Which artifact was actually read. Labelled with the
@@ -478,25 +480,25 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
                     <p className="shot__analysed">
                       {state.analysedFile ? (
                         <>
-                          <strong>Analiz edilen:</strong> kırpılmış görüntü (
+                          <strong>Analysed:</strong> cropped image (
                           <span className="shot__filename">{state.analysedFile.name}</span>,{' '}
-                          {state.result.width}×{state.result.height}). Orijinal dosya değişmedi ve
-                          yukarıda duruyor.
+                          {state.result.width}×{state.result.height}). The original file is
+                          unchanged and shown above.
                         </>
                       ) : (
                         <>
-                          <strong>Analiz edilen:</strong> yüklediğiniz orijinal görüntü (
+                          <strong>Analysed:</strong> the original image you uploaded (
                           {state.result.width}×{state.result.height}).
                         </>
                       )}
                     </p>
                   )}
 
-                  {state.phase === 'uploading' && <p className="shot__status">Analiz ediliyor…</p>}
+                  {state.phase === 'uploading' && <p className="shot__status">Analysing…</p>}
 
                   {state.phase === 'error' && (
                     <p className="shot__status shot__status--error" role="alert">
-                      Sistem durumu: {state.error}
+                      System status: {state.error}
                     </p>
                   )}
 
@@ -507,7 +509,7 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
                           numbers appeared twice, which invites the reader to
                           wonder whether they describe two different things. */}
                       <p className="shot__meta">
-                        {state.result.image_format} · kalite{' '}
+                        {state.result.image_format} · quality{' '}
                         {state.result.quality.score === null
                           ? '—'
                           : `${state.result.quality.score} / 100`}
@@ -515,7 +517,7 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
                       <p
                         className={`shot__agreement shot__agreement--${state.result.timeframe_agreement.toLowerCase()}`}
                       >
-                        Algılanan zaman dilimi: {state.result.detected_timeframe ?? '—'} ·{' '}
+                        Detected timeframe: {state.result.detected_timeframe ?? '—'} ·{' '}
                         {AGREEMENT_LABEL[state.result.timeframe_agreement] ??
                           state.result.timeframe_agreement}
                       </p>
@@ -530,7 +532,7 @@ export function ScreenshotSlots({ expectedSymbol }: ScreenshotSlotsProps) {
 
                       {state.result.unreadable.length > 0 && (
                         <p className="shot__unreadable">
-                          Okunamayan alanlar: {state.result.unreadable.join(', ')}
+                          Unreadable fields: {state.result.unreadable.join(', ')}
                         </p>
                       )}
 

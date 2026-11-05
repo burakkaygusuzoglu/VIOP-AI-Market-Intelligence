@@ -201,7 +201,7 @@ backend/app/
 │   ├── ports/         market_data, ai, system, screenshot   [Phase 0/1/6]
 │   ├── dto/           system                                [Phase 0]
 │   ├── use_cases/     get_system_health, load_market_data   [Phase 0/1]
-│   ├── presentation/  Turkish-first experience, two layers,
+│   ├── presentation/  English-first experience, two layers,
 │   │                  tooltips, Why Engine, checklist       [Phase 5]
 │   ├── vision/        intake, images, decode, prompt,
 │   │                  schemas, errors, analysis             [Phase 6]
@@ -1126,8 +1126,9 @@ availability question; both are checked mechanically. `UNKNOWN` is refused where
 **Vocabulary is terminology.** `ProductVocabulary` carries four short English
 domain terms (`contract`, `contract(s)`, `multiplier`, `contract multiplier`) used
 in the risk engine's English audit reasons, which is the language those reasons
-have had since Phase 3. No localized sentence lives in a policy; Turkish
-user-facing copy is produced by the application layer and the frontend.
+have had since Phase 3. No localized sentence lives in a policy; user-facing
+copy (English by default since the English product standardisation) is
+produced by the application layer and the frontend.
 
 **Quantity.** Public field names - `allowed_contracts`, `loss_per_contract`,
 `max_contracts` - were kept, because they are the Phase 8 API and renaming them
@@ -1419,7 +1420,7 @@ Store unreachability is 503 `PAPER_STORE_UNAVAILABLE`.
 A separate screen, entered from a secondary dashboard control. A persistent
 banner and a state tag say SİMÜLASYON on every view. Numbers are rendered as the
 server's decimal strings; the frontend computes no fill, P&L or state. Beginner
-view explains each event in Turkish from the ledger fields; the Pro section
+view explains each event in plain English from the ledger fields; the Pro section
 shows rules version, policy, risk approval, provenance and the raw bar events.
 The architecture test bans order/broker vocabulary (`placeOrder`,
 `brokerClient`, `Midas`, `WebSocket`, …) from the frontend source.
@@ -3223,9 +3224,14 @@ the WAIT/NO-TRADE distinction before the phase that owns it could make it.
 are enumerated as a separate `DeferredNoTradeReason` enum that shares no member
 with the live one, so they are visible as known gaps and cannot fire.
 
-**Language lives in one layer, and never below it.** *(Phase 5)* Every Turkish
-word a user sees comes from one registry in
-`app/application/presentation/terms.py`. The financial engines stay
+**Language lives in one layer, and never below it.** *(Phase 5)* Every
+user-facing term comes from one registry in
+`app/application/presentation/terms.py`, which holds an English and a Turkish
+name for each concept. English is the default locale since the English product
+standardisation (Final MVP Preparation, Work Package 1); Turkish remains
+available on request, and the frontend keeps a typed Turkish dictionary
+(`frontend/src/i18n/tr.ts`) beside the English default (`en.ts`). API codes,
+enum values and database fields were never localised and did not change. The financial engines stay
 language-free so the same calculation can be presented in any language without
 touching a formula, and a test scans `app/domain` for the registry's own
 strings to prove none has leaked downward. Presentation sits in the application

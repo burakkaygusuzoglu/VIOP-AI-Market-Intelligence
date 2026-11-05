@@ -245,7 +245,7 @@ def test_unavailable_volume_is_not_weak_volume() -> None:
     result = healthy().result_for(ChecklistItem.VOLUME_CONFIRMATION)
     assert result is not None
     assert result.status is not CheckStatus.PASS
-    assert "zayıf olduğu anlamına gelmez" in result.reason
+    assert "does not mean volume is weak" in result.reason
 
 
 # ----------------------------------------------------------------------
@@ -261,7 +261,7 @@ def test_liquidity_can_never_pass_without_data() -> None:
         assert result is not None
         assert result.status is not CheckStatus.PASS
         assert not result.evaluated
-        assert "değerlendirilmedi" in result.reason
+        assert "not assessed" in result.reason
 
 
 @pytest.mark.unit
@@ -414,7 +414,7 @@ def test_the_configured_threshold_travels_with_the_warning() -> None:
 def test_a_missing_stop_produces_a_beginner_warning() -> None:
     warnings = beginner_risk_warnings(stop_defined=False)
     assert [item.code for item in warnings] == ["NO_STOP_DEFINED"]
-    assert "azami kaybı belirsizdir" in warnings[0].beginner
+    assert "maximum loss of this trade is undefined" in warnings[0].beginner
 
 
 @pytest.mark.unit

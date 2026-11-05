@@ -20,18 +20,18 @@ import './TimeframeLadder.css';
  */
 
 const DIRECTION_LABEL: Record<EvidenceDirection, string> = {
-  BULLISH: 'Yükseliş',
-  BEARISH: 'Düşüş',
-  NEUTRAL: 'Nötr',
-  UNAVAILABLE: 'Veri yok',
+  BULLISH: 'Bullish',
+  BEARISH: 'Bearish',
+  NEUTRAL: 'Neutral',
+  UNAVAILABLE: 'No data',
 };
 
 const CONFIRMATION_LABEL: Record<ConfirmationState, string> = {
-  CONFIRMED: 'Teyitli',
-  FORMING: 'Oluşuyor',
-  PENDING: 'Bekleniyor',
-  POINT_IN_TIME: 'Anlık',
-  UNKNOWN: 'Bilinmiyor',
+  CONFIRMED: 'Confirmed',
+  FORMING: 'Forming',
+  PENDING: 'Pending',
+  POINT_IN_TIME: 'Point in time',
+  UNKNOWN: 'Unknown',
 };
 
 /**
@@ -60,9 +60,9 @@ export function TimeframeLadder({ readings }: TimeframeLadderProps) {
     return (
       <section className="ladder" aria-labelledby="ladder-heading">
         <h3 className="ladder__heading" id="ladder-heading">
-          Zaman Dilimleri
+          Timeframes
         </h3>
-        <p className="ladder__empty">Zaman dilimi okuması yok.</p>
+        <p className="ladder__empty">No timeframe readings.</p>
       </section>
     );
   }
@@ -70,7 +70,7 @@ export function TimeframeLadder({ readings }: TimeframeLadderProps) {
   return (
     <section className="ladder" aria-labelledby="ladder-heading">
       <h3 className="ladder__heading" id="ladder-heading">
-        Zaman Dilimleri
+        Timeframes
       </h3>
       {/* Every role is stated explicitly, even though a `<table>` implies all
           of them. Below 560px the cells become `display: block` so four
@@ -81,21 +81,21 @@ export function TimeframeLadder({ readings }: TimeframeLadderProps) {
           column headers are hidden too, which is the worst of both. */}
       <table className="ladder__table" role="table">
         <caption className="ladder__caption">
-          Roller ayrı okunur; hiçbir zaman ortalanmaz. Anlaşmazlık gizlenmez.
+          Roles are read separately and never averaged. Disagreement is never hidden.
         </caption>
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader" scope="col">
-              Rol
+              Role
             </th>
             <th role="columnheader" scope="col">
-              Dilim
+              Timeframe
             </th>
             <th role="columnheader" scope="col">
-              Yön
+              Direction
             </th>
             <th role="columnheader" scope="col">
-              Durum
+              Status
             </th>
           </tr>
         </thead>
@@ -106,20 +106,20 @@ export function TimeframeLadder({ readings }: TimeframeLadderProps) {
                 {ROLE_LABEL[reading.role]}
               </th>
               {/* `data-label` is what the stacked layout prints in front of
-                  each value. With `thead` hidden, "Yükseliş" and "Anlık" sit
+                  each value. With `thead` hidden, "Bullish" and "Point in time" sit
                   next to each other with nothing saying which is direction and
                   which is confirmation. */}
-              <td role="cell" className="ladder__timeframe" data-label="Dilim">
+              <td role="cell" className="ladder__timeframe" data-label="Timeframe">
                 {reading.timeframe}
               </td>
               <td
                 role="cell"
                 className={`ladder__direction ladder__direction--${reading.direction.toLowerCase()}`}
-                data-label="Yön"
+                data-label="Direction"
               >
                 {DIRECTION_LABEL[reading.direction]}
               </td>
-              <td role="cell" className="ladder__confirmation" data-label="Durum">
+              <td role="cell" className="ladder__confirmation" data-label="Status">
                 <span aria-hidden="true" className="ladder__mark">
                   {CONFIRMATION_MARK[reading.confirmation]}
                 </span>

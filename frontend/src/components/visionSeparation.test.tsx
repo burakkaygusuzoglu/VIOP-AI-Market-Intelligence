@@ -28,13 +28,13 @@ describe('the screenshot section says it is separate', () => {
 
     const note = screen.getByRole('note');
 
-    expect(note).toHaveTextContent(/analizi etkilemez/i);
+    expect(note).toHaveTextContent(/do not affect the analysis/i);
   });
 
   it('names what the analysis is actually computed from', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
 
-    expect(screen.getByRole('note')).toHaveTextContent(/yalnızca yüklediğiniz OHLCV/i);
+    expect(screen.getByRole('note')).toHaveTextContent(/only\s+from the OHLCV data you upload/i);
   });
 
   it('says the readings reach neither evidence, risk nor synthesis', () => {
@@ -42,17 +42,17 @@ describe('the screenshot section says it is separate', () => {
 
     const note = screen.getByRole('note');
 
-    expect(note).toHaveTextContent(/kanıtlara/i);
-    expect(note).toHaveTextContent(/riske/i);
-    expect(note).toHaveTextContent(/senteze/i);
+    expect(note).toHaveTextContent(/evidence/i);
+    expect(note).toHaveTextContent(/risk/i);
+    expect(note).toHaveTextContent(/synthesis/i);
   });
 
   it('does not describe the section as part of the analysis', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
 
-    const heading = screen.getByRole('heading', { name: /ekran görüntüleri/i });
+    const heading = screen.getByRole('heading', { name: /screenshots/i });
 
-    expect(heading).toHaveTextContent(/isteğe bağlı/i);
+    expect(heading).toHaveTextContent(/optional/i);
   });
 
   it('keeps the claim visible rather than hiding it behind a disclosure', () => {
@@ -73,28 +73,28 @@ describe('the submit summary repeats it at the decision point', () => {
   it('states the scope beside the screenshot capability', () => {
     show();
 
-    const item = screen.getByText(/Ekran görüntüsü analizi:/i).closest('li');
+    const item = screen.getByText(/Screenshot analysis:/i).closest('li');
 
     expect(item).not.toBeNull();
-    expect(item).toHaveTextContent(/dahil edilmez/i);
+    expect(item).toHaveTextContent(/not part of/i);
   });
 
   it('names both things it is excluded from', () => {
     show();
 
-    const item = screen.getByText(/Ekran görüntüsü analizi:/i).closest('li');
+    const item = screen.getByText(/Screenshot analysis:/i).closest('li');
 
-    expect(item).toHaveTextContent(/bu analize/i);
-    expect(item).toHaveTextContent(/sentez/i);
+    expect(item).toHaveTextContent(/this analysis/i);
+    expect(item).toHaveTextContent(/AI synthesis/i);
   });
 
   it('does not call the screenshot an input', () => {
     show();
 
-    const item = screen.getByText(/Ekran görüntüsü analizi:/i).closest('li');
+    const item = screen.getByText(/Screenshot analysis:/i).closest('li');
 
-    expect(item).not.toHaveTextContent(/analize dahil edilir/i);
-    expect(item).not.toHaveTextContent(/kullanılır ve analize/i);
+    expect(item).not.toHaveTextContent(/\bis part of this analysis/i);
+    expect(item).not.toHaveTextContent(/used in (the|this) analysis/i);
   });
 });
 
@@ -110,8 +110,8 @@ describe('the result never credits a screenshot', () => {
       const { container } = workspace(mode);
       const text = container.textContent ?? '';
 
-      expect(text).not.toMatch(/ekran görüntüs/i);
-      expect(text).not.toMatch(/görselden okun/i);
+      expect(text).not.toMatch(/ekran görüntüs|screenshot/i);
+      expect(text).not.toMatch(/görselden okun|read from (an )?image/i);
     },
   );
 
@@ -123,7 +123,7 @@ describe('the result never credits a screenshot', () => {
 
       expect(text).not.toMatch(/SCREENSHOT_EXTRACTED/);
       expect(text).not.toMatch(/AI_VISUAL_INFERENCE/);
-      expect(text).not.toMatch(/görsel çıkarım/i);
+      expect(text).not.toMatch(/görsel çıkarım|visual inference/i);
     },
   );
 
@@ -132,7 +132,7 @@ describe('the result never credits a screenshot', () => {
     const audit = container.querySelector('.workspace__audit, .audit');
 
     // Pro mode carries the audit block; it must name deterministic inputs only.
-    expect(audit?.textContent ?? '').not.toMatch(/ekran görüntüs/i);
+    expect(audit?.textContent ?? '').not.toMatch(/ekran görüntüs|screenshot/i);
   });
 });
 

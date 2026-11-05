@@ -65,13 +65,13 @@ async function show(mode: 'BEGINNER' | 'PRO' = 'BEGINNER', routes: Routes = HAPP
       <ValidationScreen mode={mode} onBack={() => undefined} />
     </QueryClientProvider>,
   );
-  await screen.findByRole('heading', { name: 'Bu kurulumda doğrulama' });
+  await screen.findByRole('heading', { name: 'Validation in this deployment' });
   return view;
 }
 
 async function open() {
   await userEvent.click(await screen.findByRole('button', { name: /TEST_FIXTURE_FUT/ }));
-  await screen.findByRole('tablist', { name: 'Doğrulama bölümleri' });
+  await screen.findByRole('tablist', { name: 'Validation sections' });
 }
 
 async function openTab(name: string) {
@@ -82,8 +82,8 @@ describe('the screen says what this deployment cannot do', () => {
   it('explains that no validation can be computed without verified metadata', async () => {
     await show();
 
-    expect(screen.getByText(/Yeni doğrulama hesaplanamaz/)).toBeVisible();
-    expect(screen.getByText(/ARAŞTIRMA, İŞLEM İZNİ DEĞİL/)).toBeVisible();
+    expect(screen.getByText(/No new validation can be computed/)).toBeVisible();
+    expect(screen.getByText(/RESEARCH, NOT PERMISSION TO TRADE/)).toBeVisible();
   });
 
   it('is read-only: it never posts and offers nothing to run or tune', async () => {
@@ -91,7 +91,7 @@ describe('the screen says what this deployment cannot do', () => {
     await open();
 
     expect(requests.every((r) => r.method === 'GET')).toBe(true);
-    for (const verb of [/Çalıştır/i, /Optimize/i, /Doğrulama başlat/i, /En iyi/i]) {
+    for (const verb of [/\bRun\b/i, /Optimi[sz]e/i, /Start validation/i, /\bBest\b/i]) {
       expect(screen.queryByRole('button', { name: verb })).toBeNull();
     }
   });
@@ -99,8 +99,8 @@ describe('the screen says what this deployment cannot do', () => {
   it('shows an honest empty state when nothing was published', async () => {
     await show('BEGINNER', { ...HAPPY, list: list(0) });
 
-    expect(await screen.findByText(/Henüz yayımlanmış bir doğrulama yok/)).toBeVisible();
-    expect(screen.queryByRole('list', { name: 'Araştırma karnesi' })).toBeNull();
+    expect(await screen.findByText(/No validation has been published yet/)).toBeVisible();
+    expect(screen.queryByRole('list', { name: 'Research scorecard' })).toBeNull();
   });
 
   it('names PRODUCT_METADATA_UNAVAILABLE only in Pro', async () => {
@@ -114,31 +114,36 @@ describe('the scorecard', () => {
     await show();
     await open();
 
-    const card = screen.getByRole('list', { name: 'Araştırma karnesi' });
+    const card = screen.getByRole('list', { name: 'Research scorecard' });
     expect(within(card).getAllByRole('heading', { level: 4 })).toHaveLength(7);
-    expect(within(card).getByText('Zayıf')).toBeVisible();
-    expect(within(card).getAllByText('Yetersiz kanıt')).toHaveLength(6);
-    expect(document.body.textContent).not.toMatch(/Toplam puan:|Genel skor|\/ ?100/);
-    expect(screen.getByText(/not a claim of profitability/)).toBeVisible();
+    expect(within(card).getByText('Weak')).toBeVisible();
+    expect(within(card).getAllByText('Insufficient evidence')).toHaveLength(6);
+    expect(document.body.textContent).not.toMatch(
+      /Toplam puan:|Genel skor|Total score:|Overall score:|Composite score:|\/ ?100/,
+    );
+    // The scorecard's own statement, not only the banner's.
+    expect(
+      within(card.parentElement as HTMLElement).getByText(/A status describes research evidence/),
+    ).toBeVisible();
   });
 
   it('explains each dimension to a beginner and hides the rule machinery', async () => {
     await show('BEGINNER');
     await open();
 
-    expect(screen.getByText(/Ayarlar biraz değişince sonuç tersine dönüyor mu/)).toBeVisible();
-    expect(screen.queryByText(/eksik: sufficient_development_sample/)).toBeNull();
-    expect(screen.queryByText(/^Kural:/)).toBeNull();
+    expect(screen.getByText(/Does the result reverse when settings change slightly/)).toBeVisible();
+    expect(screen.queryByText(/missing: sufficient_development_sample/)).toBeNull();
+    expect(screen.queryByText(/^Rule:/)).toBeNull();
   });
 
   it('gives a professional the rule, thresholds, evidence and what is missing', async () => {
     await show('PRO');
     await open();
 
-    expect(screen.getByText('Kural: Rule text for ROBUSTNESS.')).toBeVisible();
-    expect(screen.getByText(/eksik: sufficient_development_sample/)).toBeVisible();
-    expect(screen.getAllByText(/eşikler: minimum_trades=30/).length).toBe(7);
-    expect(screen.getByText(/koşular: DEV=BR-9a5777f9c74f9770c5675d15/)).toBeVisible();
+    expect(screen.getByText('Rule: Rule text for ROBUSTNESS.')).toBeVisible();
+    expect(screen.getByText(/missing: sufficient_development_sample/)).toBeVisible();
+    expect(screen.getAllByText(/thresholds: minimum_trades=30/).length).toBe(7);
+    expect(screen.getByText(/runs: DEV=BR-9a5777f9c74f9770c5675d15/)).toBeVisible();
   });
 
   it('refuses a response that is not the published document', async () => {
@@ -149,7 +154,7 @@ describe('the scorecard', () => {
     await userEvent.click(await screen.findByRole('button', { name: /TEST_FIXTURE_FUT/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/expected schema/);
-    expect(screen.queryByRole('list', { name: 'Araştırma karnesi' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Research scorecard' })).toBeNull();
   });
 });
 
@@ -157,11 +162,11 @@ describe('every section is honest about what it has', () => {
   it('labels the holdout sample and withholds an interval it cannot give', async () => {
     await show();
     await open();
-    await openTab('Bölümler');
+    await openTab('Partitions');
 
-    expect(screen.getAllByText('Yetersiz örneklem').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Insufficient sample').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/fewer than 30 completed trades/).length).toBe(2);
-    expect(screen.getByText(/Holdout en son ve bir kez/)).toBeVisible();
+    expect(screen.getByText(/The holdout is evaluated last and once/)).toBeVisible();
   });
 
   it('says when walk-forward was not run', async () => {
@@ -169,7 +174,7 @@ describe('every section is honest about what it has', () => {
     await open();
     await openTab('Walk-forward');
 
-    expect(screen.getByText(/walk-forward değerlendirmesi istenmedi/)).toBeVisible();
+    expect(screen.getByText(/No walk-forward evaluation was requested/)).toBeVisible();
   });
 
   it('states why a regime is unknown instead of guessing one', async () => {
@@ -183,18 +188,18 @@ describe('every section is honest about what it has', () => {
       }),
     });
     await open();
-    await openTab('Rejimler');
+    await openTab('Regimes');
 
-    expect(screen.getByText(/Rejim kanıtı yok: REGIME_EVIDENCE_UNAVAILABLE/)).toBeVisible();
-    expect(screen.getByText(/yalnızca o ana kadar kapanmış mumlarla/)).toBeVisible();
+    expect(screen.getByText(/No regime evidence: REGIME_EVIDENCE_UNAVAILABLE/)).toBeVisible();
+    expect(screen.getByText(/using only candles closed by then/)).toBeVisible();
   });
 
   it('shows decision-time evidence to a professional', async () => {
     await show('PRO');
     await open();
-    await openTab('Rejimler');
+    await openTab('Regimes');
 
-    const table = screen.getByRole('table', { name: /Karar anı kanıtı/ });
+    const table = screen.getByRole('table', { name: /Decision-time evidence/ });
     expect(within(table).getByText('classified from 4 confirmed 1H candles')).toBeVisible();
   });
 
@@ -203,11 +208,16 @@ describe('every section is honest about what it has', () => {
     await open();
     await openTab('Monte Carlo');
 
-    expect(screen.getByText(/kanıt değildir/)).toBeVisible();
+    expect(screen.getByText(/it is not evidence/)).toBeVisible();
     expect(screen.getByText(/assumes the trades are exchangeable/)).toBeVisible();
     expect(screen.getByText(/seed=42/)).toBeVisible();
-    expect(screen.getByText(/toplam sonuç değişmez/)).toBeVisible();
-    expect(document.body.textContent).not.toMatch(/best simulation/i);
+    expect(screen.getByText(/does not change the total result/)).toBeVisible();
+    // The caption denies a "best simulation"; no row may present one.
+    const rows = screen.getAllByRole('rowheader').map((cell) => cell.textContent ?? '');
+    expect(rows.some((name) => /best/i.test(name))).toBe(false);
+    expect(
+      screen.getByText(/no “best simulation” is shown|no "best simulation" is shown/),
+    ).toBeVisible();
   });
 
   it('explains an incompatible Shadow run instead of comparing it', async () => {
@@ -222,24 +232,26 @@ describe('every section is honest about what it has', () => {
       }),
     });
     await open();
-    await openTab('Gölge karşılaştırması');
+    await openTab('Shadow comparison');
 
-    expect(screen.getByText(/Karşılaştırma yapılamadı/)).toBeVisible();
+    expect(screen.getByText(/The comparison could not be made/)).toBeVisible();
     expect(screen.getByText('CONFIGURATION_MISMATCH: the rule parameters differ')).toBeVisible();
   });
 
   it('compares decisions with Shadow and calls a touch a touch', async () => {
     await show('BEGINNER', { ...HAPPY, detail: detailPayload({ shadow: SHADOW_COMPARED }) });
     await open();
-    await openTab('Gölge karşılaştırması');
+    await openTab('Shadow comparison');
 
     expect(screen.getByText(/level touches, not fills/)).toBeVisible();
-    expect(screen.getByText(/bu bir dolum/)).toBeVisible();
-    expect(screen.getByText(/Seviye dokunuşu: OBSERVED:TARGET_LEVEL_TOUCHED/)).toBeVisible();
+    expect(screen.getByText(/that is not an executed/)).toBeVisible();
+    expect(screen.getByText(/Level touch: OBSERVED:TARGET_LEVEL_TOUCHED/)).toBeVisible();
     // The only mention of profit is the statement that none is compared.
     const panel = screen.getByRole('tabpanel');
-    expect(panel.textContent).not.toMatch(/P&L|PnL|Gerçekleşen|Net kâr|Toplam kâr/i);
-    expect(panel.textContent?.match(/kâr/gi) ?? []).toHaveLength(1);
+    expect(panel.textContent).not.toMatch(
+      /P&L|PnL|Realized (gross|net|P)|Net profit|Total profit/i,
+    );
+    expect(panel.textContent?.match(/profit/gi) ?? []).toHaveLength(1);
   });
 });
 
@@ -247,7 +259,7 @@ describe('transport', () => {
   it('never turns a hostile identifier into a request', async () => {
     stubApi(HAPPY);
 
-    await expect(getValidation('../../etc/passwd')).rejects.toThrow(/Geçersiz/);
+    await expect(getValidation('../../etc/passwd')).rejects.toThrow(/Invalid/);
     expect(requests).toHaveLength(0);
     await expect(getValidation(VALIDATION_ID)).resolves.toMatchObject({
       computed: 'PUBLISHED_ON_CREATION',

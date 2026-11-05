@@ -184,7 +184,7 @@ class TestComposition:
         try:
             capability = client.get(f"{SHADOW}/capability").json()
             assert capability["available"] is False
-            assert "üretimde hiçbir zaman açılmaz" in capability["reason"]
+            assert "never in production" in capability["reason"]
             for method, path in (
                 ("GET", f"{SHADOW}/runs"),
                 ("POST", f"{SHADOW}/runs"),

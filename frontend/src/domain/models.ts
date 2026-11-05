@@ -195,10 +195,10 @@ export interface TimeframeReading {
 }
 
 export const ROLE_LABEL: Record<TimeframeRole, string> = {
-  REGIME: 'Rejim',
-  BIAS: 'Eğilim',
-  SETUP: 'Kurulum',
-  ENTRY: 'Giriş',
+  REGIME: 'Regime',
+  BIAS: 'Bias',
+  SETUP: 'Setup',
+  ENTRY: 'Entry',
 };
 
 // ----------------------------------------------------------------------

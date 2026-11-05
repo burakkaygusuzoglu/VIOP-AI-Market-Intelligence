@@ -16,29 +16,29 @@ import './ProvenanceBadge.css';
  */
 
 const LABEL: Record<Provenance, string> = {
-  CALCULATED: 'Hesaplanan',
-  STRUCTURED_DATA: 'Piyasa verisi',
-  USER_CONFIRMED: 'Kullanıcı onaylı',
-  VISION_READ: 'Görüntüden okundu',
-  AI_INFERENCE: 'AI çıkarımı',
-  UNVERIFIED: 'Doğrulanmamış',
-  MISSING: 'Eksik',
+  CALCULATED: 'Calculated',
+  STRUCTURED_DATA: 'Market data',
+  USER_CONFIRMED: 'User confirmed',
+  VISION_READ: 'Read from image',
+  AI_INFERENCE: 'AI inference',
+  UNVERIFIED: 'Unverified',
+  MISSING: 'Missing',
 };
 
 /**
  * The longer form, read by screen readers and shown on hover.
  *
- * A badge saying "Görüntüden okundu" is honest but terse; this says why it
+ * A badge saying "Read from image" is honest but terse; this says why it
  * matters, which is the part a beginner needs.
  */
 const DESCRIPTION: Record<Provenance, string> = {
-  CALCULATED: 'Deterministik Python tarafından hesaplandı. Yetkili değer.',
-  STRUCTURED_DATA: 'Doğrulanmış piyasa verisinden alındı. Yetkili değer.',
-  USER_CONFIRMED: 'Kullanıcı onayladı. Ham okumadan güçlü, piyasa verisinden zayıf.',
-  VISION_READ: 'Bir model ekran görüntüsünden okudu. Yetkili değildir.',
-  AI_INFERENCE: 'Bir modelin görüntüden çıkarımı. En zayıf kaynak, yetkili değildir.',
-  UNVERIFIED: 'Doğrulanmamış. Hesaplamada yetkili olarak kullanılamaz.',
-  MISSING: 'Bu bilgi mevcut değil. Nötr veya sıfır anlamına gelmez.',
+  CALCULATED: 'Calculated by deterministic Python. Authoritative value.',
+  STRUCTURED_DATA: 'Taken from verified market data. Authoritative value.',
+  USER_CONFIRMED: 'Confirmed by the user. Stronger than a raw reading, weaker than market data.',
+  VISION_READ: 'Read from a screenshot by a model. Not authoritative.',
+  AI_INFERENCE: 'A model inference from an image. The weakest source; not authoritative.',
+  UNVERIFIED: 'Unverified. Cannot be used as authoritative in a calculation.',
+  MISSING: 'This information is not available. It does not mean neutral or zero.',
 };
 
 const VARIANT: Record<Provenance, string> = {
@@ -71,7 +71,7 @@ export function ProvenanceBadge({ source }: ProvenanceBadgeProps) {
       <span className="provenance__label">{LABEL[source]}</span>
       {/* Not authoritative is the safety-relevant half, so it is stated rather
           than left implied by a hollow diamond. */}
-      {!authoritative && <span className="provenance__caveat"> · yetkili değil</span>}
+      {!authoritative && <span className="provenance__caveat"> · not authoritative</span>}
     </span>
   );
 }

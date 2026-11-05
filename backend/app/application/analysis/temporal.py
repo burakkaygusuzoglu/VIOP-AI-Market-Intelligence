@@ -211,12 +211,12 @@ def assess(
                         coverage_end=coarser.coverage_end,
                         conflicts_with=finer.timeframe,
                         detail=(
-                            f"{coarser.timeframe.value} verisi "
-                            f"{coarser.coverage_end.isoformat()} anına kadar biliniyor, "
-                            f"ancak daha dar {finer.timeframe.value} yalnızca "
-                            f"{finer.coverage_end.isoformat()} anına kadar biliniyor. "
-                            "Daha geniş zaman dilimi, dar olanın göremediği bir dönemi "
-                            "içerdiği için analizden çıkarıldı."
+                            f"The {coarser.timeframe.value} data is known up to "
+                            f"{coarser.coverage_end.isoformat()}, but the narrower "
+                            f"{finer.timeframe.value} is known only up to "
+                            f"{finer.coverage_end.isoformat()}. The wider timeframe was "
+                            "excluded from the analysis because it covers a period the "
+                            "narrower one cannot see."
                         ),
                     )
                 )

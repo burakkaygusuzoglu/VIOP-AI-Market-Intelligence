@@ -24,23 +24,23 @@ function TradeFacts({ row }: { readonly row: JournalRowDto }) {
   return (
     <dl className="journal-facts">
       <div>
-        <dt>Enstrüman</dt>
+        <dt>Instrument</dt>
         <dd>
           {row.symbol} · {row.asset_class}
         </dd>
       </div>
       <div>
-        <dt>Yön / miktar</dt>
+        <dt>Direction / quantity</dt>
         <dd>
           {DIRECTION_LABEL[row.direction] ?? row.direction} · {row.quantity}
         </dd>
       </div>
       <div>
-        <dt>Durum</dt>
+        <dt>Status</dt>
         <dd>{POPULATION_LABEL[row.population] ?? row.population}</dd>
       </div>
       <div>
-        <dt>Sonuç</dt>
+        <dt>Outcome</dt>
         <dd>
           {row.outcome ? (
             <>
@@ -48,26 +48,26 @@ function TradeFacts({ row }: { readonly row: JournalRowDto }) {
               <span className="journal-basis"> ({row.outcome_basis})</span>
             </>
           ) : (
-            'Tamamlanmadı'
+            'Not completed'
           )}
         </dd>
       </div>
       <div>
-        <dt>Kendi sonucu (brüt / net)</dt>
+        <dt>Own result (gross / net)</dt>
         <dd>
           {row.outcome_gross ? (OUTCOME_LABEL[row.outcome_gross] ?? row.outcome_gross) : '—'} /{' '}
-          {row.outcome_net ? (OUTCOME_LABEL[row.outcome_net] ?? row.outcome_net) : 'Bilinmiyor'}
+          {row.outcome_net ? (OUTCOME_LABEL[row.outcome_net] ?? row.outcome_net) : 'Unknown'}
         </dd>
       </div>
       <div>
-        <dt>Brüt / ücret / net</dt>
+        <dt>Gross / fees / net</dt>
         <dd>
-          {row.realized_gross} / {row.fees_total ?? 'Modellenmedi'} /{' '}
-          {row.realized_net ?? 'Bilinmiyor'}
+          {row.realized_gross} / {row.fees_total ?? 'Not modelled'} /{' '}
+          {row.realized_net ?? 'Unknown'}
         </dd>
       </div>
       <div>
-        <dt>Kapanış (piyasa zamanı)</dt>
+        <dt>Close (market time)</dt>
         <dd>{formatMarketTime(row.terminal_time)}</dd>
       </div>
     </dl>
@@ -110,13 +110,15 @@ export function JournalEntry({ row }: JournalEntryProps) {
       setNote(saved.note ?? '');
       setTags(saved.tags.join(', '));
       setError(null);
-      setStatus('Not kaydedildi. Bu not hiçbir finansal değeri değiştirmez.');
+      setStatus('Note saved. This note changes no financial value.');
       void client.invalidateQueries({ queryKey: ['paper-journal'] });
     },
     onError: (cause) => {
       setStatus('');
       setError(
-        cause instanceof ApiError ? cause.message : 'Not kaydedilemedi. Değişiklik uygulanmadı.',
+        cause instanceof ApiError
+          ? cause.message
+          : 'The note could not be saved. No change was applied.',
       );
     },
   });
@@ -125,7 +127,7 @@ export function JournalEntry({ row }: JournalEntryProps) {
     <li className="journal-entry">
       <div className="journal-entry__facts">
         <h4 className="journal-entry__heading">
-          <span className="journal-tag">SİMÜLASYON KAYDI</span> {row.symbol}
+          <span className="journal-tag">SIMULATION RECORD</span> {row.symbol}
         </h4>
         <TradeFacts row={row} />
       </div>
@@ -138,9 +140,9 @@ export function JournalEntry({ row }: JournalEntryProps) {
         }}
       >
         <h4 className="journal-entry__heading journal-entry__heading--mine">
-          <span className="journal-tag journal-tag--mine">SİZİN NOTUNUZ</span>
+          <span className="journal-tag journal-tag--mine">YOUR NOTE</span>
         </h4>
-        <label htmlFor={noteId}>Not (yalnızca sizin yazdığınız metin)</label>
+        <label htmlFor={noteId}>Note (text written only by you)</label>
         <textarea
           id={noteId}
           value={note}
@@ -148,7 +150,7 @@ export function JournalEntry({ row }: JournalEntryProps) {
           rows={4}
           onChange={(event) => setNote(event.target.value)}
         />
-        <label htmlFor={tagsId}>Etiketler (virgülle ayırın)</label>
+        <label htmlFor={tagsId}>Tags (comma separated)</label>
         <input
           id={tagsId}
           value={tags}
@@ -156,14 +158,14 @@ export function JournalEntry({ row }: JournalEntryProps) {
           aria-describedby={`${tagsId}-hint`}
         />
         <p id={`${tagsId}-hint`} className="journal-hint">
-          Etiket sizin sınıflandırmanızdır; sistemin doğruladığı bir kurulum ya da rejim bilgisi
-          değildir.
+          A tag is your own classification; it is not setup or regime information verified by the
+          system.
         </p>
         <div className="journal-entry__actions">
           <button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Kaydediliyor…' : 'Notu kaydet'}
+            {save.isPending ? 'Saving…' : 'Save note'}
           </button>
-          <span className="journal-version">sürüm {version}</span>
+          <span className="journal-version">version {version}</span>
         </div>
         <p id={statusId} className="visually-hidden" role="status" aria-live="polite">
           {status}
@@ -186,12 +188,12 @@ export interface JournalPanelProps {
 export function JournalPanel({ rows, total }: JournalPanelProps) {
   return (
     <section className="journal-panel" aria-labelledby="journal-heading">
-      <h3 id="journal-heading">Günlük</h3>
+      <h3 id="journal-heading">Journal</h3>
       {rows.length === 0 ? (
-        <p className="perf-empty">Bu filtrelerle eşleşen pozisyon yok.</p>
+        <p className="perf-empty">No position matches these filters.</p>
       ) : (
         <>
-          <p className="journal-count">{total} pozisyon</p>
+          <p className="journal-count">{total} positions</p>
           <ul className="journal-list">
             {rows.map((row) => (
               <JournalEntry key={row.position_id} row={row} />
@@ -200,8 +202,8 @@ export function JournalPanel({ rows, total }: JournalPanelProps) {
         </>
       )}
       <p className="journal-footnote">
-        Notlar ve etiketler değiştirilebilir kullanıcı içeriğidir ({MISSING} sürüm geçmişi
-        tutulmaz). Simülasyon defteri ise değiştirilemez.
+        Notes and tags are editable user content ({MISSING} no version history is kept). The
+        simulation ledger, by contrast, cannot be changed.
       </p>
     </section>
   );

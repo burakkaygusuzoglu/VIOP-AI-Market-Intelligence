@@ -38,98 +38,98 @@ type Tab = 'overview' | 'sources' | 'metadata' | 'calendar' | 'reviews';
 const TABS: readonly Tab[] = ['overview', 'sources', 'metadata', 'calendar', 'reviews'];
 
 const TAB_LABEL: Record<Tab, string> = {
-  overview: 'Genel bakış',
-  sources: 'Kaynaklar',
-  metadata: 'Sözleşme bilgileri',
-  calendar: 'Seans takvimi',
-  reviews: 'İnceleme geçmişi',
+  overview: 'Overview',
+  sources: 'Sources',
+  metadata: 'Contract metadata',
+  calendar: 'Session calendar',
+  reviews: 'Review history',
 };
 
 const CATEGORY_LABEL: Record<SourceCategory, string> = {
-  MARKET_DATA: 'Piyasa verisi (fiyat)',
-  CONTRACT_METADATA: 'Sözleşme bilgileri',
-  OPEN_INTEREST: 'Açık pozisyon',
-  NEWS: 'Haberler',
-  MARKET_BREADTH: 'Piyasa genişliği',
-  SESSION_CALENDAR: 'Seans takvimi',
+  MARKET_DATA: 'Market data (prices)',
+  CONTRACT_METADATA: 'Contract metadata',
+  OPEN_INTEREST: 'Open interest',
+  NEWS: 'News',
+  MARKET_BREADTH: 'Market breadth',
+  SESSION_CALENDAR: 'Session calendar',
 };
 
 const CATEGORY_HINT: Record<SourceCategory, string> = {
-  MARKET_DATA: 'Fiyat ve hacim. Lisanslı bir veri sağlayıcısı gerektirir.',
+  MARKET_DATA: 'Prices and volume. Requires a licensed data provider.',
   CONTRACT_METADATA:
-    'Çarpan, fiyat adımı, vade. Resmî belgeden doğrulanmadıkça hiçbir hesap bunları kullanmaz.',
-  OPEN_INTEREST: 'Açık sözleşme sayısı. İşlem hacminden türetilemez.',
-  NEWS: 'Lisanslı haber akışı. Uydurma başlık gösterilmez.',
-  MARKET_BREADTH: 'Yükselen/düşen hisse dağılımı. Tanımlı bir evren ve payda gerektirir.',
+    'Multiplier, tick size, expiry. No calculation uses them unless verified from an official document.',
+  OPEN_INTEREST: 'The number of open contracts. It cannot be derived from trading volume.',
+  NEWS: 'A licensed news feed. No invented headline is ever shown.',
+  MARKET_BREADTH: 'Advancing/declining distribution. Requires a defined universe and denominator.',
   SESSION_CALENDAR:
-    'İşlem saatleri, tatiller, özel seanslar. Doğrulanmış kayıt yoksa oturum iddiası yapılmaz.',
+    'Trading hours, holidays, special sessions. Without a verified record no session claim is made.',
 };
 
 const CAPABILITY_LABEL: Record<CapabilityStatus, string> = {
-  NOT_CONFIGURED: 'Yapılandırılmadı',
-  NOT_LICENSED: 'Lisans yok',
-  UNAVAILABLE: 'Kullanılamıyor',
-  AVAILABLE: 'Kullanılabilir',
-  STALE: 'Bayat',
+  NOT_CONFIGURED: 'Not configured',
+  NOT_LICENSED: 'Not licensed',
+  UNAVAILABLE: 'Unavailable',
+  AVAILABLE: 'Available',
+  STALE: 'Stale',
 };
 
 const VERDICT_LABEL: Record<string, string> = {
-  USABLE: 'Doğrulanmış kayıt geçerli',
-  MISSING: 'Doğrulanmış kayıt yok',
-  WRONG_CONTRACT: 'Kayıt başka bir sözleşmeye ait',
-  NOT_AUTHORITATIVE: 'Kaynak yetkili değil',
-  NOT_IN_EFFECT: 'Bu tarihte yürürlükte kayıt yok',
-  NOT_YET_KNOWN: 'O tarihte sistem bu kaydı henüz bilmiyordu',
-  STALE: 'Doğrulama eskimiş; yeniden doğrulanmalı',
-  EXPIRED: 'Sözleşmenin vadesi dolmuş',
-  CONFLICTING: 'Kaynaklar çelişiyor — hiçbir değer seçilmedi',
+  USABLE: 'A verified record applies',
+  MISSING: 'No verified record',
+  WRONG_CONTRACT: 'The record belongs to another contract',
+  NOT_AUTHORITATIVE: 'The source is not authoritative',
+  NOT_IN_EFFECT: 'No record in effect on this date',
+  NOT_YET_KNOWN: 'The system did not yet know this record at that date',
+  STALE: 'Verification is out of date; it must be re-verified',
+  EXPIRED: 'The contract has expired',
+  CONFLICTING: 'Sources conflict — no value was chosen',
 };
 
 const FIELD_LABEL: Record<MetadataDto['fields'][number]['name'], string> = {
-  multiplier: 'Çarpan',
-  tick_size: 'Fiyat adımı',
-  tick_value: 'Adım değeri',
-  expiry_date: 'Vade tarihi',
-  initial_margin: 'Başlangıç teminatı',
-  maintenance_margin: 'Sürdürme teminatı',
+  multiplier: 'Multiplier',
+  tick_size: 'Tick size',
+  tick_value: 'Tick value',
+  expiry_date: 'Expiry date',
+  initial_margin: 'Initial margin',
+  maintenance_margin: 'Maintenance margin',
 };
 
 const FIELD_STATE_LABEL: Record<MetadataDto['fields'][number]['state'], string> = {
-  VERIFIED: 'Doğrulandı',
-  MISSING: 'Kayıtta belirtilmemiş',
-  NOT_REVIEWABLE: 'Bu sürümde doğrulanamaz',
-  UNAVAILABLE: 'Bilinmiyor',
+  VERIFIED: 'Verified',
+  MISSING: 'Not stated in the record',
+  NOT_REVIEWABLE: 'Cannot be verified in this version',
+  UNAVAILABLE: 'Unknown',
 };
 
 const AUTHORITY_LABEL: Record<SourceAuthority, string> = {
-  EXCHANGE_OFFICIAL: 'Borsanın resmî belgesi',
-  LICENSED_PROVIDER: 'Lisanslı sağlayıcı',
-  SECONDARY: 'İkincil kaynak (yetkili değil)',
-  UNKNOWN: 'Bilinmeyen kaynak (yetkili değil)',
+  EXCHANGE_OFFICIAL: 'Official exchange document',
+  LICENSED_PROVIDER: 'Licensed provider',
+  SECONDARY: 'Secondary source (not authoritative)',
+  UNKNOWN: 'Unknown source (not authoritative)',
 };
 
 const RESULT_LABEL: Record<'APPROVED' | 'REJECTED' | 'REFUSED', string> = {
-  APPROVED: 'Onaylandı',
-  REJECTED: 'Reddedildi',
-  REFUSED: 'Onay isteği sınırda geri çevrildi',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+  REFUSED: 'Approval request refused at the boundary',
 };
 
 const CHECK_LABEL: Record<keyof MetadataDto['checks'], string> = {
-  source_claims_value: 'Bir kaynak değer belirtiyor',
-  operator_examined_evidence: 'Operatör belgeyi incelediğini beyan etti',
-  source_authority_assessed: 'Kaynağın yetkisi değerlendirildi',
-  applicable_to_contract: 'Kayıt bu sözleşmeye ait',
-  applicable_at_market_time: 'Kayıt istenen piyasa zamanında yürürlükte',
-  known_by_requested_time: 'Sistem kaydı o zamana kadar biliyordu',
-  current: 'Doğrulama güncel',
-  financial_use_enabled: 'Finansal hesaplarda kullanılabilir',
+  source_claims_value: 'A source states a value',
+  operator_examined_evidence: 'The operator declared they examined the document',
+  source_authority_assessed: 'Source authority was assessed',
+  applicable_to_contract: 'The record belongs to this contract',
+  applicable_at_market_time: 'The record is in effect at the requested market time',
+  known_by_requested_time: 'The system knew the record by that time',
+  current: 'Verification is current',
+  financial_use_enabled: 'Usable in financial calculations',
 };
 
 /** The most review entries this screen keeps in memory at once. */
 const RETAINED_REVIEWS = 200;
 
 function yesNo(value: boolean): string {
-  return value ? 'Evet' : 'Hayır';
+  return value ? 'Yes' : 'No';
 }
 
 function when(iso: string | null): string {
@@ -151,23 +151,23 @@ export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
 
   return (
     <div className="sources-screen">
-      <section className="sources-banner" role="note" aria-label="Kaynak durumu uyarısı">
-        <p className="sources-banner__title">VERİ KAYNAKLARI VE DOĞRULAMA — YALNIZCA OKUMA</p>
+      <section className="sources-banner" role="note" aria-label="Source status notice">
+        <p className="sources-banner__title">DATA SOURCES AND VERIFICATION — READ ONLY</p>
         <p>
-          Bu kurulumda <strong>gerçek bir borsa veri sağlayıcısı bağlı değildir</strong>. Canlı
-          borsa fiyatı gösterilmez. Doğrulanmış sözleşme bilgileri finansal hesaplarda{' '}
-          <strong>kullanılmaz</strong>; risk motoru kendi kararını verir.
+          <strong>No real exchange data provider is connected</strong> in this deployment. No live
+          exchange price is shown. Verified contract metadata is <strong>not used</strong> in
+          financial calculations; the Risk Engine makes its own decision.
         </p>
       </section>
 
       <div className="sources-screen__row">
         <button type="button" onClick={onBack}>
-          Panoya dön
+          Back to dashboard
         </button>
-        <h2 className="sources-screen__heading">Veri kaynakları</h2>
+        <h2 className="sources-screen__heading">Data Sources</h2>
       </div>
 
-      <div className="sources-tabs" role="tablist" aria-label="Kaynak görünümleri">
+      <div className="sources-tabs" role="tablist" aria-label="Source views">
         {TABS.map((name, index) => (
           <button
             key={name}
@@ -210,9 +210,9 @@ export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
 
       <p className="visually-hidden" role="status" aria-live="polite">
         {capabilities.isLoading
-          ? 'Kaynak durumu yükleniyor.'
+          ? 'Loading source status.'
           : capabilities.data
-            ? `${TAB_LABEL[tab]} gösteriliyor. Gerçek veri sağlayıcısı bağlı değil.`
+            ? `Showing ${TAB_LABEL[tab]}. No real data provider is connected.`
             : ''}
       </p>
 
@@ -220,7 +220,7 @@ export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
         <p className="sources-error" role="alert">
           {capabilities.error instanceof Error
             ? capabilities.error.message
-            : 'Kaynak durumu okunamadı.'}
+            : 'Source status could not be read.'}
         </p>
       )}
 
@@ -244,22 +244,22 @@ export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
 // ---------------------------------------------------------------------------
 
 function Overview({ dto, pro }: { dto: CapabilitiesDto | undefined; pro: boolean }) {
-  if (!dto) return <p className="sources-empty">Yükleniyor…</p>;
+  if (!dto) return <p className="sources-empty">Loading…</p>;
   const unavailable = dto.categories.filter((c) => c.status !== 'AVAILABLE');
   return (
     <div className="sources-grid">
       <section className="sources-card" aria-labelledby="sources-deployment">
-        <h3 id="sources-deployment">Bu kurulum</h3>
+        <h3 id="sources-deployment">This deployment</h3>
         <dl className="sources-facts">
-          <dt>Gerçek veri sağlayıcısı</dt>
-          <dd>Bağlı değil</dd>
-          <dt>Simüle geçmiş akış</dt>
-          <dd>{dto.deployment.simulated_market_data ? 'Açık (borsa verisi değil)' : 'Kapalı'}</dd>
-          <dt>Seans takvimi kaynağı</dt>
-          <dd>{dto.deployment.calendar_source_composed ? 'Var' : 'Yok'}</dd>
-          <dt>Finansal kullanım</dt>
-          <dd>KAPALI</dd>
-          <dt>Doğrulanmış sözleşme kaydı</dt>
+          <dt>Real data provider</dt>
+          <dd>Not connected</dd>
+          <dt>Simulated historical stream</dt>
+          <dd>{dto.deployment.simulated_market_data ? 'On (not exchange data)' : 'Off'}</dd>
+          <dt>Session calendar source</dt>
+          <dd>{dto.deployment.calendar_source_composed ? 'Present' : 'None'}</dd>
+          <dt>Financial use</dt>
+          <dd>DISABLED</dd>
+          <dt>Verified contract records</dt>
           <dd>{dto.journal.records}</dd>
         </dl>
         {pro && (
@@ -273,31 +273,31 @@ function Overview({ dto, pro }: { dto: CapabilitiesDto | undefined; pro: boolean
 
       {!pro && (
         <section className="sources-card sources-explain" aria-labelledby="sources-why">
-          <h3 id="sources-why">Neden önemli?</h3>
+          <h3 id="sources-why">Why does this matter?</h3>
           <ul>
             <li>
-              <strong>Fiyat verisi ile sözleşme bilgisi farklıdır.</strong> Bir fiyat akışı,
-              sözleşmenin çarpanını veya fiyat adımını söylemez; bunlar borsanın resmî belgelerinden
-              ayrıca doğrulanır.
+              <strong>Price data and contract metadata are different things.</strong> A price feed
+              does not state a contract&apos;s multiplier or tick size; those are verified
+              separately from the exchange&apos;s official documents.
             </li>
             <li>
-              <strong>Yanlış çarpan, doğru görünen yanlış bir sonuç üretir.</strong> Bu yüzden
-              doğrulanmamış bilgi hiçbir risk veya pozisyon hesabına girmez.
+              <strong>A wrong multiplier produces a wrong result that looks right.</strong> So
+              unverified information never enters any risk or position calculation.
             </li>
             <li>
-              <strong>Seans takvimi yoksa oturum iddiası yoktur.</strong> Sistem işlem saatlerini
-              tahmin etmez; doğrulanmış kayıt yoksa &quot;bilinmiyor&quot; der.
+              <strong>Without a session calendar there is no session claim.</strong> The system
+              never guesses trading hours; without a verified record it says &quot;unknown&quot;.
             </li>
             <li>
-              <strong>Canlı borsa fiyatı gösterilmez,</strong> çünkü lisanslı bir sağlayıcı bağlı
-              değil. Canlı izleme ekranı yalnızca kaydedilmiş geçmiş veriyi oynatır.
+              <strong>No live exchange price is shown,</strong> because no licensed provider is
+              connected. The live monitoring screen only plays back stored historical data.
             </li>
           </ul>
         </section>
       )}
 
       <section className="sources-card" aria-labelledby="sources-missing">
-        <h3 id="sources-missing">Şu anda kullanılamayan kaynaklar</h3>
+        <h3 id="sources-missing">Sources currently unavailable</h3>
         <ul className="sources-list">
           {unavailable.map((c) => (
             <li key={c.category}>
@@ -315,34 +315,34 @@ function Overview({ dto, pro }: { dto: CapabilitiesDto | undefined; pro: boolean
 }
 
 function Categories({ dto, pro }: { dto: CapabilitiesDto | undefined; pro: boolean }) {
-  if (!dto) return <p className="sources-empty">Yükleniyor…</p>;
+  if (!dto) return <p className="sources-empty">Loading…</p>;
   const flags = ['configured', 'licensed', 'connected', 'available', 'fresh', 'verified'] as const;
   const flagLabel: Record<(typeof flags)[number], string> = {
-    configured: 'Yapılandırıldı',
-    licensed: 'Lisanslı',
-    connected: 'Bağlı',
-    available: 'Veri geliyor',
-    fresh: 'Güncel',
-    verified: 'Doğrulanmış kayıt',
+    configured: 'Configured',
+    licensed: 'Licensed',
+    connected: 'Connected',
+    available: 'Data arriving',
+    fresh: 'Fresh',
+    verified: 'Verified record',
   };
   return (
     <div className="sources-table-wrap">
       <table className="sources-table">
         <caption>
-          Her kategori ayrı ayrı değerlendirilir. &quot;Yapılandırıldı&quot;, &quot;lisanslı&quot;,
-          &quot;bağlı&quot; ve &quot;güncel&quot; aynı şey değildir.
+          Each category is assessed separately. &quot;Configured&quot;, &quot;licensed&quot;,
+          &quot;connected&quot; and &quot;fresh&quot; are not the same thing.
         </caption>
         <thead>
           <tr>
-            <th scope="col">Kategori</th>
-            <th scope="col">Durum</th>
+            <th scope="col">Category</th>
+            <th scope="col">Status</th>
             {pro &&
               flags.map((f) => (
                 <th key={f} scope="col">
                   {flagLabel[f]}
                 </th>
               ))}
-            {pro && <th scope="col">Bu sürümde bağdaştırıcı</th>}
+            {pro && <th scope="col">Adapter in this build</th>}
           </tr>
         </thead>
         <tbody>
@@ -386,7 +386,9 @@ function SymbolForm({
     event.preventDefault();
     const symbol = value.trim();
     if (!SYMBOL_PATTERN.test(symbol)) {
-      setError('Sembol yalnızca harf, rakam, nokta, alt çizgi ve tire içerebilir (en çok 32).');
+      setError(
+        'A symbol may contain only letters, digits, dots, underscores and hyphens (at most 32).',
+      );
       return;
     }
     setError(null);
@@ -394,10 +396,10 @@ function SymbolForm({
   };
   return (
     <form className="sources-form" onSubmit={submit} aria-label={label}>
-      <label htmlFor={id}>Sözleşme sembolü</label>
+      <label htmlFor={id}>Contract symbol</label>
       <input id={id} value={value} onChange={(e) => setValue(e.target.value)} maxLength={32} />
       {extra}
-      <button type="submit">Sorgula</button>
+      <button type="submit">Look up</button>
       {error && (
         <p className="sources-error" role="alert">
           {error}
@@ -421,7 +423,7 @@ function Metadata({ pro }: { pro: boolean }) {
   return (
     <div className="sources-stack">
       <SymbolForm
-        label="Sözleşme bilgisi sorgusu"
+        label="Contract metadata lookup"
         onSubmit={(symbol) =>
           setQuery(
             day
@@ -431,7 +433,7 @@ function Metadata({ pro }: { pro: boolean }) {
         }
         extra={
           <>
-            <label htmlFor={dayId}>Piyasa tarihi (UTC, isteğe bağlı)</label>
+            <label htmlFor={dayId}>Market date (UTC, optional)</label>
             <input id={dayId} type="date" value={day} onChange={(e) => setDay(e.target.value)} />
             <label className="sources-check" htmlFor={retroId}>
               <input
@@ -440,21 +442,23 @@ function Metadata({ pro }: { pro: boolean }) {
                 checked={retrospective}
                 onChange={(e) => setRetrospective(e.target.checked)}
               />
-              Geriye dönük bak (bugün bildiklerimizle)
+              Look back (with what is known today)
             </label>
           </>
         }
       />
       {result.isError && (
         <p className="sources-error" role="alert">
-          {result.error instanceof Error ? result.error.message : 'Sorgu tamamlanamadı.'}
+          {result.error instanceof Error
+            ? result.error.message
+            : 'The lookup could not be completed.'}
         </p>
       )}
       {result.data && <MetadataResult dto={result.data} pro={pro} />}
       {!query && (
         <p className="sources-empty">
-          Bir sözleşme sembolü girin. Sistem sembolden hiçbir değer türetmez; yalnızca doğrulama
-          günlüğünde o sözleşme için yayımlanmış kayıtları gösterir.
+          Enter a contract symbol. The system derives no value from the symbol; it only shows
+          records published for that contract in the verification journal.
         </p>
       )}
     </div>
@@ -463,7 +467,7 @@ function Metadata({ pro }: { pro: boolean }) {
 
 function MetadataResult({ dto, pro }: { dto: MetadataDto; pro: boolean }) {
   return (
-    <section className="sources-card" aria-label={`${dto.symbol} sözleşme bilgileri`}>
+    <section className="sources-card" aria-label={`${dto.symbol} contract metadata`}>
       <h3>{dto.symbol}</h3>
       <p className={`sources-verdict sources-verdict--${dto.verdict}`}>
         {VERDICT_LABEL[dto.verdict] ?? dto.verdict}
@@ -471,23 +475,21 @@ function MetadataResult({ dto, pro }: { dto: MetadataDto; pro: boolean }) {
       </p>
       <p className="sources-note">
         {dto.retrospective
-          ? 'Geriye dönük görünüm: bugün bilinenlerle o dönem hakkında. O tarihte sistemin bunu bildiği anlamına gelmez.'
-          : `Bilinen haliyle: ${when(dto.known_by)} itibarıyla sistemin elindeki kayıtlar.`}
+          ? 'Retrospective view: what is known today about that period. It does not mean the system knew this at that date.'
+          : `As known: the records the system held as of ${when(dto.known_by)}.`}
       </p>
-      <p className="sources-note">
-        Finansal kullanım: KAPALI. Risk motoru kendi veto yetkisini korur.
-      </p>
+      <p className="sources-note">Financial use: DISABLED. The Risk Engine keeps its own veto.</p>
       {pro && <p className="sources-hint">{dto.reason}</p>}
 
       <div className="sources-table-wrap">
         <table className="sources-table">
           <thead>
             <tr>
-              <th scope="col">Alan</th>
-              <th scope="col">Durum</th>
-              <th scope="col">Değer</th>
-              {pro && <th scope="col">Kaynak</th>}
-              {pro && <th scope="col">Doğrulama zamanı</th>}
+              <th scope="col">Field</th>
+              <th scope="col">Status</th>
+              <th scope="col">Value</th>
+              {pro && <th scope="col">Source</th>}
+              {pro && <th scope="col">Verified at</th>}
             </tr>
           </thead>
           <tbody>
@@ -505,8 +507,8 @@ function MetadataResult({ dto, pro }: { dto: MetadataDto; pro: boolean }) {
       </div>
 
       {dto.conflicts.length > 0 && (
-        <div className="sources-conflicts" role="note" aria-label="Kaynak çelişkileri">
-          <h4>Çelişkiler</h4>
+        <div className="sources-conflicts" role="note" aria-label="Source conflicts">
+          <h4>Conflicts</h4>
           <ul>
             {dto.conflicts.map((c) => (
               <li key={`${c.fact}-${c.chosen_record}-${c.other_record}`}>
@@ -520,7 +522,7 @@ function MetadataResult({ dto, pro }: { dto: MetadataDto; pro: boolean }) {
 
       {pro && (
         <>
-          <h4>Ayrı sorular</h4>
+          <h4>Separate checks</h4>
           <ul className="sources-checks">
             {(Object.keys(CHECK_LABEL) as (keyof MetadataDto['checks'])[]).map((key) => (
               <li key={key}>
@@ -528,19 +530,19 @@ function MetadataResult({ dto, pro }: { dto: MetadataDto; pro: boolean }) {
               </li>
             ))}
           </ul>
-          <h4>Kayıtlar ({dto.records.length})</h4>
+          <h4>Records ({dto.records.length})</h4>
           {dto.records.length === 0 ? (
-            <p className="sources-empty">Bu sözleşme için yayımlanmış kayıt yok.</p>
+            <p className="sources-empty">No record has been published for this contract.</p>
           ) : (
             <ul className="sources-records">
               {dto.records.map((r) => (
                 <li key={r.record_id}>
                   <code>{r.record_id}</code> · {AUTHORITY_LABEL[r.authority]} · {r.reference}
                   <br />
-                  Yürürlük: {r.effective_from} → {r.effective_until ?? 'açık uçlu'} · Doğrulama:{' '}
-                  {r.verified_at} · Sistemce bilinme: {when(r.known_at)}
-                  {r.corrects && <> · Düzelttiği kayıt: {r.corrects}</>}
-                  {dto.superseded.includes(r.record_id) && <> · (düzeltildi, kullanılmıyor)</>}
+                  In effect: {r.effective_from} → {r.effective_until ?? 'open-ended'} · Verified:{' '}
+                  {r.verified_at} · Known to the system: {when(r.known_at)}
+                  {r.corrects && <> · Corrects record: {r.corrects}</>}
+                  {dto.superseded.includes(r.record_id) && <> · (corrected, not in use)</>}
                 </li>
               ))}
             </ul>
@@ -564,15 +566,17 @@ function Calendar({ pro }: { pro: boolean }) {
     <div className="sources-stack">
       {!pro && (
         <p className="sources-note">
-          İşlem saatleri, tatiller ve özel seanslar borsa duyurularıyla değişir. Sistem bunları
-          tahmin etmez; doğrulanmış bir takvim kaydı yoksa cevap &quot;bilinmiyor&quot;dur ve canlı
-          izlemedeki veri boşlukları seans arası sayılmaz.
+          Trading hours, holidays and special sessions change with exchange announcements. The
+          system never guesses them; without a verified calendar record the answer is
+          &quot;unknown&quot;, and data gaps in live monitoring are not counted as session breaks.
         </p>
       )}
-      <SymbolForm label="Seans takvimi sorgusu" onSubmit={setSymbol} />
+      <SymbolForm label="Session calendar lookup" onSubmit={setSymbol} />
       {result.isError && (
         <p className="sources-error" role="alert">
-          {result.error instanceof Error ? result.error.message : 'Sorgu tamamlanamadı.'}
+          {result.error instanceof Error
+            ? result.error.message
+            : 'The lookup could not be completed.'}
         </p>
       )}
       {result.data && <CalendarResult dto={result.data} pro={pro} />}
@@ -581,30 +585,30 @@ function Calendar({ pro }: { pro: boolean }) {
 }
 
 const SESSION_LABEL: Record<CalendarDto['status'], string> = {
-  IN_SESSION: 'Seans içinde',
-  OUT_OF_SESSION: 'Seans dışında',
-  UNAVAILABLE: 'Bilinmiyor — doğrulanmış takvim yok',
+  IN_SESSION: 'In session',
+  OUT_OF_SESSION: 'Out of session',
+  UNAVAILABLE: 'Unknown — no verified calendar',
 };
 
 function CalendarResult({ dto, pro }: { dto: CalendarDto; pro: boolean }) {
   return (
-    <section className="sources-card" aria-label={`${dto.symbol} seans durumu`}>
+    <section className="sources-card" aria-label={`${dto.symbol} session status`}>
       <h3>{dto.symbol}</h3>
       <p className={`sources-verdict sources-verdict--${dto.status}`}>
         {SESSION_LABEL[dto.status]}
       </p>
       <p className="sources-note">
-        Takvim kaynağı: {dto.calendar_source_composed ? 'var' : 'bu kurulumda yok'}
+        Calendar source: {dto.calendar_source_composed ? 'present' : 'none in this deployment'}
       </p>
       {pro && (
         <dl className="sources-facts">
-          <dt>Kod</dt>
+          <dt>Code</dt>
           <dd>{dto.status}</dd>
-          <dt>An</dt>
+          <dt>At</dt>
           <dd>{dto.at}</dd>
-          <dt>Gerekçe</dt>
+          <dt>Reason</dt>
           <dd>{dto.reason}</dd>
-          <dt>Kaynak</dt>
+          <dt>Source</dt>
           <dd>{dto.source ?? '—'}</dd>
         </dl>
       )}
@@ -619,16 +623,18 @@ function Reviews({ pro }: { pro: boolean }) {
   return (
     <div className="sources-stack">
       <section className="sources-card sources-explain" aria-labelledby="sources-process">
-        <h3 id="sources-process">Bir bilgi nasıl doğrulanır?</h3>
+        <h3 id="sources-process">How is a fact verified?</h3>
         <p>
-          Bu uygulamada kimlik doğrulama yok; bu yüzden tarayıcıdan onay verilemez. Doğrulama,
-          sunucuya erişimi olan operatörün yerel komutuyla yapılır: operatör resmî belgeyi açar,
-          değeri, sözleşmeyi, yürürlük tarihini ve yayımlayanı kontrol eder ve bunu açıkça beyan
-          eder. İnceleyen adı bir <strong>beyandır</strong>, kimlik kanıtı değildir.
+          This application has no authentication, so no approval can be given from the browser.
+          Verification is done with a local command by an operator who has access to the server: the
+          operator opens the official document, checks the value, the contract, the effective date
+          and the publisher, and declares this explicitly. The reviewer name is an{' '}
+          <strong>assertion</strong>, not proof of identity.
         </p>
         <p>
-          CSV ile yüklenen bilgi hiçbir zaman doğrulanmış sayılmaz; resmî görünen bir bağlantı da
-          tek başına yetki vermez. Kayıtlar silinmez ve değiştirilmez; düzeltme yeni bir kayıttır.
+          Information uploaded by CSV is never treated as verified, and an official-looking link
+          grants no authority on its own. Records are never deleted or changed; a correction is a
+          new record.
         </p>
         {pro && (
           <pre className="sources-command">
@@ -675,16 +681,16 @@ function ReviewPage({
   if (page.isError)
     return (
       <p className="sources-error" role="alert">
-        {page.error instanceof Error ? page.error.message : 'İnceleme geçmişi okunamadı.'}
+        {page.error instanceof Error ? page.error.message : 'The review history could not be read.'}
       </p>
     );
-  if (!page.data) return <p className="sources-empty">Yükleniyor…</p>;
+  if (!page.data) return <p className="sources-empty">Loading…</p>;
   const dto: ReviewPageDto = page.data;
   if (after === 0 && dto.items.length === 0)
-    return <p className="sources-empty">Henüz hiçbir doğrulama kaydı yok.</p>;
+    return <p className="sources-empty">There are no verification entries yet.</p>;
   return (
     <>
-      {after === 0 && <p className="sources-note">Toplam {dto.total} başvuru.</p>}
+      {after === 0 && <p className="sources-note">{dto.total} submission(s) in total.</p>}
       <ol className="sources-reviews">
         {dto.items.map((item) => (
           <li key={item.submission_id}>
@@ -694,8 +700,8 @@ function ReviewPage({
             </p>
             <p>
               {item.decision
-                ? `${RESULT_LABEL[item.decision.result]} — inceleyen (beyan): ${item.decision.reviewer}`
-                : 'Karar bekliyor'}
+                ? `${RESULT_LABEL[item.decision.result]} — reviewer (asserted): ${item.decision.reviewer}`
+                : 'Awaiting decision'}
               {item.decision?.refusal_code && (
                 <>
                   {' '}
@@ -705,14 +711,14 @@ function ReviewPage({
             </p>
             {pro && (
               <p className="sources-hint">
-                #{item.sequence} · {item.submission_id} · kaynak: {item.reference} · köken:{' '}
-                {item.origin} · yürürlük: {when(item.effective_from)} →{' '}
-                {item.effective_until ?? 'açık uçlu'} · başvuru: {item.submitted_at} (beyan,{' '}
-                {item.submitted_by}) · günlüğe yazıldı: {item.recorded_at}
+                #{item.sequence} · {item.submission_id} · source: {item.reference} · origin:{' '}
+                {item.origin} · in effect: {when(item.effective_from)} →{' '}
+                {item.effective_until ?? 'open-ended'} · submitted: {item.submitted_at} (asserted,{' '}
+                {item.submitted_by}) · journalled: {item.recorded_at}
                 {item.decision && (
                   <>
                     {' '}
-                    · karar: {item.decision.decided_at} · belge kontrol edildi:{' '}
+                    · decision: {item.decision.decided_at} · document checked:{' '}
                     {yesNo(item.decision.document_checked)} · {item.decision.reviewer_identity}
                   </>
                 )}
@@ -723,13 +729,13 @@ function ReviewPage({
       </ol>
       {last && dto.next_after !== null && canLoadMore && (
         <button type="button" onClick={() => onMore(dto.next_after as number)}>
-          Daha fazla göster
+          Show more
         </button>
       )}
       {last && dto.next_after !== null && !canLoadMore && (
         <p className="sources-note">
-          Ekranda en çok {RETAINED_REVIEWS} kayıt tutulur; tamamı için operatör komutunun history
-          çıktısını kullanın.
+          At most {RETAINED_REVIEWS} entries are kept on screen; use the operator command&apos;s
+          history output for all of them.
         </p>
       )}
     </>

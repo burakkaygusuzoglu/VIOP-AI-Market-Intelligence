@@ -65,7 +65,7 @@ def _service(request: Request) -> SourceStatusService:
             detail={
                 "code": "SOURCE_STATUS_NOT_COMPOSED",
                 "kind": "UNAVAILABLE",
-                "detail": "Kaynak durumu bu süreçte oluşturulmadı.",
+                "detail": "Source status was not composed in this process.",
             },
         )
     return service
@@ -83,7 +83,7 @@ def _aware(name: str, moment: datetime | None) -> datetime | None:
             detail={
                 "code": "NAIVE_TIMESTAMP",
                 "kind": "INVALID",
-                "detail": f"{name} bir saat dilimi içermelidir (ör. 2026-03-02T09:00:00Z).",
+                "detail": f"{name} must include a timezone offset (e.g. 2026-03-02T09:00:00Z).",
             },
         )
     return moment
@@ -98,7 +98,9 @@ async def _read[T](awaitable: Awaitable[T]) -> T:
             detail={
                 "code": "SOURCE_JOURNAL_UNAVAILABLE",
                 "kind": "UNAVAILABLE",
-                "detail": "Doğrulama günlüğüne ulaşılamıyor; bu piyasa hakkında bir şey söylemez.",
+                "detail": (
+                    "The verification journal is unreachable; this says nothing about the market."
+                ),
             },
         ) from None
     except VerificationConflictError as error:
@@ -107,7 +109,9 @@ async def _read[T](awaitable: Awaitable[T]) -> T:
             detail={
                 "code": error.code,
                 "kind": "CONFLICT",
-                "detail": "Doğrulama günlüğündeki bir kayıt inceleme sınırıyla artık uyuşmuyor.",
+                "detail": (
+                    "A record in the verification journal no longer matches its review boundary."
+                ),
             },
         ) from None
 
@@ -135,7 +139,9 @@ async def read_metadata(
             detail={
                 "code": "KNOWLEDGE_BOUNDARY_AMBIGUOUS",
                 "kind": "INVALID",
-                "detail": "Geriye dönük soru bir bilgi sınırı almaz; ikisinden birini seçin.",
+                "detail": (
+                    "A retrospective query takes no knowledge boundary; choose one or the other."
+                ),
             },
         )
     report = await _read(

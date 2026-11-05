@@ -29,16 +29,16 @@ import './EvidencePanel.css';
  */
 
 const DIRECTION_LABEL: Record<EvidenceDirection, string> = {
-  BULLISH: 'Yükseliş yönünde',
-  BEARISH: 'Düşüş yönünde',
-  NEUTRAL: 'Nötr',
-  UNAVAILABLE: 'Veri yok',
+  BULLISH: 'Bullish',
+  BEARISH: 'Bearish',
+  NEUTRAL: 'Neutral',
+  UNAVAILABLE: 'No data',
 };
 
 const STRENGTH_LABEL: Record<EvidenceStrength, string> = {
-  WEAK: 'zayıf',
-  MODERATE: 'orta',
-  STRONG: 'güçlü',
+  WEAK: 'weak',
+  MODERATE: 'moderate',
+  STRONG: 'strong',
 };
 
 export interface EvidencePanelProps {
@@ -66,7 +66,7 @@ function Column({
       {items.length === 0 ? (
         // Not "no evidence against", which would read as a clean bill of
         // health. Nothing was recorded on this side; that is all it means.
-        <p className="evidence__empty">Bu yönde kayıtlı kanıt yok.</p>
+        <p className="evidence__empty">No evidence recorded on this side.</p>
       ) : (
         <ul className="evidence__list">
           {items.map((item) => (
@@ -99,10 +99,11 @@ export function EvidencePanel({ evidence, showRaw = false }: EvidencePanelProps)
   return (
     <section className="evidence" aria-labelledby="evidence-heading">
       <h3 className="evidence__heading" id="evidence-heading">
-        Kanıtlar
+        Evidence
       </h3>
       <p className="evidence__note">
-        Lehte ve aleyhte kanıtlar ayrı listelenir; birbirini götürmez. Tek bir puana indirgenmez.
+        Supporting and opposing evidence are listed separately; they do not cancel out and are never
+        reduced to a single score.
       </p>
       <div className="evidence__columns">
         <Column direction="BULLISH" items={bullish} showRaw={showRaw} />

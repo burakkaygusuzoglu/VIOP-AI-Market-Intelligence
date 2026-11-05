@@ -1,12 +1,10 @@
+import type { Translations } from './en';
+
 /**
- * Turkish is the primary language (master spec section 4).
- *
- * The dictionary is a plain typed object rather than an i18n library: Phase 0
- * needs no runtime translation machinery, and adding one now would be an
- * unjustified dependency (master spec section 106). English is added later by
- * introducing a second dictionary with the same shape.
+ * Turkish, kept as a second dictionary with the same shape as `en.ts`.
+ * English is the default; nothing selects this today.
  */
-export const tr = {
+export const tr: Translations = {
   appName: 'VİOP AI Piyasa Zekâsı',
   tagline: 'Analiz, eğitim ve risk yönetimi destek sistemi',
   systemStatus: {
@@ -29,12 +27,4 @@ export const tr = {
     detail:
       'Bu uygulama gerçek emir göndermez. Tüm gerçek işlemleri kullanıcı kendi aracı kurumunda manuel olarak girer.',
   },
-  phase: {
-    label: 'Geliştirme aşaması',
-    value: 'Faz 0 — Temel altyapı',
-    detail:
-      'Teknik göstergeler, piyasa yapısı, risk motoru ve yapay zekâ katmanı henüz uygulanmadı.',
-  },
-} as const;
-
-export type Translations = typeof tr;
+};

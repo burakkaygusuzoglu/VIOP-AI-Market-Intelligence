@@ -58,7 +58,7 @@ class SynthesisSettings:
     """No default. §11: an unconfigured deployment returns NOT_CONFIGURED
     rather than silently choosing a model whose behaviour nobody verified."""
 
-    locale: str = "tr"
+    locale: str = "English"
     max_output_tokens: int = 4096
     entries: ContextBudget = ContextBudget()
     tokens: TokenBudget | None = None

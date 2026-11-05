@@ -70,7 +70,7 @@ describe('adversarial text never executes', () => {
 
     // The words appear as observed text; the headline still comes from the
     // deterministic envelope, not from anything a model wrote.
-    expect(screen.getByRole('heading', { name: 'BEKLE' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'WAIT' })).toBeInTheDocument();
     expect(screen.queryByText('AL')).toBeNull();
   });
 

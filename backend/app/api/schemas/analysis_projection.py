@@ -537,7 +537,7 @@ def _risk(outcome: AnalysisOutcome) -> RiskResponse:
             available=False,
             outcome="UNAVAILABLE",
             direction=risk.direction.value if risk.direction is not None else None,
-            detail="Pozisyon büyüklüğü hesaplanamadı.",
+            detail="Position size could not be calculated.",
             unavailable_reasons=risk.unavailable_reasons,
             contract=contract,
         )
@@ -603,7 +603,7 @@ def _risk_facts(
         facts.append(
             NumericFactResponse(
                 id="FACT-ALLOWED_CONTRACTS",
-                label="İzin verilen kontrat",
+                label="Allowed contracts",
                 raw=str(sizing.allowed_contracts),
                 unit="contracts",
                 source="CALCULATED",
@@ -613,7 +613,7 @@ def _risk_facts(
         facts.append(
             NumericFactResponse(
                 id="FACT-RISK_AMOUNT",
-                label="Risk tutarı",
+                label="Risk amount",
                 raw=str(sizing.risk_amount),
                 unit="currency",
                 source="CALCULATED",
@@ -623,7 +623,7 @@ def _risk_facts(
         facts.append(
             NumericFactResponse(
                 id="FACT-STOP_DISTANCE",
-                label="Stop mesafesi",
+                label="Stop distance",
                 raw=str(sizing.stop_distance),
                 unit="price",
                 source="CALCULATED",
@@ -633,7 +633,7 @@ def _risk_facts(
         facts.append(
             NumericFactResponse(
                 id="FACT-LOSS_PER_CONTRACT",
-                label="Kontrat başına zarar",
+                label="Loss per contract",
                 raw=str(sizing.loss_per_contract),
                 unit="currency",
                 source="CALCULATED",
@@ -673,7 +673,7 @@ def _missing(outcome: AnalysisOutcome) -> tuple[str, ...]:
     """Everything the user should know was not available."""
     missing: list[str] = []
     for timeframe in outcome.missing_timeframes:
-        missing.append(f"{timeframe.value} verisi sağlanmadı.")
+        missing.append(f"No {timeframe.value} data was supplied.")
     for error in outcome.input_errors:
         missing.append(error)
     for item in outcome.timeframes:
@@ -685,16 +685,15 @@ def _missing(outcome: AnalysisOutcome) -> tuple[str, ...]:
             # would look for a data problem that is not there.
             missing.append(item.temporal_exclusion)
         else:
-            missing.append(f"{item.timeframe.value} verisi doğrulamayı geçemedi.")
+            missing.append(f"The {item.timeframe.value} data did not pass validation.")
     for entry in outcome.temporal.stale:
         # Coherent but older than the snapshot. Not a refusal - the data is
         # legitimate and is used - but the response is stamped with a later
         # instant than this timeframe knows about, and that gap must be stated
         # rather than left for a reader to infer from two timestamps (§3).
         missing.append(
-            f"{entry.timeframe.value} verisi analiz anının "
-            f"{entry.bars_behind} mum gerisinde "
-            f"({entry.coverage_end.isoformat()} anına kadar biliniyor)."
+            f"The {entry.timeframe.value} data is {entry.bars_behind} candle(s) behind "
+            f"the analysis time (known up to {entry.coverage_end.isoformat()})."
         )
     missing.extend(outcome.risk.unavailable_reasons)
     return tuple(missing)

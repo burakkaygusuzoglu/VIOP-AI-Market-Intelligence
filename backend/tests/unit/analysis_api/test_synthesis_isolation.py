@@ -224,7 +224,7 @@ class TestSynthesisCannotCostTheAnalysis:
             "detail"
         ]
 
-        assert "deterministik analiz etkilenmedi" in detail.lower()
+        assert "deterministic analysis is unaffected" in detail.lower()
 
     def test_the_internal_reason_is_not_echoed_to_the_client(self, client: TestClient) -> None:
         """An exception message is not user-facing copy."""

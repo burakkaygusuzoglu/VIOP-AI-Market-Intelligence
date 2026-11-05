@@ -37,68 +37,69 @@ export const RUN_PAGE = 25;
 export const MAX_HELD_RUNS = 200;
 
 export const OUTCOME_LABEL: Readonly<Record<string, string>> = {
-  NO_SIGNAL: 'Sinyal yok',
-  WAIT: 'Bekle',
-  ENTRY_INTENT: 'Giriş niyeti (işlem değil)',
-  EXIT_INTENT: 'Çıkış niyeti (işlem değil)',
-  UNAVAILABLE: 'Kanıt yetersiz — karar verilmedi',
+  NO_SIGNAL: 'No signal',
+  WAIT: 'Wait',
+  ENTRY_INTENT: 'Entry intent (not a trade)',
+  EXIT_INTENT: 'Exit intent (not a trade)',
+  UNAVAILABLE: 'Insufficient evidence — no decision made',
   REFUSED: 'Reddedildi',
 };
 
 export const FINANCIAL_LABEL: Readonly<Record<string, string>> = {
-  NOT_APPLICABLE: 'Uygulanmaz — giriş önerilmedi',
-  NOT_CONFIGURED: 'Hesap/risk ayarı verilmedi — boyutlandırma yapılmadı',
-  METADATA_UNAVAILABLE: 'Doğrulanmış sözleşme bilgisi yok — finansal onay verilemez',
-  APPROVED: 'Risk motoru bir miktar onayladı — yine de pozisyon ya da emir değil',
-  REFUSED: 'Risk motoru reddetti',
-  UNDETERMINED: 'Risk motoru kesin miktar belirleyemedi',
+  NOT_APPLICABLE: 'Not applicable — no entry proposed',
+  NOT_CONFIGURED: 'No account/risk settings supplied — no sizing performed',
+  METADATA_UNAVAILABLE: 'No verified contract metadata — no financial approval possible',
+  APPROVED: 'The Risk Engine approved a quantity — still not a position or an order',
+  REFUSED: 'The Risk Engine refused',
+  UNDETERMINED: 'The Risk Engine could not determine an exact quantity',
 };
 
 export const DEVELOPMENT_LABEL: Readonly<Record<string, string>> = {
-  NOT_EVALUATED: 'İzlenmedi — önerilen seviye yok',
-  PENDING: 'Bekleniyor — gözlem penceresi açık',
-  OBSERVED: 'Gözlendi',
-  UNAVAILABLE: 'Belirlenemedi',
-  INVALIDATED: 'Geçersiz — kararın dayandığı kanıt düzeltildi',
+  NOT_EVALUATED: 'Not tracked — no level proposed',
+  PENDING: 'Pending — observation window open',
+  OBSERVED: 'Observed',
+  UNAVAILABLE: 'Could not be determined',
+  INVALIDATED: 'Invalidated — the evidence behind the decision was corrected',
 };
 
 export const LEVEL_LABEL: Readonly<Record<string, string>> = {
-  NONE_REACHED: 'Pencere boyunca stop da hedef de görülmedi',
-  STOP_LEVEL_TOUCHED: 'Fiyat stop seviyesine dokundu (dolmuş emir değil, zarar değil)',
-  TARGET_LEVEL_TOUCHED: 'Fiyat hedef seviyesine dokundu (dolmuş emir değil, kâr değil)',
+  NONE_REACHED: 'Neither the stop nor the target was seen during the window',
+  STOP_LEVEL_TOUCHED: 'Price touched the stop level (not a filled order, not a loss)',
+  TARGET_LEVEL_TOUCHED: 'Price touched the target level (not a filled order, not a profit)',
   BOTH_LEVELS_TOUCHED_SAME_BAR:
-    'Aynı mum hem stopa hem hedefe dokundu — hangisinin önce olduğu bilinemez',
-  NOT_OBSERVED: 'Sonraki onaylı mum görülmedi',
+    'The same candle touched both the stop and the target — which came first cannot be known',
+  NOT_OBSERVED: 'The next confirmed candle was not seen',
 };
 
 export const COMPLETENESS_LABEL: Readonly<Record<string, string>> = {
-  OBSERVING: 'Gözlem sürüyor',
-  COMPLETE: 'Tamamlandı — veri kümesinin sonuna kadar gözlendi',
-  PARTIAL: 'Kısmi — iptal edildi, sınıra ulaştı ya da uygulama kapandı',
-  INTERRUPTED: 'Kesildi — gözlem yarıda kaldı; eksik kısım uydurulmadı',
+  OBSERVING: 'Observing',
+  COMPLETE: 'Complete — observed to the end of the dataset',
+  PARTIAL: 'Partial — cancelled, limit reached or application stopped',
+  INTERRUPTED: 'Interrupted — observation stopped part-way; the missing part was not invented',
 };
 
 export const END_REASON_LABEL: Readonly<Record<string, string>> = {
-  STREAM_ENDED: 'Veri kümesi bitti',
-  CANCELLED: 'Kullanıcı iptal etti',
-  OBSERVATION_LIMIT: 'Gözlem sınırına ulaşıldı',
-  PROVIDER_ERROR: 'Akış hatası',
-  EVALUATION_ERROR: 'Kural değerlendirmesi başarısız oldu',
-  SHUTDOWN: 'Uygulama kapatıldı',
-  INTERRUPTED: 'Uygulama gözlem sırasında durdu',
+  STREAM_ENDED: 'The dataset ended',
+  CANCELLED: 'Cancelled by the user',
+  OBSERVATION_LIMIT: 'Observation limit reached',
+  PROVIDER_ERROR: 'Stream error',
+  EVALUATION_ERROR: 'Rule evaluation failed',
+  SHUTDOWN: 'The application was shut down',
+  INTERRUPTED: 'The application stopped during observation',
 };
 
 export const OPERATIONAL_LABEL: Readonly<Record<string, string>> = {
-  RUN_OPENED: 'Gözlem başladı',
-  RUN_ENDED: 'Gözlem bitti',
-  PROVIDER_DISCONNECTED: 'Sağlayıcı bağlantısı koptu',
-  PROVIDER_RECOVERING: 'Sağlayıcı yeniden bağlanıyor',
-  DATA_GAP: 'Veride boşluk',
-  CONFLICTING_CORRECTION: 'Çelişen düzeltme karantinaya alındı',
-  LATE_FILL: 'Geç gelen mum bir boşluğu doldurdu',
-  OBSERVATION_REFUSED: 'Akış bir gözlemi reddetti',
-  DECISION_SUPERSEDED: 'Önceki kararların dayandığı kanıt düzeltildi (kararlar değiştirilmedi)',
-  EVALUATION_FAILED: 'Değerlendirme başarısız oldu',
+  RUN_OPENED: 'Observation started',
+  RUN_ENDED: 'Observation ended',
+  PROVIDER_DISCONNECTED: 'Provider connection lost',
+  PROVIDER_RECOVERING: 'Provider reconnecting',
+  DATA_GAP: 'Gap in the data',
+  CONFLICTING_CORRECTION: 'Conflicting correction quarantined',
+  LATE_FILL: 'A late candle filled a gap',
+  OBSERVATION_REFUSED: 'The stream refused an observation',
+  DECISION_SUPERSEDED:
+    'The evidence behind earlier decisions was corrected (the decisions were not changed)',
+  EVALUATION_FAILED: 'Evaluation failed',
 };
 
 export function labelOf(table: Readonly<Record<string, string>>, value: string | null): string {
@@ -120,10 +121,10 @@ export function describeEntry(entry: ShadowEntryDto): string {
  * still be pending. The caller says which.
  */
 export function describeDevelopment(development: ShadowDevelopmentDto | null): string {
-  if (development === null) return 'Sonraki gelişme yayımlanmadı.';
+  if (development === null) return 'No later development has been published.';
   const state = labelOf(DEVELOPMENT_LABEL, development.state);
   if (development.state === 'UNAVAILABLE' || development.state === 'INVALIDATED') {
-    return `${state}: ${development.unresolved_reason ?? 'neden bildirilmedi'}`;
+    return `${state}: ${development.unresolved_reason ?? 'no reason reported'}`;
   }
   if (development.state === 'PENDING') return state;
   return `${state}: ${labelOf(LEVEL_LABEL, development.event)}`;
@@ -132,11 +133,11 @@ export function describeDevelopment(development: ShadowDevelopmentDto | null): s
 /** Why a decision has no development, stated rather than left blank. */
 export function whyNoDevelopment(entry: ShadowEntryDto, run: ShadowRunDto): string {
   if (entry.outcome !== 'ENTRY_INTENT') {
-    return 'Bu karar bir giriş önermedi; sonrasında izlenecek seviye yok.';
+    return 'This decision proposed no entry; there is no level to track afterwards.';
   }
   return run.status === 'OBSERVING'
-    ? 'Gözlem penceresi hâlâ açık; sonuç henüz yayımlanmadı.'
-    : 'Bu karar için sonuç yayımlanmadı (izleme sınırı dolmuş olabilir).';
+    ? 'The observation window is still open; no result has been published yet.'
+    : 'No result was published for this decision (the tracking limit may have been reached).';
 }
 
 export function isSuperseding(entry: ShadowEntryDto): boolean {
@@ -209,12 +210,12 @@ export function withPage(
 
 export function heldSummary(held: HeldJournal): string {
   if (held.capped) {
-    return `${held.total} kaydın ilk ${held.entries.length} tanesi gösteriliyor — ekran sınırına ulaşıldı; kayıtlar sunucuda eksiksiz duruyor.`;
+    return `Showing the first ${held.entries.length} of ${held.total} entries — the screen limit was reached; the entries remain complete on the server.`;
   }
   if (held.nextAfter !== null && held.entries.length < held.total) {
-    return `${held.total} kaydın ${held.entries.length} tanesi yüklendi.`;
+    return `${held.entries.length} of ${held.total} entries loaded.`;
   }
-  return `${held.total} kaydın tamamı yüklendi.`;
+  return `All ${held.total} entries loaded.`;
 }
 
 /** Add one page of run history; runs already held are not duplicated. */

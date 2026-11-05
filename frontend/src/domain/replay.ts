@@ -12,9 +12,9 @@ import type { ChartSeries } from './models';
  */
 
 export const REPLAY_STATE_LABEL: Record<string, string> = {
-  READY: 'Hazır',
-  IN_PROGRESS: 'Devam ediyor',
-  END_OF_DATASET: 'Veri sonu',
+  READY: 'Ready',
+  IN_PROGRESS: 'In progress',
+  END_OF_DATASET: 'End of dataset',
 };
 
 export interface ReplayWindowModel {
@@ -63,7 +63,7 @@ export function toChartSeries(window: ReplayWindowModel): ChartSeries {
     zones: [],
     analysedCount: window.revealed,
     omittedCount: window.revealed - window.candles.length,
-    windowPolicy: `Son ${window.windowLimit} açıklanmış mum`,
+    windowPolicy: `Last ${window.windowLimit} revealed candles`,
     overlays: [],
   };
 }

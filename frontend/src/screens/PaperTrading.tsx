@@ -60,19 +60,22 @@ export function PaperTrading({ mode }: PaperTradingProps) {
   };
 
   const listError =
-    list.error instanceof ApiError ? list.error.message : list.error ? 'Liste yüklenemedi.' : null;
+    list.error instanceof ApiError
+      ? list.error.message
+      : list.error
+        ? 'The list could not be loaded.'
+        : null;
   const items = list.data?.items.map(mapPaperSummary) ?? [];
   const shown =
     selected !== null && detail.data && detail.data.id === selected ? detail.data : null;
 
   return (
     <div className="paper-screen">
-      <section className="paper-screen__banner" role="note" aria-label="Simülasyon uyarısı">
-        <p className="paper-screen__banner-title">KAĞIT İŞLEM — SİMÜLASYON</p>
+      <section className="paper-screen__banner" role="note" aria-label="Simulation notice">
+        <p className="paper-screen__banner-title">PAPER TRADING — SIMULATION</p>
         <p>
-          Burada hiçbir gerçek emir oluşturulmaz, iletilmez veya bir aracı kuruma gönderilmez.
-          Dolumlar yalnızca sizin yüklediğiniz kapanmış geçmiş çubuklardan, açıkça belirtilen
-          kurallarla simüle edilir.
+          No real order is created, transmitted or sent to a broker here. Fills are simulated only
+          from closed historical bars you upload, using explicitly stated rules.
         </p>
       </section>
 
@@ -85,10 +88,10 @@ export function PaperTrading({ mode }: PaperTradingProps) {
       <section className="paper-screen__list" aria-labelledby="paper-list-heading">
         <div className="paper-screen__row">
           <h2 className="paper-screen__heading" id="paper-list-heading">
-            Kağıt pozisyonlar
+            Paper positions
           </h2>
           <button type="button" onClick={() => setCreating((value) => !value)}>
-            {creating ? 'Planı kapat' : 'Yeni simülasyon planı'}
+            {creating ? 'Close plan' : 'New simulation plan'}
           </button>
         </div>
 
@@ -97,27 +100,27 @@ export function PaperTrading({ mode }: PaperTradingProps) {
             {listError}
           </p>
         )}
-        {list.isPending && <p>Yükleniyor…</p>}
+        {list.isPending && <p>Loading…</p>}
         {!list.isPending && !listError && items.length === 0 && (
-          <p className="paper-screen__empty">Henüz kağıt pozisyon yok.</p>
+          <p className="paper-screen__empty">No paper positions yet.</p>
         )}
 
         {items.length > 0 && (
           <div className="paper-table-scroll">
             <table className="paper-table">
               <caption>
-                {list.data?.total ?? 0} pozisyon (en yeni önce, sayfa başına en fazla 20)
+                {list.data?.total ?? 0} positions (newest first, at most 20 per page)
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Sembol</th>
-                  <th scope="col">Yön</th>
-                  <th scope="col">Durum</th>
-                  <th scope="col">Kalan</th>
-                  <th scope="col">Gerçekleşen brüt</th>
-                  <th scope="col">Güncelleme</th>
+                  <th scope="col">Symbol</th>
+                  <th scope="col">Direction</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Remaining</th>
+                  <th scope="col">Realized gross</th>
+                  <th scope="col">Updated</th>
                   <th scope="col">
-                    <span className="visually-hidden">Aç</span>
+                    <span className="visually-hidden">Open</span>
                   </th>
                 </tr>
               </thead>
@@ -136,9 +139,9 @@ export function PaperTrading({ mode }: PaperTradingProps) {
                       <button
                         type="button"
                         onClick={() => setSelected(item.id)}
-                        aria-label={`${item.symbol} pozisyonunu aç`}
+                        aria-label={`Open ${item.symbol} position`}
                       >
-                        Aç
+                        Open
                       </button>
                     </td>
                   </tr>
@@ -152,7 +155,7 @@ export function PaperTrading({ mode }: PaperTradingProps) {
       {creating && (
         <section className="paper-screen__create" aria-labelledby="paper-create-heading">
           <h2 className="paper-screen__heading" id="paper-create-heading">
-            Yeni simülasyon planı
+            New simulation plan
           </h2>
           <PaperCreateForm
             onCreated={(position) => {
@@ -164,10 +167,12 @@ export function PaperTrading({ mode }: PaperTradingProps) {
         </section>
       )}
 
-      {selected !== null && detail.isPending && !shown && <p>Pozisyon yükleniyor…</p>}
+      {selected !== null && detail.isPending && !shown && <p>Loading position…</p>}
       {detail.error && (
         <p className="paper-detail__error" role="alert">
-          {detail.error instanceof ApiError ? detail.error.message : 'Pozisyon yüklenemedi.'}
+          {detail.error instanceof ApiError
+            ? detail.error.message
+            : 'The position could not be loaded.'}
         </p>
       )}
       {shown && <PaperPositionDetail position={shown} mode={mode} onUpdated={remember} />}

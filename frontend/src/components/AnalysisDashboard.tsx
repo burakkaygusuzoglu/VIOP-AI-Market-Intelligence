@@ -57,7 +57,7 @@ export function AnalysisDashboard({ view, mode }: AnalysisDashboardProps) {
              an audit identifier is the point - and what a bare hex string
              means should not be reachable only by hovering it. */
           <p className="dashboard__digest">
-            <span className="dashboard__digest-label">Bağlam özeti (denetim):</span>{' '}
+            <span className="dashboard__digest-label">Context digest (audit):</span>{' '}
             <code>{analysis.context.contextDigest.slice(0, 12)}…</code>
           </p>
         )}
@@ -79,14 +79,14 @@ export function AnalysisDashboard({ view, mode }: AnalysisDashboardProps) {
       </div>
 
       {/* Shown in both modes. The reasons for a verdict are not an advanced
-          detail - a beginner told only "BEKLE" has been given a conclusion
+          detail - a beginner told only "WAIT" has been given a conclusion
           with no way to disagree with it. Pro adds the audit reference ids. */}
       <EvidencePanel evidence={analysis.evidence} showRaw={isPro} />
 
       {analysis.missing.length > 0 && (
         <section className="dashboard__missing" aria-labelledby="missing-heading">
           <h3 className="dashboard__heading" id="missing-heading">
-            Eksik bilgi
+            Missing information
           </h3>
           {/* Shown in both modes. Missing information is not a detail a
               beginner is better off without - it is why an answer is
@@ -102,7 +102,7 @@ export function AnalysisDashboard({ view, mode }: AnalysisDashboardProps) {
       {analysis.facts.length > 0 && (
         <section className="dashboard__facts" aria-labelledby="facts-heading">
           <h3 className="dashboard__heading" id="facts-heading">
-            Ölçülen değerler
+            Measured values
           </h3>
           <dl className="dashboard__facts-grid">
             {analysis.facts.map((fact) => (

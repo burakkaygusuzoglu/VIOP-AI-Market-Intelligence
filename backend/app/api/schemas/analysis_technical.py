@@ -105,7 +105,7 @@ def build_panel(item: TimeframeOutcome) -> TechnicalPanelResponse | None:
     if snapshot is None or not item.usable:
         return None
 
-    warmup = "Yeterli mum yok; gösterge henüz hesaplanamıyor."
+    warmup = "Not enough candles; the indicator cannot be calculated yet."
     readings: list[TechnicalReadingResponse] = [
         _reading(
             "rsi",
@@ -128,7 +128,7 @@ def build_panel(item: TimeframeOutcome) -> TechnicalPanelResponse | None:
         _reading("minus_di", "-DI", snapshot.directional.minus_di, "indicator", warmup_note=warmup),
         _reading("macd", "MACD", snapshot.macd.macd, "indicator", warmup_note=warmup),
         _reading(
-            "macd_signal", "MACD sinyal", snapshot.macd.signal, "indicator", warmup_note=warmup
+            "macd_signal", "MACD signal", snapshot.macd.signal, "indicator", warmup_note=warmup
         ),
         _reading(
             "macd_histogram",
@@ -139,36 +139,40 @@ def build_panel(item: TimeframeOutcome) -> TechnicalPanelResponse | None:
         ),
         _reading(
             "bollinger_upper",
-            "Bollinger üst",
+            "Bollinger upper",
             snapshot.bollinger.upper,
             "price",
             warmup_note=warmup,
         ),
         _reading(
             "bollinger_middle",
-            "Bollinger orta",
+            "Bollinger middle",
             snapshot.bollinger.middle,
             "price",
             warmup_note=warmup,
         ),
         _reading(
             "bollinger_lower",
-            "Bollinger alt",
+            "Bollinger lower",
             snapshot.bollinger.lower,
             "price",
             warmup_note=warmup,
         ),
         _reading("vwap", "VWAP", snapshot.vwap, "price", warmup_note=warmup),
-        _reading("true_range", "Gerçek aralık", snapshot.true_range, "price", warmup_note=warmup),
+        _reading("true_range", "True range", snapshot.true_range, "price", warmup_note=warmup),
         _reading(
-            "volume_ma", "Hacim ortalaması", snapshot.volume_ma, "indicator", warmup_note=warmup
+            "volume_ma", "Volume average", snapshot.volume_ma, "indicator", warmup_note=warmup
         ),
         _reading(
-            "relative_volume", "Göreli hacim", snapshot.relative_volume, "ratio", warmup_note=warmup
+            "relative_volume",
+            "Relative volume",
+            snapshot.relative_volume,
+            "ratio",
+            warmup_note=warmup,
         ),
         _reading(
             "volume_acceleration",
-            "Hacim ivmesi",
+            "Volume acceleration",
             snapshot.volume_acceleration,
             "ratio",
             warmup_note=warmup,

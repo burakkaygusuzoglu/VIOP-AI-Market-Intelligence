@@ -1,4 +1,4 @@
-"""Level 1: the simple Turkish explanation (master spec §5, §8).
+"""Level 1: the simple explanation (master spec §5, §8).
 
 §5's instruction is concrete. Instead of
 
@@ -6,9 +6,9 @@
 
 say
 
-    "Trend alıcıları destekliyor."
-    "Momentum pozitif."
-    "Trend gücü orta."
+    "The trend supports buyers."
+    "Momentum is positive."
+    "Trend strength is moderate."
 
 Every sentence below is a **translation of a fused evidence group**, never a
 fresh reading of the market. The builder holds no indicator series, computes
@@ -22,10 +22,10 @@ as a contradiction. §2 forbids manufacturing confidence, and a beginner is the
 reader most likely to be harmed by it.
 
 **Missing stays missing.** An unavailable group becomes a sentence saying so.
-It never becomes silence, and it never becomes "nötr" - a gap in the data is
-not a balanced market.
+It never becomes silence, and it never becomes "neutral" - a gap in the data
+is not a balanced market.
 
-**No action, ever.** Nothing here says al, sat, gir, çık or bekle. §25's
+**No action, ever.** Nothing here says buy, sell, enter, exit or wait. §25's
 decision belongs to a later phase; this layer describes.
 """
 
@@ -47,21 +47,21 @@ from app.domain.analysis.scenarios import ScenarioState
 from app.domain.analysis.timeframes import TimeframeRole
 
 _STRENGTH_WORD: dict[EvidenceStrength, str] = {
-    EvidenceStrength.WEAK: "düşük",
-    EvidenceStrength.MODERATE: "orta",
-    EvidenceStrength.STRONG: "yüksek",
+    EvidenceStrength.WEAK: "low",
+    EvidenceStrength.MODERATE: "moderate",
+    EvidenceStrength.STRONG: "high",
 }
 
 _ROLE_WORD: dict[TimeframeRole, str] = {
-    TimeframeRole.REGIME: "genel görünüm",
-    TimeframeRole.BIAS: "ana yön",
-    TimeframeRole.SETUP: "kurulum",
-    TimeframeRole.ENTRY: "giriş zamanlaması",
+    TimeframeRole.REGIME: "the overall picture",
+    TimeframeRole.BIAS: "the main direction",
+    TimeframeRole.SETUP: "the setup",
+    TimeframeRole.ENTRY: "entry timing",
 }
 
 
 def build_simple_explanation(analysis: MultiTimeframeAnalysis) -> SimpleExplanation:
-    """Describe ``analysis`` in plain Turkish, sentence by sentence.
+    """Describe ``analysis`` in plain language, sentence by sentence.
 
     Deterministic in content and order: the builders run in a fixed sequence
     and each reads the fused groups in the order fusion emitted them.
@@ -96,9 +96,9 @@ def _bias_group(
 
 
 def _on(group: EvidenceGroup) -> str:
-    """The "1H'de" prefix that says which timeframe a sentence describes.
+    """The "On 1H, " prefix that says which timeframe a sentence describes.
 
-    Not decoration. A sentence reading *"Trend satıcıları destekliyor"* while
+    Not decoration. A sentence reading *"The trend supports sellers"* while
     the daily chart is bullish is true of one timeframe and misleading as a
     summary, and a beginner is exactly the reader who will take it as the
     whole picture. Naming the timeframe costs three characters and removes the
@@ -106,7 +106,12 @@ def _on(group: EvidenceGroup) -> str:
     timeframes relate.
     """
     timeframe = group.items[0].timeframe
-    return f"{timeframe.value}'de " if timeframe is not None else ""
+    return f"On {timeframe.value}, " if timeframe is not None else ""
+
+
+def _sentence(text: str) -> str:
+    """Capitalise the first letter: the timeframe prefix may be absent."""
+    return text[:1].upper() + text[1:]
 
 
 def _tone(direction: EvidenceDirection) -> StatementTone:
@@ -127,13 +132,13 @@ def _trend(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
 
     where = _on(group)
     if group.direction is EvidenceDirection.BULLISH:
-        text = f"{where}trend alıcıları destekliyor."
+        text = _sentence(f"{where}the trend supports buyers.")
     elif group.direction is EvidenceDirection.BEARISH:
-        text = f"{where}trend satıcıları destekliyor."
+        text = _sentence(f"{where}the trend supports sellers.")
     elif group.direction is EvidenceDirection.NEUTRAL:
-        text = f"{where}trend şu an net bir taraf göstermiyor."
+        text = _sentence(f"{where}the trend does not currently favour either side.")
     else:
-        text = f"{where}trend hesaplanamıyor: yeterli veri yok."
+        text = _sentence(f"{where}the trend cannot be calculated: not enough data.")
 
     found = [
         Statement(
@@ -151,7 +156,7 @@ def _trend(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
             Statement(
                 topic=StatementTopic.TREND_STRENGTH,
                 tone=StatementTone.NEUTRAL,
-                text=f"{where}trend gücü {_STRENGTH_WORD[group.strength]}.",
+                text=_sentence(f"{where}trend strength is {_STRENGTH_WORD[group.strength]}."),
                 evidence=group.items,
                 timeframe=group.items[0].timeframe,
                 role=group.role,
@@ -167,13 +172,15 @@ def _momentum(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
 
     where = _on(group)
     if group.direction is EvidenceDirection.BULLISH:
-        text = f"{where}momentum pozitif."
+        text = _sentence(f"{where}momentum is positive.")
     elif group.direction is EvidenceDirection.BEARISH:
-        text = f"{where}momentum negatif."
+        text = _sentence(f"{where}momentum is negative.")
     elif group.direction is EvidenceDirection.NEUTRAL:
-        text = f"{where}momentum yatay."
+        text = _sentence(f"{where}momentum is flat.")
     else:
-        text = f"{where}momentum hesaplanamıyor: göstergeler henüz ısınma aşamasında."
+        text = _sentence(
+            f"{where}momentum cannot be calculated: the indicators are still warming up."
+        )
 
     return (
         Statement(
@@ -195,13 +202,13 @@ def _structure(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
     name = label(TermKey.MARKET_STRUCTURE).lower()
     where = _on(group)
     if group.direction is EvidenceDirection.BULLISH:
-        text = f"{where}{name} yükseliş yönlü: tepeler ve dipler yukarı taşınıyor."
+        text = _sentence(f"{where}{name} is bullish: highs and lows are moving up.")
     elif group.direction is EvidenceDirection.BEARISH:
-        text = f"{where}{name} düşüş yönlü: tepeler ve dipler aşağı taşınıyor."
+        text = _sentence(f"{where}{name} is bearish: highs and lows are moving down.")
     elif group.direction is EvidenceDirection.NEUTRAL:
-        text = f"{where}{name} net bir yön göstermiyor."
+        text = _sentence(f"{where}{name} shows no clear direction.")
     else:
-        text = f"{where}{name} için yeterli sayıda onaylanmış tepe ve dip yok."
+        text = _sentence(f"{where}there are not enough confirmed highs and lows for {name}.")
 
     return (
         Statement(
@@ -223,11 +230,11 @@ def _regime(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
     name = label(TermKey.MARKET_REGIME).lower()
     where = _on(group)
     if group.direction is EvidenceDirection.BULLISH:
-        text = f"{where}{name} yukarı yönlü."
+        text = _sentence(f"{where}the {name} is pointing up.")
     elif group.direction is EvidenceDirection.BEARISH:
-        text = f"{where}{name} aşağı yönlü."
+        text = _sentence(f"{where}the {name} is pointing down.")
     else:
-        text = f"{where}{name} bir tarafa yönelmiş değil."
+        text = _sentence(f"{where}the {name} is not leaning to either side.")
 
     return (
         Statement(
@@ -254,14 +261,14 @@ def _levels(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
             continue
         where = _on(group)
         if group.direction is EvidenceDirection.BEARISH:
-            text = (
-                f"{where}fiyat önemli bir {label(TermKey.RESISTANCE).lower()} bölgesine "
-                "yakın; yükseliş burada zorlanabilir."
+            text = _sentence(
+                f"{where}price is near a significant {label(TermKey.RESISTANCE).lower()} "
+                "zone; an advance may struggle here."
             )
         else:
-            text = (
-                f"{where}fiyat önemli bir {label(TermKey.SUPPORT).lower()} bölgesine "
-                "yakın; düşüş burada yavaşlayabilir."
+            text = _sentence(
+                f"{where}price is near a significant {label(TermKey.SUPPORT).lower()} "
+                "zone; a decline may slow here."
             )
         found.append(
             Statement(
@@ -285,10 +292,10 @@ def _timeframes(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
         directions = {item.direction for item in readings}
         evidence = tuple(item for reading in readings for item in reading.evidence)
         if len(directions) == 1:
-            text = "Zaman dilimleri aynı yönü gösteriyor."
+            text = "The timeframes point in the same direction."
             tone = StatementTone.SUPPORTIVE
         else:
-            text = "Zaman dilimleri farklı yönleri gösteriyor."
+            text = "The timeframes point in different directions."
             tone = StatementTone.CAUTION
         found.append(
             Statement(
@@ -308,10 +315,10 @@ def _timeframes(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
                 topic=StatementTopic.PULLBACK,
                 tone=StatementTone.NEUTRAL,
                 text=(
-                    f"{pullback.timeframe.value} kısa vadede ters yönde hareket ediyor. "
-                    "Üst zaman dilimleri aynı yönde olduğu için bu bir "
-                    f"{label(TermKey.PULLBACK).lower()} olarak değerlendiriliyor; "
-                    "ana yönün değiştiği anlamına gelmez."
+                    f"{pullback.timeframe.value} is moving against the trend in the short term. "
+                    "Because the higher timeframes agree, this is treated as a "
+                    f"{label(TermKey.PULLBACK).lower()}; it does not mean the main "
+                    "direction has changed."
                 ),
                 evidence=reading.evidence,
                 timeframe=pullback.timeframe,
@@ -335,13 +342,13 @@ def _contradictions(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
     worst = max(conflicts, key=lambda item: item.severity.rank)
     if worst.severity is ContradictionSeverity.MAJOR:
         text = (
-            "Üst zaman dilimleri birbiriyle çelişiyor. Bu durumda alt zaman "
-            "dilimindeki hiçbir sinyal bu çelişkiyi çözmez."
+            "The higher timeframes contradict each other. In this situation no "
+            "signal on a lower timeframe resolves the contradiction."
         )
     elif worst.severity is ContradictionSeverity.MODERATE:
-        text = "Zaman dilimleri arasında dikkate değer bir çelişki var."
+        text = "There is a notable contradiction between the timeframes."
     else:
-        text = "Kanıtlar arasında küçük çelişkiler var; ikisi de raporlanıyor."
+        text = "There are minor contradictions in the evidence; both sides are reported."
 
     return (
         Statement(
@@ -356,18 +363,18 @@ def _contradictions(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
 def _quality_word(score: int) -> str:
     """A band, not a number. The exact score stays in the Pro layer."""
     if score >= 70:
-        return "güçlü"
+        return "strong"
     if score >= 40:
-        return "orta"
-    return "zayıf"
+        return "moderate"
+    return "weak"
 
 
 def _setup(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
     """The two directional cases, as coherence bands with the §19 caveat."""
     found: list[Statement] = []
     for scenario, side in (
-        (analysis.scenarios.bull, "yükseliş"),
-        (analysis.scenarios.bear, "düşüş"),
+        (analysis.scenarios.bull, "bullish"),
+        (analysis.scenarios.bear, "bearish"),
     ):
         quality: SetupQuality | None = scenario.quality
         if quality is None or scenario.state is ScenarioState.UNAVAILABLE:
@@ -380,9 +387,9 @@ def _setup(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
                 topic=StatementTopic.SETUP,
                 tone=StatementTone.NEUTRAL,
                 text=(
-                    f"{side.capitalize()} senaryosunun kanıt tutarlılığı "
-                    f"{_quality_word(quality.score)}. Bu bir başarı olasılığı değildir; "
-                    "yalnızca eldeki kanıtların birbiriyle ne kadar uyumlu olduğunu gösterir."
+                    f"Evidence consistency for the {side} scenario is "
+                    f"{_quality_word(quality.score)}. This is not a probability of success; "
+                    "it only shows how well the available evidence agrees."
                 ),
                 evidence=evidence,
             )
@@ -394,10 +401,7 @@ def _setup(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
                 Statement(
                     topic=StatementTopic.ENTRY,
                     tone=StatementTone.NEUTRAL,
-                    text=(
-                        f"{side.capitalize()} senaryosu için henüz tamamlanmamış "
-                        f"{len(outstanding)} koşul var."
-                    ),
+                    text=(f"The {side} scenario has {len(outstanding)} condition(s) not yet met."),
                     evidence=evidence,
                 )
             )
@@ -417,8 +421,8 @@ def _gaps(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
                 topic=StatementTopic.DATA_GAP,
                 tone=StatementTone.UNAVAILABLE,
                 text=(
-                    f"{analysis.policy.timeframe_for(role).value} verisi yok; "
-                    f"{_ROLE_WORD[role]} değerlendirilemedi."
+                    f"No {analysis.policy.timeframe_for(role).value} data; "
+                    f"{_ROLE_WORD[role]} could not be assessed."
                 ),
                 role=role,
             )
@@ -435,8 +439,8 @@ def _gaps(analysis: MultiTimeframeAnalysis) -> tuple[Statement, ...]:
                 topic=StatementTopic.DATA_GAP,
                 tone=StatementTone.UNAVAILABLE,
                 text=(
-                    f"{category.value} ölçümü şu an yapılamıyor. Bu, ölçümün "
-                    "sonucunun nötr olduğu anlamına gelmez."
+                    f"{category.value} cannot be measured right now. This does not "
+                    "mean the measurement is neutral."
                 ),
             )
         )

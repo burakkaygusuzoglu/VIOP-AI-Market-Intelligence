@@ -359,7 +359,7 @@ export function listValidations(offset: number, signal?: AbortSignal): Promise<V
 
 export function getValidation(id: string, signal?: AbortSignal): Promise<ValidationDetailDto> {
   if (!VALIDATION_ID_PATTERN.test(id)) {
-    return Promise.reject(new Error('Geçersiz doğrulama kimliği.'));
+    return Promise.reject(new Error('Invalid validation identifier.'));
   }
   return getJson(`/validation/runs/${id}`, detailSchema, withSignal(signal));
 }

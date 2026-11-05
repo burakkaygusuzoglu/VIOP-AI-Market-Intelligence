@@ -29,19 +29,30 @@ import './ScenarioPanel.css';
  */
 
 const CASE_LABEL = {
-  BULL: 'Yükseliş senaryosu',
-  BEAR: 'Düşüş senaryosu',
-  NEUTRAL: 'Nötr senaryo',
+  BULL: 'Bullish scenario',
+  BEAR: 'Bearish scenario',
+  NEUTRAL: 'Neutral scenario',
 } as const;
 
 const STATE_LABEL: Record<string, string> = {
-  UNAVAILABLE: 'Değerlendirilemedi',
-  INACTIVE: 'Etkin değil',
-  FORMING: 'Oluşuyor',
-  WAITING_FOR_CONFIRMATION: 'Teyit bekleniyor',
-  CONFIRMED: 'Teyitli',
-  INVALIDATED: 'Geçersiz',
+  UNAVAILABLE: 'Could not be assessed',
+  INACTIVE: 'Not active',
+  FORMING: 'Forming',
+  WAITING_FOR_CONFIRMATION: 'Waiting for confirmation',
+  CONFIRMED: 'Confirmed',
+  INVALIDATED: 'Invalidated',
 };
+
+/**
+ * The server sends each pending condition as `CODE: reason`. The code is a
+ * machine identifier, useful in Pro mode for audit; a beginner reads only the
+ * reason. A string without that shape is shown unchanged.
+ */
+function splitRequirement(text: string): { code: string | null; reason: string } {
+  const [, code, reason] = /^([A-Z][A-Z0-9_]+): (.+)$/s.exec(text) ?? [];
+  if (code === undefined || reason === undefined) return { code: null, reason: text };
+  return { code, reason: reason.charAt(0).toUpperCase() + reason.slice(1) };
+}
 
 /**
  * Render model narrative.
@@ -100,11 +111,11 @@ function ScenarioCard({
           <span className="scenario__score">
             {formatScore(scenario.quality.score, scenario.quality.outOf)}
           </span>
-          <span className="scenario__kind">sezgisel puan · olasılık değildir</span>
+          <span className="scenario__kind">heuristic score · not a probability</span>
         </p>
       ) : (
         <p className="scenario__quality scenario__quality--none">
-          Bu senaryo için yönlü kalite puanı üretilmez.
+          No directional quality score is produced for this scenario.
         </p>
       )}
 
@@ -113,7 +124,7 @@ function ScenarioCard({
 
       {scenario.supporting.length > 0 && (
         <div className="scenario__group">
-          <h5 className="scenario__group-heading">Destekleyen ({scenario.supporting.length})</h5>
+          <h5 className="scenario__group-heading">Supporting ({scenario.supporting.length})</h5>
           <ul className="scenario__list">
             {scenario.supporting.slice(0, 6).map((item) => (
               <li key={item.id}>{item.reason}</li>
@@ -124,7 +135,7 @@ function ScenarioCard({
 
       {scenario.counter.length > 0 && (
         <div className="scenario__group">
-          <h5 className="scenario__group-heading">Karşı ({scenario.counter.length})</h5>
+          <h5 className="scenario__group-heading">Opposing ({scenario.counter.length})</h5>
           <ul className="scenario__list">
             {scenario.counter.slice(0, 6).map((item) => (
               <li key={item.id}>{item.reason}</li>
@@ -135,18 +146,28 @@ function ScenarioCard({
 
       {scenario.requirements.length > 0 && (
         <div className="scenario__group">
-          <h5 className="scenario__group-heading">Bekleyen koşullar</h5>
+          <h5 className="scenario__group-heading">Pending conditions</h5>
           <ul className="scenario__list">
-            {scenario.requirements.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
+            {scenario.requirements.map((item) => {
+              const { code, reason } = splitRequirement(item);
+              return (
+                <li key={item}>
+                  {showRaw && code && (
+                    <>
+                      <code>{code}</code>{' '}
+                    </>
+                  )}
+                  {reason}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
 
       {showRaw && scenario.components.length > 0 && (
         <div className="scenario__group">
-          <h5 className="scenario__group-heading">Puan bileşenleri</h5>
+          <h5 className="scenario__group-heading">Score components</h5>
           <ul className="scenario__components">
             {scenario.components.map((component) => (
               <li key={component.component}>
@@ -187,10 +208,11 @@ export function ScenarioPanel({
   return (
     <section className="scenarios" aria-labelledby="scenarios-heading">
       <h3 className="scenarios__heading" id="scenarios-heading">
-        Senaryolar
+        Scenarios
       </h3>
       <p className="scenarios__note">
-        Üç senaryo bağımsızdır; birbirinin yüzdesi değildir ve toplamları bir anlam taşımaz.
+        The three scenarios are independent; they are not shares of each other and their total has
+        no meaning.
       </p>
 
       <div className="scenarios__grid">
@@ -206,14 +228,14 @@ export function ScenarioPanel({
 
       <section className="devils" aria-labelledby="devils-heading">
         <h4 className="devils__heading" id="devils-heading">
-          Şeytanın avukatı
+          Devil's advocate
         </h4>
         {synthesis && synthesis.status === 'SUCCESS' && synthesis.devilsAdvocate.length > 0 ? (
           <Narrative segments={synthesis.devilsAdvocate} />
         ) : (
           <p className="devils__absent">
-            Yapay zekâ sentezi bu analizde çalışmadığı için model tarafından yazılmış bir karşı
-            görüş yok. Deterministik karşı kanıtlar yukarıdaki senaryolarda listelenir.
+            AI synthesis did not run for this analysis, so there is no model-written
+            counter-argument. The deterministic opposing evidence is listed in the scenarios above.
           </p>
         )}
       </section>
@@ -221,7 +243,7 @@ export function ScenarioPanel({
       {contradictions.length > 0 && (
         <section className="contradictions" aria-labelledby="contradictions-heading">
           <h4 className="contradictions__heading" id="contradictions-heading">
-            Çelişkiler ({contradictions.length})
+            Contradictions ({contradictions.length})
           </h4>
           {/* Never hidden and never averaged away. A disagreement between
               timeframes is the most useful thing on the page. */}

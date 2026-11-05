@@ -260,73 +260,73 @@ export function withTransport(
 // ----------------------------------------------------------------------
 
 export const FRESHNESS_LABEL: Record<string, string> = {
-  NO_DATA: 'VERİ YOK',
-  FRESH: 'AKIŞ TAZE',
-  STALE: 'CANLI VERİ BAYAT',
+  NO_DATA: 'NO DATA',
+  FRESH: 'STREAM FRESH',
+  STALE: 'LIVE DATA STALE',
 };
 
 export const INTEGRITY_LABEL: Record<string, string> = {
-  COMPLETE: 'TAM',
-  GAPPED: 'EKSİK MUM',
-  DISCONTINUOUS: 'AÇIKLANAMAYAN ZAMAN BOŞLUĞU',
-  CONFLICTED: 'ÇELİŞKİLİ DÜZELTME',
-  UNVERIFIED: 'SÜREKLİLİK DOĞRULANMADI',
+  COMPLETE: 'COMPLETE',
+  GAPPED: 'MISSING CANDLES',
+  DISCONTINUOUS: 'UNEXPLAINED TIME GAP',
+  CONFLICTED: 'CONFLICTING CORRECTION',
+  UNVERIFIED: 'CONTINUITY NOT VERIFIED',
 };
 
 export const AVAILABILITY_LABEL: Record<string, string> = {
-  AVAILABLE: 'ANALİZE UYGUN',
-  UNAVAILABLE: 'ANALİZE UYGUN DEĞİL',
+  AVAILABLE: 'FIT FOR ANALYSIS',
+  UNAVAILABLE: 'NOT FIT FOR ANALYSIS',
 };
 
 export const CONNECTION_LABEL: Record<string, string> = {
-  INITIALIZING: 'BAŞLATILIYOR',
-  CONNECTED: 'SAĞLAYICI BAĞLI',
-  DISCONNECTED: 'SAĞLAYICI KOPTU',
-  RECOVERING: 'YENİDEN BAĞLANDI — SÜREKLİLİK DOĞRULANIYOR',
-  TERMINATED: 'AKIŞ SONA ERDİ',
+  INITIALIZING: 'INITIALIZING',
+  CONNECTED: 'PROVIDER CONNECTED',
+  DISCONNECTED: 'PROVIDER DISCONNECTED',
+  RECOVERING: 'RECONNECTED — VERIFYING CONTINUITY',
+  TERMINATED: 'STREAM ENDED',
 };
 
 export const TRANSPORT_LABEL: Record<TransportState, string> = {
-  CONNECTING: 'Tarayıcı bağlantısı kuruluyor',
-  OPEN: 'Tarayıcı bağlantısı açık',
-  LOST: 'Tarayıcı bağlantısı koptu (sağlayıcı değil)',
-  CLOSED: 'Tarayıcı bağlantısı kapalı',
+  CONNECTING: 'Browser connection opening',
+  OPEN: 'Browser connection open',
+  LOST: 'Browser connection lost (not the provider)',
+  CLOSED: 'Browser connection closed',
 };
 
 export const END_ORIGIN_LABEL: Record<string, string> = {
-  STREAM: 'Akış kendi sona erdi',
-  USER_CANCELLED: 'Kullanıcı iptal etti',
-  DEADLINE: 'Azami oturum süresi doldu',
-  SHUTDOWN: 'Sunucu kapandı',
+  STREAM: 'The stream ended by itself',
+  USER_CANCELLED: 'Cancelled by the user',
+  DEADLINE: 'Maximum session duration reached',
+  SHUTDOWN: 'The server shut down',
 };
 
 export const ALERT_LABEL: Record<string, string> = {
-  DATA_STALE: 'Veri bayat',
-  PROVIDER_DISCONNECTED: 'Sağlayıcı bağlantısı koptu',
-  RECOVERY_PENDING: 'Kurtarma bekleniyor',
-  DATA_GAP: 'Eksik mum',
-  DATA_DISCONTINUITY: 'Açıklanamayan zaman boşluğu',
-  DATA_CONFLICT: 'Çelişkili düzeltme',
-  CONTINUITY_UNPROVEN: 'Süreklilik kanıtlanmadı',
-  INVALID_OBSERVATIONS: 'Reddedilen gözlemler',
-  STREAM_OVERLOADED: 'Akış aşırı yüklendi',
-  STREAM_ENDED: 'Akış sona erdi',
+  DATA_STALE: 'Data stale',
+  PROVIDER_DISCONNECTED: 'Provider connection lost',
+  RECOVERY_PENDING: 'Recovery pending',
+  DATA_GAP: 'Missing candles',
+  DATA_DISCONTINUITY: 'Unexplained time gap',
+  DATA_CONFLICT: 'Conflicting correction',
+  CONTINUITY_UNPROVEN: 'Continuity not proven',
+  INVALID_OBSERVATIONS: 'Rejected observations',
+  STREAM_OVERLOADED: 'Stream overloaded',
+  STREAM_ENDED: 'Stream ended',
 };
 
 export const TIMELINE_LABEL: Record<string, string> = {
-  SESSION_STARTED: 'Oturum başladı',
-  PROVIDER_SIGNAL: 'Sağlayıcı sinyali',
-  CONNECTION_CHANGED: 'Sağlayıcı bağlantı durumu değişti',
-  CANDLE_CONFIRMED: 'Kapanmış mum onaylandı',
-  CANDLE_LATE_FILL: 'Geç gelen mum boşluğu doldurdu',
-  FORMING_UPDATED: 'Oluşan mum güncellendi',
-  DUPLICATE_IGNORED: 'Tekrar gelen mum yok sayıldı',
-  CONFLICT_QUARANTINED: 'Çelişkili mum karantinaya alındı',
-  OBSERVATION_REJECTED: 'Gözlem reddedildi',
-  TIMEFRAME_STATUS_CHANGED: 'Zaman dilimi durumu değişti',
-  ANALYSIS_COMPLETED: 'Onaylı analiz tamamlandı',
-  ANALYSIS_UNAVAILABLE: 'Analiz yapılamadı',
-  SESSION_ENDED: 'Oturum sona erdi',
+  SESSION_STARTED: 'Session started',
+  PROVIDER_SIGNAL: 'Provider signal',
+  CONNECTION_CHANGED: 'Provider connection state changed',
+  CANDLE_CONFIRMED: 'Closed candle confirmed',
+  CANDLE_LATE_FILL: 'A late candle filled a gap',
+  FORMING_UPDATED: 'Forming candle updated',
+  DUPLICATE_IGNORED: 'Duplicate candle ignored',
+  CONFLICT_QUARANTINED: 'Conflicting candle quarantined',
+  OBSERVATION_REJECTED: 'Observation rejected',
+  TIMEFRAME_STATUS_CHANGED: 'Timeframe status changed',
+  ANALYSIS_COMPLETED: 'Confirmed analysis completed',
+  ANALYSIS_UNAVAILABLE: 'Analysis could not be performed',
+  SESSION_ENDED: 'Session ended',
 };
 
 /** What kind of fact a timeline entry records. Shown with every entry. */
@@ -334,23 +334,23 @@ export function timelineCategory(kind: string): string {
   switch (kind) {
     case 'CANDLE_CONFIRMED':
     case 'CANDLE_LATE_FILL':
-      return 'Onaylı mum';
+      return 'Confirmed candle';
     case 'FORMING_UPDATED':
-      return 'Oluşan mum';
+      return 'Forming candle';
     case 'DUPLICATE_IGNORED':
     case 'CONFLICT_QUARANTINED':
     case 'OBSERVATION_REJECTED':
-      return 'Piyasa gözlemi';
+      return 'Market observation';
     case 'PROVIDER_SIGNAL':
     case 'CONNECTION_CHANGED':
-      return 'Sağlayıcı';
+      return 'Provider';
     case 'TIMEFRAME_STATUS_CHANGED':
-      return 'Veri bütünlüğü';
+      return 'Data integrity';
     case 'ANALYSIS_COMPLETED':
     case 'ANALYSIS_UNAVAILABLE':
-      return 'Analiz';
+      return 'Analysis';
     default:
-      return 'Oturum';
+      return 'Session';
   }
 }
 

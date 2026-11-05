@@ -18,28 +18,28 @@ import './Dashboard.css';
  */
 
 const STATE_LABEL: Record<CapabilityState, string> = {
-  AVAILABLE_NOW: 'Kullanılabilir',
-  ENDPOINT_NOT_WIRED: 'Uç nokta var, sağlayıcı bağlı değil',
-  REQUIRES_CONFIGURATION: 'Yapılandırma gerekir',
-  APPLICATION_ONLY: 'Yalnızca uygulama içi',
-  DEFERRED: 'Ertelendi',
-  NOT_IMPLEMENTED: 'Yok',
+  AVAILABLE_NOW: 'Available',
+  ENDPOINT_NOT_WIRED: 'Endpoint exists, no provider connected',
+  REQUIRES_CONFIGURATION: 'Requires configuration',
+  APPLICATION_ONLY: 'Application-internal only',
+  DEFERRED: 'Deferred',
+  NOT_IMPLEMENTED: 'Not implemented',
 };
 
 /** Modules the master spec describes for later phases. Named, never faked. */
 const FUTURE_MODULES = [
-  { name: 'İzleme listesi', phase: 'Sonraki faz', reason: 'Canlı piyasa verisi gerektirir.' },
+  { name: 'Watchlist', phase: 'Later phase', reason: 'Requires live market data.' },
   {
-    name: 'Gerçek zamanlı borsa verisi',
-    phase: 'Faz 15',
+    name: 'Real-time exchange data',
+    phase: 'Phase 15',
     reason:
-      'Lisanslı bir piyasa verisi sağlayıcısı yok. Canlı izleme ekranı yalnızca saklanan geçmiş veriyi simüle akış olarak oynatır. Kaynak durumu "Veri kaynakları" ekranındadır.',
+      'No licensed market data provider is connected. The live monitoring screen only plays back stored historical data as a simulated stream. Source status is on the "Data Sources" screen.',
   },
   {
-    name: 'Strateji ve kurulum performansı',
-    phase: 'Sonraki faz',
+    name: 'Strategy and setup performance',
+    phase: 'Later phase',
     reason:
-      'Pozisyonlar bir analize bağlı olarak kaydedilmediği için kurulum/rejim performansı türetilemez.',
+      'Positions are not recorded against an analysis, so setup/regime performance cannot be derived.',
   },
 ] as const;
 
@@ -70,41 +70,41 @@ export function Dashboard({
     <div className="dashboard-screen">
       <section className="dashboard-screen__hero" aria-labelledby="dashboard-heading">
         <h2 className="dashboard-screen__heading" id="dashboard-heading">
-          Analiz başlat
+          Start an analysis
         </h2>
         <p className="dashboard-screen__intro">
-          Kendi geçmiş OHLCV verinizle deterministik bir analiz üretin. Analiz geçicidir:
-          kaydedilmez ve sayfa yenilendiğinde kaybolur.
+          Produce a deterministic analysis from your own historical OHLCV data. The analysis is
+          temporary: it is not saved and is lost when the page is refreshed.
         </p>
         <button type="button" className="dashboard-screen__cta" onClick={onAnalyse}>
-          PİYASA ANALİZİ
+          MARKET ANALYSIS
         </button>
         <button type="button" className="dashboard-screen__secondary" onClick={onPaper}>
-          KAĞIT İŞLEM (SİMÜLASYON)
+          PAPER TRADING (SIMULATION)
         </button>
         <button type="button" className="dashboard-screen__secondary" onClick={onPerformance}>
-          PERFORMANS VE GÜNLÜK (SİMÜLASYON)
+          PERFORMANCE AND JOURNAL (SIMULATION)
         </button>
         <button type="button" className="dashboard-screen__secondary" onClick={onReplay}>
-          GEÇMİŞE SARMA (SİMÜLASYON)
+          MARKET REPLAY (SIMULATION)
         </button>
         <button type="button" className="dashboard-screen__secondary" onClick={onBacktest}>
-          GERİYE DÖNÜK TEST (SİMÜLASYON)
+          BACKTESTING (SIMULATION)
         </button>
         <button type="button" className="dashboard-screen__secondary" onClick={onLive}>
-          CANLI İZLEME (SİMÜLE GEÇMİŞ AKIŞ)
+          LIVE MONITORING (SIMULATED HISTORICAL STREAM)
         </button>
         <button type="button" className="dashboard-screen__secondary" onClick={onShadow}>
-          GÖLGE MODU (YALNIZCA GÖZLEM)
+          SHADOW MODE (OBSERVATION ONLY)
         </button>
         <button type="button" className="dashboard-screen__secondary" onClick={onSources}>
-          VERİ KAYNAKLARI VE DOĞRULAMA
+          DATA SOURCES AND VERIFICATION
         </button>
         <button type="button" className="dashboard-screen__secondary" onClick={onValidation}>
-          STRATEJİ DOĞRULAMA (ARAŞTIRMA)
+          STRATEGY VALIDATION (RESEARCH)
         </button>
         <p className="dashboard-screen__intro">
-          Kağıt işlemler yalnızca simülasyondur: gerçek emir oluşturulmaz veya gönderilmez.
+          Paper trades are simulation only: no real order is created or sent.
         </p>
       </section>
 
@@ -112,7 +112,7 @@ export function Dashboard({
 
       <section className="dashboard-screen__capabilities" aria-labelledby="capabilities-heading">
         <h3 className="dashboard-screen__subheading" id="capabilities-heading">
-          Şu anda gerçekten çalışan yetenekler
+          Capabilities that actually work today
         </h3>
         <ul className="dashboard-screen__list">
           {CAPABILITIES.map((item) => (
@@ -126,11 +126,11 @@ export function Dashboard({
 
       <section className="dashboard-screen__future" aria-labelledby="future-heading">
         <h3 className="dashboard-screen__subheading" id="future-heading">
-          Henüz olmayan modüller
+          Modules not yet available
         </h3>
         <p className="dashboard-screen__note">
-          Bu modüller sonraki fazlara aittir. Boş bir kart göstermek yerine burada adlarıyla
-          listelenirler; hiçbiri çalışıyormuş gibi sunulmaz.
+          These modules belong to later phases. Rather than showing an empty card, they are listed
+          here by name; none is presented as if it were working.
         </p>
         <ul className="dashboard-screen__list">
           {FUTURE_MODULES.map((item) => (

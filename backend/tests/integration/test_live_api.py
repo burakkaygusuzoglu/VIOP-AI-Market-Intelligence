@@ -180,7 +180,7 @@ class TestComposition:
         assert body["scope"] == "LOCAL_DEVELOPMENT"
         assert body["limits"]["max_sessions"] == 8
         assert body["limits"]["max_closed_candles"] == 2500
-        assert "Borsaya bağlı değildir" in body["detail"]
+        assert "It is not connected to an exchange" in body["detail"]
 
     def test_production_composes_no_live_workspace(self, clean: Settings) -> None:
         # Opted in, and still refused: production ignores the opt-in.

@@ -169,7 +169,7 @@ export function CandlestickChart({ series, symbol }: CandlestickChartProps) {
   if (!series || series.candles.length === 0) {
     return (
       <div className="chart chart--empty">
-        <p className="chart__empty">Bu zaman dilimi için çizilecek mum yok.</p>
+        <p className="chart__empty">There are no candles to draw for this timeframe.</p>
       </div>
     );
   }
@@ -192,14 +192,14 @@ export function CandlestickChart({ series, symbol }: CandlestickChartProps) {
         {/* One template string, not four children: React treats a `<title>`
             with multiple children as an error because a title element can only
             hold text, and it warned about exactly this. */}
-        <title id={titleId}>{`${symbol} ${series.timeframe} mum grafiği`}</title>
+        <title id={titleId}>{`${symbol} ${series.timeframe} candlestick chart`}</title>
         {/* The description is the accessible summary §25 requires. It is not
             the *only* place this information exists - the figure caption below
             repeats it as visible text, so it cannot drift unnoticed. */}
         <desc id={descId}>
-          {`${series.candles.length} mum. En düşük ${formatValue(lowText, 'price')}, ` +
-            `en yüksek ${formatValue(highText, 'price')}.` +
-            (zones.length > 0 ? ` ${zones.length} destek/direnç bölgesi.` : '')}
+          {`${series.candles.length} candles. Lowest ${formatValue(lowText, 'price')}, ` +
+            `highest ${formatValue(highText, 'price')}.` +
+            (zones.length > 0 ? ` ${zones.length} support/resistance zone(s).` : '')}
         </desc>
 
         {zones.map((zone) => {
@@ -254,8 +254,8 @@ export function CandlestickChart({ series, symbol }: CandlestickChartProps) {
           and no action or risk decision depends on reading the picture. */}
       <figcaption className="chart__caption">
         <span>
-          {series.candles.length} mum · {first?.openTime.slice(0, 10)} →{' '}
-          {last?.openTime.slice(0, 10)} · aralık {formatValue(lowText, 'price')}–
+          {series.candles.length} candles · {first?.openTime.slice(0, 10)} →{' '}
+          {last?.openTime.slice(0, 10)} · range {formatValue(lowText, 'price')}–
           {formatValue(highText, 'price')}
           {/* §4: the drawn window is not the analysed dataset, and the caption
               says so rather than describing itself as the whole picture. An
@@ -265,15 +265,15 @@ export function CandlestickChart({ series, symbol }: CandlestickChartProps) {
             <>
               {' · '}
               <span className="chart__window">
-                {series.analysedCount} mum analiz edildi; en son {series.candles.length} tanesi
-                çiziliyor ({series.omittedCount} mum çizilmiyor, özetlenmiyor)
+                {series.analysedCount} candles analysed; the latest {series.candles.length} are
+                drawn ({series.omittedCount} candles are not drawn and not summarised)
               </span>
             </>
           )}
         </span>
         <span className="chart__legend">
-          <span className="chart__swatch chart__swatch--support" aria-hidden="true" /> destek
-          <span className="chart__swatch chart__swatch--resistance" aria-hidden="true" /> direnç
+          <span className="chart__swatch chart__swatch--support" aria-hidden="true" /> support
+          <span className="chart__swatch chart__swatch--resistance" aria-hidden="true" /> resistance
           {series.overlays.map((overlay, index) => (
             <span key={overlay.key} className="chart__legend-item">
               <span

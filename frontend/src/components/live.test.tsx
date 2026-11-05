@@ -165,22 +165,22 @@ describe('simulated provenance is always visible', () => {
       stubFetch(backend());
       render(<LiveScreen mode={mode} onBack={vi.fn()} />);
 
-      const banner = await screen.findByRole('note', { name: 'Veri kaynağı uyarısı' });
+      const banner = await screen.findByRole('note', { name: 'Data source notice' });
       expect(banner).toHaveTextContent('SIMULATED HISTORICAL STREAM');
-      expect(banner).toHaveTextContent('Borsaya bağlı değildir');
-      expect(banner).toHaveTextContent('güncel VİOP fiyatı değildir');
+      expect(banner).toHaveTextContent('It is not connected to an exchange');
+      expect(banner).toHaveTextContent('not current VIOP prices');
     },
   );
 
   it('labels a fresh stream as historical, never as a current price', async () => {
     await openSession();
 
-    expect(screen.getByText('Kaynak: SİMÜLE GEÇMİŞ AKIŞ')).toBeInTheDocument();
-    expect(screen.getByText('Piyasa güncelliği: GEÇMİŞ VERİ')).toBeInTheDocument();
+    expect(screen.getByText('Source: SIMULATED HISTORICAL STREAM')).toBeInTheDocument();
+    expect(screen.getByText('Market currency: HISTORICAL DATA')).toBeInTheDocument();
     const overview = screen.getByRole('tabpanel');
-    expect(within(overview).getAllByText('AKIŞ TAZE').length).toBeGreaterThan(0);
-    expect(within(overview).getAllByText(/GEÇMİŞ VERİ — güncel fiyat değil/).length).toBe(3);
-    expect(document.body.textContent).not.toMatch(/güncel fiyat(?!ı? değil)/i);
+    expect(within(overview).getAllByText('STREAM FRESH').length).toBeGreaterThan(0);
+    expect(within(overview).getAllByText(/HISTORICAL DATA — not a current price/).length).toBe(3);
+    expect(document.body.textContent).not.toMatch(/(?<!not a |not )current (VIOP )?prices?/i);
   });
 
   it('refuses a response that calls itself an exchange feed', () => {
@@ -205,7 +205,7 @@ describe('opening the screen starts nothing', () => {
   it('only reads: no session, no stream, no analysis', async () => {
     const calls = stubFetch(backend());
     render(<LiveScreen mode="BEGINNER" onBack={vi.fn()} />);
-    await screen.findByRole('heading', { name: 'Yeni simüle akış' });
+    await screen.findByRole('heading', { name: 'New simulated stream' });
 
     expect(calls.every((call) => call.method === 'GET')).toBe(true);
     expect(FakeEventSource.instances).toHaveLength(0);
@@ -224,11 +224,11 @@ describe('opening the screen starts nothing', () => {
     render(<LiveScreen mode="BEGINNER" onBack={vi.fn()} />);
 
     await user.selectOptions(
-      await screen.findByLabelText('Geçmiş veri kümesi'),
+      await screen.findByLabelText('Historical dataset'),
       sourceDto().source_id,
     );
-    await user.click(screen.getByLabelText('5M (288 mum)'));
-    await user.click(screen.getByRole('button', { name: 'AKIŞI BAŞLAT' }));
+    await user.click(screen.getByLabelText('5M (288 candles)'));
+    await user.click(screen.getByRole('button', { name: 'START STREAM' }));
     await screen.findByRole('tablist');
 
     const post = calls.find((call) => call.method === 'POST');
@@ -252,9 +252,9 @@ describe('connected does not mean available', () => {
       backend({ sessions: [SESSION_A], session: () => unavailableSession() }),
     );
 
-    const strip = screen.getByText('Sağlayıcı bağlantısı').closest('dl');
+    const strip = screen.getByText('Provider connection').closest('dl');
     expect(strip).not.toBeNull();
-    expect(within(strip as HTMLElement).getByText('SAĞLAYICI BAĞLI')).toBeInTheDocument();
+    expect(within(strip as HTMLElement).getByText('PROVIDER CONNECTED')).toBeInTheDocument();
     expect(within(strip as HTMLElement).getByText('0 / 3')).toBeInTheDocument();
   });
 
@@ -282,12 +282,12 @@ describe('connected does not mean available', () => {
       }),
     );
 
-    await user.click(screen.getByRole('tab', { name: 'ZAMAN DİLİMLERİ' }));
+    await user.click(screen.getByRole('tab', { name: 'TIMEFRAMES' }));
     const table = screen.getByRole('table');
-    expect(within(table).getByText('AÇIKLANAMAYAN ZAMAN BOŞLUĞU')).toBeInTheDocument();
-    expect(within(table).getByText('EKSİK MUM')).toBeInTheDocument();
-    expect(within(table).getByText('SÜREKLİLİK DOĞRULANMADI')).toBeInTheDocument();
-    expect(within(table).getByText('CANLI VERİ BAYAT')).toBeInTheDocument();
+    expect(within(table).getByText('UNEXPLAINED TIME GAP')).toBeInTheDocument();
+    expect(within(table).getByText('MISSING CANDLES')).toBeInTheDocument();
+    expect(within(table).getByText('CONTINUITY NOT VERIFIED')).toBeInTheDocument();
+    expect(within(table).getByText('LIVE DATA STALE')).toBeInTheDocument();
     expect(within(table).getByText('an unexplained jump in time')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('LIVE DATA STALE');
   });
@@ -297,7 +297,7 @@ describe('connected does not mean available', () => {
       'BEGINNER',
       backend({ sessions: [SESSION_A], session: () => sessionDto({ connection: 'RECOVERING' }) }),
     );
-    expect(screen.getByText('YENİDEN BAĞLANDI — SÜREKLİLİK DOĞRULANIYOR')).toBeInTheDocument();
+    expect(screen.getByText('RECONNECTED — VERIFYING CONTINUITY')).toBeInTheDocument();
   });
 });
 
@@ -321,17 +321,19 @@ describe('a forming candle is kept apart', () => {
     );
 
     const heading = screen.getByRole('heading', {
-      name: /Oluşan mum \(onaylı değil, analize girmez\)/,
+      name: /Forming candle \(not confirmed, never analysed\)/,
     });
     expect(heading.nextElementSibling).toHaveTextContent('100.95');
-    const confirmed = screen.getByRole('heading', { name: 'Son onaylı mum' });
+    const confirmed = screen.getByRole('heading', { name: 'Latest confirmed candle' });
     expect(confirmed.nextElementSibling).not.toHaveTextContent('100.95');
   });
 
   it('says plainly when the source publishes no forming candles', async () => {
     await openSession();
     const overview = screen.getByRole('tabpanel');
-    expect(within(overview).getAllByText(/Bu kaynak oluşan mum yayınlamaz/).length).toBe(3);
+    expect(within(overview).getAllByText(/This source publishes no forming candles/).length).toBe(
+      3,
+    );
   });
 });
 
@@ -354,20 +356,20 @@ describe('confirmed analysis', () => {
     const { calls, user } = await openSession('BEGINNER', handler);
     expect(calls.some((call) => call.url.endsWith('/analysis'))).toBe(false);
 
-    await user.click(screen.getByRole('tab', { name: 'ANALİZ' }));
-    const button = screen.getByRole('button', { name: 'ONAYLI VERİYİ ANALİZ ET' });
+    await user.click(screen.getByRole('tab', { name: 'ANALYSIS' }));
+    const button = screen.getByRole('button', { name: 'ANALYSE CONFIRMED DATA' });
     await user.click(button);
-    expect(screen.getByRole('button', { name: 'Analiz ediliyor…' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Analiz ediliyor…' }));
+    expect(screen.getByRole('button', { name: 'Analysing…' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Analysing…' }));
     expect(calls.filter((call) => call.url.endsWith('/analysis'))).toHaveLength(1);
 
     await act(async () => resolve(json(liveAnalysisDto())));
 
     const posted = calls.find((call) => call.url.endsWith('/analysis'));
     expect(posted?.body).toEqual({});
-    expect(await screen.findByText(/Analiz edilen piyasa anı \(geçmiş\)/)).toBeInTheDocument();
-    expect(screen.getByText(/piyasanın bugünkü durumunu değil/)).toBeInTheDocument();
-    expect(screen.getByText(/işlem talimatı değildir/)).toBeInTheDocument();
+    expect(await screen.findByText(/Market time analysed \(historical\)/)).toBeInTheDocument();
+    expect(screen.getByText(/not today's market/)).toBeInTheDocument();
+    expect(screen.getByText(/not a trading instruction/)).toBeInTheDocument();
   });
 
   it('marks a kept analysis as not current once the stream moved on', async () => {
@@ -377,9 +379,9 @@ describe('confirmed analysis', () => {
         url.endsWith('/analysis') && method === 'POST' ? json(liveAnalysisDto()) : undefined,
     });
     const { user } = await openSession('BEGINNER', handler);
-    await user.click(screen.getByRole('tab', { name: 'ANALİZ' }));
-    await user.click(screen.getByRole('button', { name: 'ONAYLI VERİYİ ANALİZ ET' }));
-    await screen.findByText(/piyasanın bugünkü durumunu değil/);
+    await user.click(screen.getByRole('tab', { name: 'ANALYSIS' }));
+    await user.click(screen.getByRole('button', { name: 'ANALYSE CONFIRMED DATA' }));
+    await screen.findByText(/not today's market/);
 
     act(() =>
       stream().emit(
@@ -402,7 +404,7 @@ describe('confirmed analysis', () => {
       ),
     );
 
-    expect(await screen.findByText(/GÜNCEL DEĞİL/)).toBeInTheDocument();
+    expect(await screen.findByText(/NOT CURRENT/)).toBeInTheDocument();
   });
 
   it('waits, with reasons, when nothing is available', async () => {
@@ -410,10 +412,12 @@ describe('confirmed analysis', () => {
       'BEGINNER',
       backend({ sessions: [SESSION_A], session: () => unavailableSession() }),
     );
-    await user.click(screen.getByRole('tab', { name: 'ANALİZ' }));
+    await user.click(screen.getByRole('tab', { name: 'ANALYSIS' }));
 
-    expect(screen.getByRole('button', { name: 'ONAYLI VERİYİ ANALİZ ET' })).toBeDisabled();
-    expect(screen.getByText(/analize uygun zaman dilimi yok — BEKLE/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ANALYSE CONFIRMED DATA' })).toBeDisabled();
+    expect(
+      screen.getByText(/No timeframe is fit for analysis right now — WAIT/),
+    ).toBeInTheDocument();
     expect(screen.getAllByText(/no valid observation has been received/).length).toBe(3);
   });
 });
@@ -431,7 +435,7 @@ describe('the event stream', () => {
 
   it('applies the next event and ignores one for another session', async () => {
     const { user } = await openSession();
-    await user.click(screen.getByRole('tab', { name: 'ZAMAN ÇİZELGESİ' }));
+    await user.click(screen.getByRole('tab', { name: 'TIMELINE' }));
 
     act(() =>
       stream().emit(
@@ -456,7 +460,7 @@ describe('the event stream', () => {
         }),
       ),
     );
-    expect(await screen.findByText('Sağlayıcı sinyali')).toBeInTheDocument();
+    expect(await screen.findByText('Provider signal')).toBeInTheDocument();
   });
 
   it('a heartbeat is transport only and changes no candle', async () => {
@@ -494,9 +498,9 @@ describe('the event stream', () => {
 
     act(() => stream().fail());
 
-    expect(screen.getByRole('status')).toHaveTextContent('Sağlayıcının durumu bu değildir');
-    expect(screen.getByText('Tarayıcı bağlantısı koptu (sağlayıcı değil)')).toBeInTheDocument();
-    expect(screen.getByText('SAĞLAYICI BAĞLI')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent("This is not the provider's status");
+    expect(screen.getByText('Browser connection lost (not the provider)')).toBeInTheDocument();
+    expect(screen.getByText('PROVIDER CONNECTED')).toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1100);
     });
@@ -521,7 +525,7 @@ describe('the event stream', () => {
       await vi.advanceTimersByTimeAsync(1100);
     });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('eski akış geri getirilmez');
+    expect(await screen.findByRole('alert')).toHaveTextContent('the old stream is not restored');
     expect(FakeEventSource.instances).toHaveLength(1);
   });
 
@@ -545,7 +549,7 @@ describe('the event stream', () => {
     );
 
     expect(stream().closed).toBe(true);
-    expect(screen.getByText('AKIŞ SONA ERDİ')).toBeInTheDocument();
+    expect(screen.getByText('STREAM ENDED')).toBeInTheDocument();
     act(() => stream().fail()); // the server closing afterwards is not a loss
     expect(FakeEventSource.instances).toHaveLength(1);
   });
@@ -605,11 +609,11 @@ describe('switching sessions', () => {
     });
     const { calls, user } = await openSession('BEGINNER', handler);
 
-    await user.click(screen.getByRole('button', { name: 'AKIŞI DURDUR' }));
+    await user.click(screen.getByRole('button', { name: 'STOP STREAM' }));
 
     expect(calls.some((call) => call.url.endsWith(`/sessions/${SESSION_A}/cancel`))).toBe(true);
-    expect(await screen.findByText(/Kullanıcı iptal etti/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'AKIŞI DURDUR' })).toBeDisabled();
+    expect(await screen.findByText(/Cancelled by the user/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'STOP STREAM' })).toBeDisabled();
   });
 });
 
@@ -676,29 +680,29 @@ describe('client state guards', () => {
 describe('Beginner and Pro agree on the facts', () => {
   it.each(['BEGINNER', 'PRO'] as const)('%s shows the same states', async (mode) => {
     await openSession(mode);
-    expect(screen.getByText('SAĞLAYICI BAĞLI')).toBeInTheDocument();
+    expect(screen.getByText('PROVIDER CONNECTED')).toBeInTheDocument();
     expect(screen.getByText('3 / 3')).toBeInTheDocument();
-    expect(screen.getByText('Kaynak: SİMÜLE GEÇMİŞ AKIŞ')).toBeInTheDocument();
+    expect(screen.getByText('Source: SIMULATED HISTORICAL STREAM')).toBeInTheDocument();
   });
 
   it('Pro adds identifiers, Beginner adds explanations', async () => {
     await openSession('PRO');
     expect(screen.getByText(SESSION_A)).toBeInTheDocument();
     expect(screen.getByText('HISTORICAL')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Bu ekranı okumak' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Reading this screen' })).not.toBeInTheDocument();
   });
 
   it('Beginner explains streams, confirmation, gaps and metadata', async () => {
     await openSession('BEGINNER');
-    const guide = screen.getByRole('heading', { name: 'Bu ekranı okumak' })
+    const guide = screen.getByRole('heading', { name: 'Reading this screen' })
       .parentElement as HTMLElement;
     for (const phrase of [
-      'Veri akışı',
-      'Onaylı mum',
-      'Oluşan mum',
-      'boşluk',
-      'çarpan',
-      'otomatik açılmaz',
+      'A data stream',
+      'A confirmed candle',
+      'A forming candle',
+      'gap',
+      'multiplier',
+      'opened automatically',
     ]) {
       expect(guide).toHaveTextContent(phrase);
     }
@@ -708,19 +712,19 @@ describe('Beginner and Pro agree on the facts', () => {
 describe('accessibility', () => {
   it('tabs are keyboard operable', async () => {
     const { user } = await openSession();
-    const first = screen.getByRole('tab', { name: 'GENEL BAKIŞ' });
+    const first = screen.getByRole('tab', { name: 'OVERVIEW' });
     first.focus();
 
     await user.keyboard('{ArrowRight}');
 
-    const second = screen.getByRole('tab', { name: 'ZAMAN DİLİMLERİ' });
+    const second = screen.getByRole('tab', { name: 'TIMEFRAMES' });
     expect(second).toHaveAttribute('aria-selected', 'true');
     expect(second).toHaveFocus();
     await user.keyboard('{End}');
-    expect(screen.getByRole('tab', { name: 'UYARILAR' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'ALERTS' })).toHaveFocus();
     expect(screen.getByRole('tabpanel')).toHaveAttribute(
       'aria-labelledby',
-      screen.getByRole('tab', { name: 'UYARILAR' }).id,
+      screen.getByRole('tab', { name: 'ALERTS' }).id,
     );
   });
 
@@ -728,8 +732,8 @@ describe('accessibility', () => {
     stubFetch(backend());
     render(<LiveScreen mode="BEGINNER" onBack={vi.fn()} />);
 
-    expect(await screen.findByLabelText('Geçmiş veri kümesi')).toBeInTheDocument();
-    expect(screen.getByLabelText('Oynatma hızı')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Historical dataset')).toBeInTheDocument();
+    expect(screen.getByLabelText('Playback speed')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
   });
 
@@ -745,11 +749,11 @@ describe('accessibility', () => {
     const user = userEvent.setup();
     render(<LiveScreen mode="BEGINNER" onBack={vi.fn()} />);
     await user.selectOptions(
-      await screen.findByLabelText('Geçmiş veri kümesi'),
+      await screen.findByLabelText('Historical dataset'),
       sourceDto().source_id,
     );
-    await user.click(screen.getByLabelText('5M (288 mum)'));
-    await user.click(screen.getByRole('button', { name: 'AKIŞI BAŞLAT' }));
+    await user.click(screen.getByLabelText('5M (288 candles)'));
+    await user.click(screen.getByRole('button', { name: 'START STREAM' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('at most 8 live sessions');
   });
@@ -760,7 +764,9 @@ describe('boundaries', () => {
     await openSession('PRO');
     const labels = screen.getAllByRole('button').map((button) => button.textContent ?? '');
     for (const label of labels) {
-      expect(label).not.toMatch(/\b(AL|SAT)\b|EMİR|POZİSYON AÇ|İŞLEM AÇ|BUY|SELL/i);
+      expect(label).not.toMatch(
+        /\b(AL|SAT)\b|EMİR|POZİSYON AÇ|İŞLEM AÇ|BUY|SELL|PLACE ORDER|OPEN POSITION/i,
+      );
     }
   });
 
@@ -779,7 +785,7 @@ describe('boundaries', () => {
         ? json(
             capabilityDto({
               state: 'DISABLED',
-              detail: 'Yalnızca yerel geliştirme ortamında açıktır.',
+              detail: 'Enabled only in local development.',
               limits: null,
             }),
           )
@@ -787,10 +793,8 @@ describe('boundaries', () => {
     );
     render(<LiveScreen mode="BEGINNER" onBack={vi.fn()} />);
 
-    expect(
-      await screen.findByText('Yalnızca yerel geliştirme ortamında açıktır.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'AKIŞI BAŞLAT' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Enabled only in local development.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'START STREAM' })).not.toBeInTheDocument();
   });
 });
 
@@ -875,7 +879,7 @@ describe('races between the snapshot and the stream', () => {
       ),
     );
 
-    expect(await screen.findByText('AKIŞ SONA ERDİ')).toBeInTheDocument();
+    expect(await screen.findByText('STREAM ENDED')).toBeInTheDocument();
     expect(FakeEventSource.instances).toHaveLength(1);
     expect(stream().closed).toBe(true);
     // An END arriving late on the closed stream changes nothing.
@@ -899,22 +903,20 @@ describe('timeline pagination', () => {
             : undefined,
     });
     const { calls, user } = await openSession('PRO', handler);
-    await user.click(screen.getByRole('tab', { name: 'ZAMAN ÇİZELGESİ' }));
+    await user.click(screen.getByRole('tab', { name: 'TIMELINE' }));
     expect(document.querySelector('.live-timeline__range')).toHaveTextContent(
-      'Gösterilen: 100 kayıt (#101–#200)',
+      'Shown: 100 entries (#101–#200)',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Daha eski kayıtları yükle' }));
+    await user.click(screen.getByRole('button', { name: 'Load older entries' }));
 
     await waitFor(() =>
       expect(document.querySelector('.live-timeline__range')).toHaveTextContent(
-        'Gösterilen: 200 kayıt (#1–#200)',
+        'Shown: 200 entries (#1–#200)',
       ),
     );
     expect(calls.some((call) => call.url.endsWith('/timeline?after=0&limit=100'))).toBe(true);
-    expect(
-      screen.queryByRole('button', { name: 'Daha eski kayıtları yükle' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load older entries' })).not.toBeInTheDocument();
   });
 
   it('discards an older page that arrives after a switch or a resync', () => {

@@ -37,12 +37,12 @@ export function ReplayControls(props: ReplayControlsProps) {
 
   return (
     <section className="replay-controls" aria-labelledby="replay-controls-heading">
-      <h3 id="replay-controls-heading">Geçmişe sarma kontrolleri</h3>
+      <h3 id="replay-controls-heading">Market replay controls</h3>
 
       {props.atEnd && (
         <p className="replay-controls__end" role="status">
-          Bu veri kümesindeki her mum açıklandı. Aynı veriyi yeniden izlemek için yeni bir oturum
-          başlatın; geçmişe sarma yalnızca ileri gider.
+          Every candle in this dataset has been revealed. To watch the same data again, start a new
+          session; market replay only moves forward.
         </p>
       )}
 
@@ -53,20 +53,20 @@ export function ReplayControls(props: ReplayControlsProps) {
           disabled={props.atEnd || props.busy}
           onClick={() => props.onStep(1)}
         >
-          BİR MUM İLERLE
+          STEP ONE CANDLE
         </button>
 
         {props.playing ? (
           <button type="button" onClick={props.onPause}>
-            DURAKLAT
+            PAUSE
           </button>
         ) : (
           <button type="button" disabled={props.atEnd} onClick={props.onPlay}>
-            OYNAT
+            PLAY
           </button>
         )}
 
-        <label htmlFor={speedId}>Oynatma hızı</label>
+        <label htmlFor={speedId}>Playback speed</label>
         <select
           id={speedId}
           value={props.speed}
@@ -81,12 +81,12 @@ export function ReplayControls(props: ReplayControlsProps) {
       </div>
 
       <p className="replay-controls__note">
-        Oynatma hızı yalnızca komutlar arasındaki bekleme süresini değiştirir. Aynı komut dizisi,
-        hangi hızda izlenirse izlensin aynı mumları, aynı dolumları ve aynı sonuçları üretir.
+        Playback speed only changes the wait between commands. The same sequence of commands
+        produces the same candles, the same fills and the same results at any speed.
       </p>
 
       <div className="replay-controls__row">
-        <label htmlFor={stepsId}>Kaç mum</label>
+        <label htmlFor={stepsId}>How many candles</label>
         <input
           id={stepsId}
           type="number"
@@ -100,25 +100,25 @@ export function ReplayControls(props: ReplayControlsProps) {
           disabled={props.atEnd || props.busy}
           onClick={() => props.onStep(bounded)}
         >
-          {bounded} MUM İLERLE
+          STEP {bounded} CANDLES
         </button>
-        <span className="replay-controls__limit">En fazla {props.maxSteps} mum</span>
+        <span className="replay-controls__limit">At most {props.maxSteps} candles</span>
       </div>
 
       <div className="replay-controls__row">
         <button type="button" disabled={props.busy} onClick={props.onAnalyse}>
-          BU ANI ANALİZ ET
+          ANALYSE THIS MOMENT
         </button>
         <button type="button" disabled={props.busy} onClick={props.onMeasure}>
-          OTURUM PERFORMANSI
+          SESSION PERFORMANCE
         </button>
         <button type="button" onClick={props.onClose}>
-          OTURUM LİSTESİ
+          SESSION LIST
         </button>
       </div>
       <p className="replay-controls__note">
-        Analiz yalnızca siz istediğinizde çalışır: ilerlemek tek başına analiz üretmez ve hiçbir dil
-        modeli çağrısı başlatmaz.
+        The analysis runs only when you ask: stepping forward produces no analysis by itself and
+        starts no language model call.
       </p>
     </section>
   );

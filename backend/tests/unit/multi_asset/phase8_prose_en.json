@@ -1,0 +1,385 @@
+{
+ "_about": "Phase 8 analysis-API prose (Turkish, as recorded in golden_phase8_baseline.json) paired with the English wording the API returns after English product standardisation, as [turkish, english]. Prose only: every pair carries identical numbers and no identifier, enum or value changed. One Phase 8 sentence may have more than one English form when Phase 8 printed a raw value (\"Pozisyon büyüklüğü: None\" covered both UNDETERMINED and INVALID sizing); each English sentence maps back to exactly one Phase 8 sentence. One Pro audit line that Phase 8 printed with a raw Python None is listed the same way, with None now written as \"unknown\". Used by test_futures_parity to map current prose back before comparing digests; the baseline itself is never rewritten.",
+ "prose": [
+  [
+   "15M intraday yükseliş yönünü destekliyor (zayıf).",
+   "15M intraday supports the bullish side (weak)."
+  ],
+  [
+   "15M trend yükseliş yönünü destekliyor (güçlü).",
+   "15M trend supports the bullish side (strong)."
+  ],
+  [
+   "1D intraday yükseliş yönünü destekliyor (zayıf).",
+   "1D intraday supports the bullish side (weak)."
+  ],
+  [
+   "1D trend yükseliş yönünü destekliyor (güçlü).",
+   "1D trend supports the bullish side (strong)."
+  ],
+  [
+   "1H intraday yükseliş yönünü destekliyor (zayıf).",
+   "1H intraday supports the bullish side (weak)."
+  ],
+  [
+   "1H trend yükseliş yönünü destekliyor (güçlü).",
+   "1H trend supports the bullish side (strong)."
+  ],
+  [
+   "5M intraday yükseliş yönünü destekliyor (zayıf).",
+   "5M intraday supports the bullish side (weak)."
+  ],
+  [
+   "5M trend yükseliş yönünü destekliyor (güçlü).",
+   "5M trend supports the bullish side (strong)."
+  ],
+  [
+   "Ana yön okunamıyor.",
+   "The main direction cannot be read."
+  ],
+  [
+   "Ana yön zaman dilimi uyumu henüz değerlendirilemedi.",
+   "Bias timeframe agreement: could not be assessed yet."
+  ],
+  [
+   "Ana yön zaman dilimi uyumu: değerlendirilemedi.",
+   "Bias timeframe agreement: could not be assessed."
+  ],
+  [
+   "BEAR senaryosu için bekleyen koşullar",
+   "Pending conditions for the bearish scenario"
+  ],
+  [
+   "BEAR senaryosu: değerlendirilemiyor",
+   "Bearish scenario: cannot be assessed"
+  ],
+  [
+   "BULL senaryosu için bekleyen koşullar",
+   "Pending conditions for the bullish scenario"
+  ],
+  [
+   "BULL senaryosu: değerlendirilemiyor",
+   "Bullish scenario: cannot be assessed"
+  ],
+  [
+   "Bekleyen bir teyit koşulu yok.",
+   "No confirmation condition is pending."
+  ],
+  [
+   "Bollinger alt",
+   "Bollinger lower"
+  ],
+  [
+   "Bollinger orta",
+   "Bollinger middle"
+  ],
+  [
+   "Bollinger üst",
+   "Bollinger upper"
+  ],
+  [
+   "Büyük çelişki yokluğu: sağlandı.",
+   "No major contradiction: met."
+  ],
+  [
+   "Destek/direnç ölçülemedi, bu yüzden puana katılmadı.",
+   "Support/resistance could not be measured, so it was not scored."
+  ],
+  [
+   "Değerlendirme için yeterli veri yok.",
+   "There is not enough data for an assessment."
+  ],
+  [
+   "Doğrulanmış kontrat bilgisi yok (çarpan, tik büyüklüğü).",
+   "No verified contract metadata (multiplier, tick size)."
+  ],
+  [
+   "Doğrulanmış kontrat bilgisi yok (çarpan, tik büyüklüğü). Hesap bakiyesi girilmedi. Risk ayarları girilmedi. Planlanan giriş fiyatı girilmedi. Stop fiyatı girilmedi.",
+   "No verified contract metadata (multiplier, tick size). No account balance was entered. No risk settings were entered. No planned entry price was entered. No stop price was entered."
+  ],
+  [
+   "Düşüş kanıtları",
+   "Bearish evidence"
+  ],
+  [
+   "Gerçek aralık",
+   "True range"
+  ],
+  [
+   "Giriş Kalitesi 39/100",
+   "Entry Quality 39/100"
+  ],
+  [
+   "Giriş Kalitesi 45/100",
+   "Entry Quality 45/100"
+  ],
+  [
+   "Giriş ve zarar kes seviyeleri fiyat adımına uygun.",
+   "Entry and stop-loss levels are on the tick grid."
+  ],
+  [
+   "Giriş yapısı: puanın bir kısmı alındı.",
+   "Entry structure: part of its points awarded."
+  ],
+  [
+   "Giriş zaman dilimi uyumu henüz değerlendirilemedi.",
+   "Entry timeframe agreement: could not be assessed yet."
+  ],
+  [
+   "Giriş zaman dilimi uyumu: değerlendirilemedi.",
+   "Entry timeframe agreement: could not be assessed."
+  ],
+  [
+   "Giriş/zarar kes seviyelerinin fiyat adımına uygunluğu doğrulanamadı.",
+   "Whether the entry/stop-loss levels are on the tick grid could not be verified."
+  ],
+  [
+   "Göreli hacim",
+   "Relative volume"
+  ],
+  [
+   "Hacim ivmesi",
+   "Volume acceleration"
+  ],
+  [
+   "Hacim ortalaması",
+   "Volume average"
+  ],
+  [
+   "Hacim teyidi ölçülemedi, bu yüzden puana katılmadı.",
+   "Volume confirmation could not be measured, so it was not scored."
+  ],
+  [
+   "Hacim ölçülemedi, bu yüzden puana katılmadı.",
+   "Volume could not be measured, so it was not scored."
+  ],
+  [
+   "Hareketin uzaması: puanın bir kısmı alındı.",
+   "Move extension: part of its points awarded."
+  ],
+  [
+   "Hesap bakiyesi girilmedi.",
+   "No account balance was entered."
+  ],
+  [
+   "Hesap bu işleme izin vermiyor.",
+   "The account does not permit this trade."
+  ],
+  [
+   "Hiçbir zaman diliminde düşüş yönünde kanıt bulunamadı.",
+   "No bearish evidence was found on any timeframe."
+  ],
+  [
+   "Kontrat başına zarar",
+   "Loss per contract"
+  ],
+  [
+   "Kontrat bilgisi doğrulanmamış; pozisyon büyüklüğü hesaplanamaz.",
+   "Contract metadata is not verified; position size cannot be calculated."
+  ],
+  [
+   "Kurulum Kalitesi 21/100 (bearish)",
+   "Setup Quality 21/100 (bearish)"
+  ],
+  [
+   "Kurulum Kalitesi 48/100 (bullish)",
+   "Setup Quality 48/100 (bullish)"
+  ],
+  [
+   "Kurulum zaman dilimi uyumu henüz değerlendirilemedi.",
+   "Setup timeframe agreement: could not be assessed yet."
+  ],
+  [
+   "Kurulum zaman dilimi uyumu: değerlendirilemedi.",
+   "Setup timeframe agreement: could not be assessed."
+  ],
+  [
+   "Kırılım/yeniden test sonucu henüz değerlendirilemedi.",
+   "Breakout/retest outcome: could not be assessed yet."
+  ],
+  [
+   "Kırılım/yeniden test sonucu: değerlendirilemedi.",
+   "Breakout/retest outcome: could not be assessed."
+  ],
+  [
+   "Kırılım/yeniden test ölçülemedi, bu yüzden puana katılmadı.",
+   "Breakout/retest could not be measured, so it was not scored."
+  ],
+  [
+   "MACD sinyal",
+   "MACD signal"
+  ],
+  [
+   "Momentum bağlamı: puanın bir kısmı alındı.",
+   "Momentum context: part of its points awarded."
+  ],
+  [
+   "Momentum: puanın bir kısmı alındı.",
+   "Momentum: part of its points awarded."
+  ],
+  [
+   "Momentum: puanın hiç alındı.",
+   "Momentum: none of its points awarded."
+  ],
+  [
+   "NEUTRAL senaryosu",
+   "Neutral scenario"
+  ],
+  [
+   "NEUTRAL senaryosu: geçerli değil",
+   "Neutral scenario: not active"
+  ],
+  [
+   "Piyasa yapısı: puanın hiç alındı.",
+   "Market structure: none of its points awarded."
+  ],
+  [
+   "Planlanan giriş fiyatı girilmedi.",
+   "No planned entry price was entered."
+  ],
+  [
+   "Pozisyon büyüklüğü",
+   "Position size"
+  ],
+  [
+   "Pozisyon büyüklüğü hesaplanamadı.",
+   "Position size could not be calculated."
+  ],
+  [
+   "Pozisyon büyüklüğü için belirlenemedi.",
+   "Position sizing: undetermined."
+  ],
+  [
+   "Pozisyon büyüklüğü için geçersiz.",
+   "Position sizing: invalid."
+  ],
+  [
+   "Pozisyon büyüklüğü için izin verildi.",
+   "Position sizing: allowed."
+  ],
+  [
+   "Pozisyon büyüklüğü için izin verilmedi.",
+   "Position sizing: not permitted."
+  ],
+  [
+   "Pozisyon büyüklüğü: 0",
+   "Position size: 0"
+  ],
+  [
+   "Pozisyon büyüklüğü: 20",
+   "Position size: 20"
+  ],
+  [
+   "Pozisyon büyüklüğü: 4",
+   "Position size: 4"
+  ],
+  [
+   "Pozisyon büyüklüğü: None",
+   "Position size: could not be determined"
+  ],
+  [
+   "Pozisyon büyüklüğü: None",
+   "Position size: not calculated because the sizing inputs are invalid"
+  ],
+  [
+   "Rejim uygunluğu: puanın bir kısmı alındı.",
+   "Regime suitability: part of its points awarded."
+  ],
+  [
+   "Risk ayarları girilmedi.",
+   "No risk settings were entered."
+  ],
+  [
+   "Risk tutarı",
+   "Risk amount"
+  ],
+  [
+   "Senaryo durumu: değerlendirilemiyor.",
+   "Scenario state: cannot be assessed."
+  ],
+  [
+   "Senaryo durumu: geçerli değil.",
+   "Scenario state: not active."
+  ],
+  [
+   "Seviye yakınlığı ölçülemedi, bu yüzden puana katılmadı.",
+   "Level proximity could not be measured, so it was not scored."
+  ],
+  [
+   "Stop fiyatı girilmedi.",
+   "No stop price was entered."
+  ],
+  [
+   "Stop mesafesi",
+   "Stop distance"
+  ],
+  [
+   "Tek sözleşmenin zarar kes seviyesine kadarki kaybı, ayrılan risk bütçesiyle karşılaştırıldı.",
+   "The loss on one contract down to the stop-loss was compared with the allocated risk budget."
+  ],
+  [
+   "Teminat durumu biliniyor ve hesaba katıldı.",
+   "The margin position is known and was taken into account."
+  ],
+  [
+   "Teminat durumu doğrulanamadı; bu bir kısıtın karşılandığı anlamına gelmez.",
+   "The margin position could not be verified; this does not mean a constraint is satisfied."
+  ],
+  [
+   "Trend uyumu: puanın hiç alındı.",
+   "Trend alignment: none of its points awarded."
+  ],
+  [
+   "Trend uyumu: puanın tamamı alındı.",
+   "Trend alignment: all of its points awarded."
+  ],
+  [
+   "VWAP ilişkisi: puanın bir kısmı alındı.",
+   "VWAP relationship: part of its points awarded."
+  ],
+  [
+   "VWAP ilişkisi: puanın hiç alındı.",
+   "VWAP relationship: none of its points awarded."
+  ],
+  [
+   "Veri bütünlüğü: puanın bir kısmı alındı.",
+   "Data completeness: part of its points awarded."
+  ],
+  [
+   "Yapı desteği henüz sağlanmadı.",
+   "Structural support: not met yet."
+  ],
+  [
+   "Yapı desteği: sağlanmadı.",
+   "Structural support: not met."
+  ],
+  [
+   "Yükseliş kanıtları",
+   "Bullish evidence"
+  ],
+  [
+   "Zaman dilimi kapsamı: puanın hiç alındı.",
+   "Timeframe coverage: none of its points awarded."
+  ],
+  [
+   "Zaman dilimi uyumu ölçülemedi, bu yüzden puana katılmadı.",
+   "Timeframe alignment could not be measured, so it was not scored."
+  ],
+  [
+   "margin_feasibility=MISSING, maximum_by_margin=None",
+   "margin_feasibility=MISSING, maximum_by_margin=unknown"
+  ],
+  [
+   "Çelişki yükü: puanın tamamı alındı.",
+   "Contradiction burden: all of its points awarded."
+  ],
+  [
+   "İzin verilen kontrat",
+   "Allowed contracts"
+  ],
+  [
+   "İşlem Yok: engelleyici bulgular",
+   "No Trade: blocking findings"
+  ]
+ ]
+}

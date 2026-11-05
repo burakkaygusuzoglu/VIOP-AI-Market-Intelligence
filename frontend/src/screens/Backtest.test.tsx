@@ -280,7 +280,7 @@ afterEach(() => {
 async function show(mode: 'BEGINNER' | 'PRO' = 'BEGINNER', routes: Routes = HAPPY) {
   stubApi(routes);
   const view = render(<BacktestScreen mode={mode} />);
-  await screen.findByRole('heading', { name: /dönük test/ });
+  await screen.findByRole('heading', { name: /Backtesting/ });
   return view;
 }
 
@@ -288,21 +288,23 @@ describe('the workspace states what it is', () => {
   it('says the trades are simulated and the past guarantees nothing', async () => {
     await show();
 
-    expect(screen.getAllByText(/simülasyondur/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/gelecekteki getiriyi/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/simulated/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/future returns/).length).toBeGreaterThan(0);
   });
 
   it('never claims the reference strategy is profitable', async () => {
     await show();
 
-    expect(document.body.textContent).not.toMatch(/kârlı|karlı|kazandırır|garanti eder/i);
+    expect(document.body.textContent).not.toMatch(
+      /kârlı|karlı|kazandırır|garanti eder|is profitable|guarantees (future )?returns|will make money/i,
+    );
   });
 
   it('offers no optimiser, sweep or ranking control', async () => {
     await show();
 
     expect(document.body.textContent).not.toMatch(
-      /optimiz|tarama|sıralama tablosu|en iyi strateji/i,
+      /optimiz|optimis|tarama|sıralama tablosu|en iyi strateji|parameter sweep|leaders?board|best strategy/i,
     );
   });
 });
@@ -311,18 +313,18 @@ describe('the configuration form', () => {
   it('labels every control', async () => {
     await show();
 
-    expect(screen.getByLabelText(/veri seti/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/zaman dilimi/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/langıç/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/büyüklüğü/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/başına risk/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Historical dataset/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Driver timeframe/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Start$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Account size/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Risk per trade/i)).toBeInTheDocument();
   });
 
   it('shows the registered strategy and marks its parameters fixed', async () => {
     await show();
 
     expect(await screen.findByText(/EMA 9\/20 crossover/)).toBeInTheDocument();
-    expect(screen.getByText(/kod içinde sabittir/i)).toBeInTheDocument();
+    expect(screen.getByText(/fixed in code/i)).toBeInTheDocument();
     expect(screen.getAllByText('sabit').length).toBeGreaterThan(0);
   });
 
@@ -336,8 +338,8 @@ describe('the configuration form', () => {
   it('warns that an unmodelled fee is not a zero fee', async () => {
     await show();
 
-    expect(screen.getByText(/net sonuç hiç raporlanmaz/i)).toBeInTheDocument();
-    expect(screen.getByText(/sıfır maliyet demek değildir/i)).toBeInTheDocument();
+    expect(screen.getByText(/no net result is reported at all/i)).toBeInTheDocument();
+    expect(screen.getByText(/not a zero cost/i)).toBeInTheDocument();
   });
 });
 
@@ -353,8 +355,8 @@ describe('when the deployment cannot price a trade', () => {
       },
     });
 
-    expect(await screen.findByText(/anda kullanılamıyor/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /çalıştır/ })).toBeDisabled();
+    expect(await screen.findByText(/currently unavailable/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Run backtest/ })).toBeDisabled();
   });
 
   it('shows the refusal code only in pro mode', async () => {
@@ -375,15 +377,15 @@ describe('when the deployment cannot price a trade', () => {
 describe('run status presentation', () => {
   it('shows a completed run as final and renders the phase 10 metrics', async () => {
     await show('PRO', HAPPY);
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 
-    expect(await screen.findByText('Tamamlandı')).toBeInTheDocument();
+    expect(await screen.findByText('Completed')).toBeInTheDocument();
     // The metrics themselves are rendered by Phase 10's own component; what
     // matters here is that the screen handed it the payload rather than
     // deriving one.
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: /performans/i })).toBeInTheDocument(),
+      expect(screen.getByRole('heading', { name: /performance/i })).toBeInTheDocument(),
     );
   });
 
@@ -396,12 +398,12 @@ describe('run status presentation', () => {
         totals: { ...runPayload().totals, result_digest: null },
       }),
     });
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 
-    expect(await screen.findByText(/kalmış olabilir/i)).toBeInTheDocument();
-    expect(screen.getByText(/kesinleşmiş bir performans raporu yok/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /sonlandır/ })).toBeInTheDocument();
+    expect(await screen.findByText(/may have been interrupted/i)).toBeInTheDocument();
+    expect(screen.getByText(/no final performance report/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Close run/ })).toBeInTheDocument();
   });
 
   it('shows a failed run without fabricating a report', async () => {
@@ -414,11 +416,11 @@ describe('run status presentation', () => {
         failure_reason: 'this run was left unfinished by an interruption',
       }),
     });
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 
-    expect(await screen.findByText(/koşu tamamlanmadı/i)).toBeInTheDocument();
-    expect(screen.getByText(/sıfır değildir/i)).toBeInTheDocument();
+    expect(await screen.findByText(/run did not complete/i)).toBeInTheDocument();
+    expect(screen.getByText(/they are not zero/i)).toBeInTheDocument();
     expect(screen.getByText('INTERRUPTED')).toBeInTheDocument();
   });
 });
@@ -426,53 +428,53 @@ describe('run status presentation', () => {
 describe('the decision trace', () => {
   it('shows refusals as refusals, not as trades', async () => {
     await show('PRO', HAPPY);
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
-    await userEvent.click(screen.getByRole('tab', { name: 'Karar izi' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Decision trace' }));
 
-    expect(await screen.findByText('Risk reddetti')).toBeInTheDocument();
-    expect(screen.getByText('Sinyal yok')).toBeInTheDocument();
-    expect(screen.getByText(/reddediliş işlem değildir/)).toBeInTheDocument();
+    expect(await screen.findByText('Refused by risk')).toBeInTheDocument();
+    expect(screen.getByText('No signal')).toBeInTheDocument();
+    expect(screen.getByText(/A refusal is not a\s+trade/)).toBeInTheDocument();
   });
 
   it('says how much of the trace it is showing', async () => {
     await show('PRO', HAPPY);
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
-    await userEvent.click(screen.getByRole('tab', { name: 'Karar izi' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Decision trace' }));
 
-    expect(await screen.findByText(/171 karar kaydından/)).toBeInTheDocument();
+    expect(await screen.findByText(/of 171/)).toBeInTheDocument();
   });
 });
 
 describe('positions', () => {
   it('shows an unmodelled fee as unmodelled rather than as zero', async () => {
     await show('PRO', HAPPY);
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
-    await userEvent.click(screen.getByRole('tab', { name: 'Pozisyonlar' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Positions' }));
 
-    expect(await screen.findByText('komisyon modellenmedi')).toBeInTheDocument();
+    expect(await screen.findByText('fees not modelled')).toBeInTheDocument();
     expect(screen.getByText('60')).toBeInTheDocument();
   });
 
   it('opens a position ledger on request', async () => {
     await show('PRO', HAPPY);
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
-    await userEvent.click(screen.getByRole('tab', { name: 'Pozisyonlar' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Defteri aç' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Positions' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Open ledger' }));
 
     expect(await screen.findByText('ENTRY_FILLED')).toBeInTheDocument();
-    expect(screen.getByText(/8 kayıttan ilk 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/First 1 of 8 entries/i)).toBeInTheDocument();
   });
 });
 
 describe('beginner and pro show the same truth', () => {
   it('pro adds identifiers without changing the numbers', async () => {
     await show('PRO', HAPPY);
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 
     expect(await screen.findByText('BC-' + 'b'.repeat(32))).toBeInTheDocument();
     expect(screen.getByText('BD-' + 'c'.repeat(32))).toBeInTheDocument();
@@ -481,7 +483,7 @@ describe('beginner and pro show the same truth', () => {
   it('beginner explains the rules without exposing digests', async () => {
     await show('BEGINNER', HAPPY);
 
-    expect(screen.getByText(/yapay zekâ değil/)).toBeInTheDocument();
+    expect(screen.getByText(/not from AI/)).toBeInTheDocument();
     expect(screen.queryByText('BC-' + 'b'.repeat(32))).not.toBeInTheDocument();
   });
 });
@@ -493,7 +495,7 @@ describe('empty states are truthful', () => {
       datasets: { items: [], total: 0, offset: 0, limit: 25 },
     });
 
-    expect(await screen.findByText(/veri seti yok/)).toBeInTheDocument();
+    expect(await screen.findByText(/No stored historical dataset/)).toBeInTheDocument();
   });
 
   it('says when no run has been made', async () => {
@@ -501,9 +503,9 @@ describe('empty states are truthful', () => {
       ...HAPPY,
       runList: { items: [], total: 0, offset: 0, limit: 20 },
     });
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
 
-    expect(screen.getByText(/test çalıştırılmadı/)).toBeInTheDocument();
+    expect(screen.getByText(/No backtest has been run yet/)).toBeInTheDocument();
   });
 
   it('does not show a trace or positions for an unfinished run', async () => {
@@ -511,11 +513,11 @@ describe('empty states are truthful', () => {
       ...HAPPY,
       run: runPayload({ status: 'PENDING', results_are_final: false }),
     });
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
-    await userEvent.click(screen.getByRole('tab', { name: 'Karar izi' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Decision trace' }));
 
-    expect(screen.getByText(/yalnızca tamamlanmış bir koşu için gösterilir/i)).toBeInTheDocument();
+    expect(screen.getByText(/shown only for a completed run/i)).toBeInTheDocument();
   });
 });
 
@@ -536,16 +538,16 @@ describe('accessibility', () => {
 
   it('gives every table a caption', async () => {
     await show('PRO');
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
 
     const table = screen.getByRole('table');
-    expect(within(table).getByText('Çalıştırılan testler')).toBeInTheDocument();
+    expect(within(table).getByText('Backtests run')).toBeInTheDocument();
   });
 
   it('does not carry outcome in colour alone', async () => {
     await show('PRO');
-    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
 
-    expect(screen.getByText('Tamamlandı')).toBeInTheDocument();
+    expect(screen.getByText('Completed')).toBeInTheDocument();
   });
 });

@@ -126,8 +126,7 @@ class Explanation:
 
     topic: WhyTopic
     subject: str
-    """What is being explained, in Turkish - "Yükseliş senaryosu", "Kurulum
-    kalitesi 72/100"."""
+    """What is being explained - "Bullish scenario", "Setup Quality 72/100"."""
 
     reasons: tuple[Reason, ...] = ()
     available: bool = True
@@ -169,11 +168,11 @@ class Explanation:
 # ----------------------------------------------------------------------
 
 _DIRECTION_WORD = {
-    EvidenceDirection.BULLISH: "yükseliş",
-    EvidenceDirection.BEARISH: "düşüş",
+    EvidenceDirection.BULLISH: "bullish",
+    EvidenceDirection.BEARISH: "bearish",
 }
 
-_STRENGTH_WORD = {"WEAK": "zayıf", "MODERATE": "orta", "STRONG": "güçlü"}
+_STRENGTH_WORD = {"WEAK": "weak", "MODERATE": "moderate", "STRONG": "strong"}
 
 
 def why_direction(analysis: MultiTimeframeAnalysis, direction: EvidenceDirection) -> Explanation:
@@ -196,25 +195,25 @@ def why_direction(analysis: MultiTimeframeAnalysis, direction: EvidenceDirection
     if not groups:
         return Explanation.unavailable(
             topic,
-            f"{word.capitalize()} kanıtları",
-            f"Hiçbir zaman diliminde {word} yönünde kanıt bulunamadı.",
+            f"{word.capitalize()} evidence",
+            f"No {word} evidence was found on any timeframe.",
         )
 
     reasons = tuple(_group_reason(group, word) for group in groups)
-    return Explanation(topic=topic, subject=f"{word.capitalize()} kanıtları", reasons=reasons)
+    return Explanation(topic=topic, subject=f"{word.capitalize()} evidence", reasons=reasons)
 
 
 def _group_reason(group: EvidenceGroup, word: str) -> Reason:
     """One fused group, rendered for both audiences."""
     where = group.items[0].timeframe.value if group.items[0].timeframe else ""
-    graded = _STRENGTH_WORD.get(group.strength.value, "belirsiz") if group.strength else None
-    strength_note = graded if graded else "derecelendirilmedi"
+    graded = _STRENGTH_WORD.get(group.strength.value, "unclear") if group.strength else None
+    strength_note = graded if graded else "not graded"
 
     return Reason(
         code=f"{group.role.value if group.role else 'CONTRACT'}:{group.category.value}",
         source=ReasonSource.EVIDENCE,
         beginner=(
-            f"{where} {group.category.value.lower()} {word} yönünü destekliyor ({strength_note})."
+            f"{where} {group.category.value.lower()} supports the {word} side ({strength_note})."
         ).strip(),
         pro=(
             f"{group.category.value} @ {group.role.value if group.role else '-'}: "
@@ -267,40 +266,40 @@ def _component_reason(score: ScoredComponent, name: str, source: ReasonSource) -
         return Reason(
             code=name,
             source=source,
-            beginner=f"{_readable(name)} ölçülemedi, bu yüzden puana katılmadı.",
+            beginner=f"{_readable(name)} could not be measured, so it was not scored.",
             pro=f"{name}: UNAVAILABLE, weight={score.weight} excluded. {score.reason}",
             severity=ReasonSeverity.NOTABLE,
         )
 
     awarded = score.awarded or 0
-    share = "tamamı" if awarded == score.weight else ("hiç" if awarded == 0 else "bir kısmı")
+    share = "all" if awarded == score.weight else ("none" if awarded == 0 else "part")
     return Reason(
         code=name,
         source=source,
-        beginner=f"{_readable(name)}: puanın {share} alındı.",
+        beginner=f"{_readable(name)}: {share} of its points awarded.",
         pro=f"{name}: {awarded}/{score.weight}. {score.reason}",
         severity=ReasonSeverity.INFO if awarded else ReasonSeverity.NOTABLE,
     )
 
 
 _READABLE: dict[str, str] = {
-    "TREND_ALIGNMENT": "Trend uyumu",
-    "MARKET_STRUCTURE": "Piyasa yapısı",
+    "TREND_ALIGNMENT": "Trend alignment",
+    "MARKET_STRUCTURE": "Market structure",
     "MOMENTUM": "Momentum",
-    "VOLUME": "Hacim",
-    "SUPPORT_RESISTANCE": "Destek/direnç",
-    "TIMEFRAME_ALIGNMENT": "Zaman dilimi uyumu",
-    "TIMEFRAME_COVERAGE": "Zaman dilimi kapsamı",
-    "REGIME_SUITABILITY": "Rejim uygunluğu",
-    "CONTRADICTION_BURDEN": "Çelişki yükü",
-    "DATA_AVAILABILITY": "Veri bütünlüğü",
-    "ENTRY_STRUCTURE": "Giriş yapısı",
-    "LEVEL_PROXIMITY": "Seviye yakınlığı",
-    "BREAKOUT_RETEST": "Kırılım/yeniden test",
-    "VOLUME_CONFIRMATION": "Hacim teyidi",
-    "MOMENTUM_CONTEXT": "Momentum bağlamı",
-    "VWAP_RELATIONSHIP": "VWAP ilişkisi",
-    "EXTENSION": "Hareketin uzaması",
+    "VOLUME": "Volume",
+    "SUPPORT_RESISTANCE": "Support/resistance",
+    "TIMEFRAME_ALIGNMENT": "Timeframe alignment",
+    "TIMEFRAME_COVERAGE": "Timeframe coverage",
+    "REGIME_SUITABILITY": "Regime suitability",
+    "CONTRADICTION_BURDEN": "Contradiction burden",
+    "DATA_AVAILABILITY": "Data completeness",
+    "ENTRY_STRUCTURE": "Entry structure",
+    "LEVEL_PROXIMITY": "Level proximity",
+    "BREAKOUT_RETEST": "Breakout/retest",
+    "VOLUME_CONFIRMATION": "Volume confirmation",
+    "MOMENTUM_CONTEXT": "Momentum context",
+    "VWAP_RELATIONSHIP": "VWAP relationship",
+    "EXTENSION": "Move extension",
 }
 
 
@@ -350,22 +349,28 @@ def why_entry_quality(entry: EntryQuality) -> Explanation:
 # ----------------------------------------------------------------------
 
 _STATE_WORD = {
-    ScenarioState.UNAVAILABLE: "değerlendirilemiyor",
-    ScenarioState.INACTIVE: "geçerli değil",
-    ScenarioState.FORMING: "oluşuyor",
-    ScenarioState.WAITING_FOR_CONFIRMATION: "teyit bekliyor",
-    ScenarioState.CONFIRMED: "teyit edilmiş",
+    ScenarioState.UNAVAILABLE: "cannot be assessed",
+    ScenarioState.INACTIVE: "not active",
+    ScenarioState.FORMING: "forming",
+    ScenarioState.WAITING_FOR_CONFIRMATION: "waiting for confirmation",
+    ScenarioState.CONFIRMED: "confirmed",
 }
+
+_CASE_WORD = {"BULL": "Bullish", "BEAR": "Bearish", "NEUTRAL": "Neutral"}
+
+
+def _case_word(case: str) -> str:
+    return _CASE_WORD.get(case, case)
 
 
 def why_scenario_state(scenario: Scenario) -> Explanation:
     """Why the case stands where it does - never what to do about it."""
-    subject = f"{scenario.case.value} senaryosu: {_STATE_WORD[scenario.state]}"
+    subject = f"{_case_word(scenario.case.value)} scenario: {_STATE_WORD[scenario.state]}"
     reasons = [
         Reason(
             code=f"STATE:{scenario.state.value}",
             source=ReasonSource.SCENARIO_REQUIREMENT,
-            beginner=f"Senaryo durumu: {_STATE_WORD[scenario.state]}.",
+            beginner=f"Scenario state: {_STATE_WORD[scenario.state]}.",
             pro=f"state={scenario.state.value}. {scenario.reason}",
         )
     ]
@@ -385,15 +390,20 @@ def why_scenario_state(scenario: Scenario) -> Explanation:
 
 
 _REQUIREMENT_WORD: dict[str, str] = {
-    "BIAS_TIMEFRAME_AGREES": "Ana yön zaman dilimi uyumu",
-    "SETUP_TIMEFRAME_AGREES": "Kurulum zaman dilimi uyumu",
-    "ENTRY_TIMEFRAME_AGREES": "Giriş zaman dilimi uyumu",
-    "NO_MAJOR_CONTRADICTION": "Büyük çelişki yokluğu",
-    "STRUCTURE_SUPPORTS": "Yapı desteği",
-    "BREAKOUT_OR_RETEST_RESOLVED": "Kırılım/yeniden test sonucu",
+    "BIAS_TIMEFRAME_AGREES": "Bias timeframe agreement",
+    "SETUP_TIMEFRAME_AGREES": "Setup timeframe agreement",
+    "ENTRY_TIMEFRAME_AGREES": "Entry timeframe agreement",
+    "NO_MAJOR_CONTRADICTION": "No major contradiction",
+    "STRUCTURE_SUPPORTS": "Structural support",
+    "BREAKOUT_OR_RETEST_RESOLVED": "Breakout/retest outcome",
 }
 
-_STATUS_WORD = {"MET": "sağlandı", "UNMET": "sağlanmadı", "UNKNOWN": "değerlendirilemedi"}
+_STATUS_WORD = {"MET": "met", "UNMET": "not met", "UNKNOWN": "could not be assessed"}
+_PENDING_STATUS_WORD = {"UNMET": "not met yet", "UNKNOWN": "could not be assessed yet"}
+
+
+def _pending_word(status: str) -> str:
+    return _PENDING_STATUS_WORD.get(status, _status_word(status))
 
 
 def _requirement_word(code: str) -> str:
@@ -414,18 +424,18 @@ def why_pending_confirmation(scenario: Scenario) -> Explanation:
     if not outstanding:
         return Explanation.unavailable(
             WhyTopic.PENDING_CONFIRMATION,
-            f"{scenario.case.value} senaryosu",
-            "Bekleyen bir teyit koşulu yok.",
+            f"{_case_word(scenario.case.value)} scenario",
+            "No confirmation condition is pending.",
         )
     return Explanation(
         topic=WhyTopic.PENDING_CONFIRMATION,
-        subject=f"{scenario.case.value} senaryosu için bekleyen koşullar",
+        subject=f"Pending conditions for the {_case_word(scenario.case.value).lower()} scenario",
         reasons=tuple(
             Reason(
                 code=item.code.value,
                 source=ReasonSource.SCENARIO_REQUIREMENT,
                 beginner=(
-                    f"{_requirement_word(item.code.value)} henüz {_status_word(item.status.value)}."
+                    f"{_requirement_word(item.code.value)}: {_pending_word(item.status.value)}."
                 ),
                 pro=f"{item.code.value}={item.status.value}. {item.reason}",
                 severity=ReasonSeverity.NOTABLE,
@@ -440,9 +450,9 @@ def why_pending_confirmation(scenario: Scenario) -> Explanation:
 # ----------------------------------------------------------------------
 
 _SEVERITY_WORD = {
-    ContradictionSeverity.MINOR: "küçük",
-    ContradictionSeverity.MODERATE: "dikkate değer",
-    ContradictionSeverity.MAJOR: "büyük",
+    ContradictionSeverity.MINOR: "minor",
+    ContradictionSeverity.MODERATE: "notable",
+    ContradictionSeverity.MAJOR: "major",
 }
 
 
@@ -454,7 +464,8 @@ def why_contradiction(contradiction: Contradiction) -> Explanation:
             code=contradiction.contradiction_type.value,
             source=ReasonSource.CONTRADICTION,
             beginner=(
-                f"{frames} arasında {_SEVERITY_WORD[contradiction.severity]} bir çelişki var."
+                f"There is a {_SEVERITY_WORD[contradiction.severity]} contradiction "
+                f"between {frames}."
             ),
             pro=f"{contradiction.contradiction_type.value} "
             f"[{contradiction.severity.value}] {contradiction.reason}",
@@ -504,7 +515,7 @@ def why_zone(zone: Zone) -> Explanation:
         Reason(
             code="TOUCHES",
             source=ReasonSource.STRUCTURE,
-            beginner=f"Fiyat bu bölgeye {len(zone.touches)} kez tepki verdi.",
+            beginner=f"Price has reacted to this zone {len(zone.touches)} time(s).",
             pro=f"touches={len(zone.touches)} at "
             f"{[item.pivot_index for item in zone.touches]}, band={zone.low}-{zone.high}",
             severity=ReasonSeverity.INFO,
@@ -513,8 +524,8 @@ def why_zone(zone: Zone) -> Explanation:
             code="ZONE_SCORE",
             source=ReasonSource.STRUCTURE,
             beginner=(
-                "Bölgenin gücü dokunma sayısı, tazelik, tepki büyüklüğü ve hacimden "
-                "hesaplanır. Bu bir olasılık değildir."
+                "Zone strength is computed from touch count, recency, reaction size "
+                "and volume. It is not a probability."
             ),
             pro=(
                 f"strength={zone.strength:.3f} "
@@ -524,9 +535,7 @@ def why_zone(zone: Zone) -> Explanation:
             severity=ReasonSeverity.INFO,
         ),
     )
-    return Explanation(
-        topic=topic, subject=f"{name} bölgesi {zone.low}-{zone.high}", reasons=reasons
-    )
+    return Explanation(topic=topic, subject=f"{name} zone {zone.low}-{zone.high}", reasons=reasons)
 
 
 # ----------------------------------------------------------------------
@@ -534,10 +543,10 @@ def why_zone(zone: Zone) -> Explanation:
 # ----------------------------------------------------------------------
 
 _OUTCOME_WORD = {
-    SizingOutcome.ALLOWED: "izin verildi",
-    SizingOutcome.NOT_PERMITTED: "izin verilmedi",
-    SizingOutcome.INVALID: "geçersiz",
-    SizingOutcome.UNDETERMINED: "belirlenemedi",
+    SizingOutcome.ALLOWED: "allowed",
+    SizingOutcome.NOT_PERMITTED: "not permitted",
+    SizingOutcome.INVALID: "invalid",
+    SizingOutcome.UNDETERMINED: "undetermined",
 }
 
 
@@ -552,7 +561,7 @@ def why_position_size(sizing: PositionSizing) -> Explanation:
         Reason(
             code=f"OUTCOME:{sizing.outcome.value}",
             source=ReasonSource.RISK_ENGINE,
-            beginner=f"Pozisyon büyüklüğü için {_OUTCOME_WORD[sizing.outcome]}.",
+            beginner=f"Position sizing: {_OUTCOME_WORD[sizing.outcome]}.",
             pro=f"outcome={sizing.outcome.value}. {sizing.reason}",
             severity=(
                 ReasonSeverity.CRITICAL
@@ -568,8 +577,8 @@ def why_position_size(sizing: PositionSizing) -> Explanation:
                 code="RISK_BUDGET",
                 source=ReasonSource.RISK_ENGINE,
                 beginner=(
-                    "Tek sözleşmenin zarar kes seviyesine kadarki kaybı, ayrılan risk "
-                    "bütçesiyle karşılaştırıldı."
+                    "The loss on one contract down to the stop-loss was compared with "
+                    "the allocated risk budget."
                 ),
                 pro=(
                     f"risk_amount={sizing.risk_amount}, "
@@ -585,13 +594,16 @@ def why_position_size(sizing: PositionSizing) -> Explanation:
             code=f"MARGIN:{sizing.margin_feasibility.value}",
             source=ReasonSource.RISK_ENGINE,
             beginner=(
-                "Teminat durumu biliniyor ve hesaba katıldı."
+                "The margin position is known and was taken into account."
                 if sizing.margin_feasibility.value == "KNOWN"
-                else "Teminat durumu doğrulanamadı; bu bir kısıtın karşılandığı anlamına gelmez."
+                else (
+                    "The margin position could not be verified; "
+                    "this does not mean a constraint is satisfied."
+                )
             ),
             pro=(
                 f"margin_feasibility={sizing.margin_feasibility.value}, "
-                f"maximum_by_margin={sizing.maximum_by_margin}"
+                f"maximum_by_margin={_or_unknown(sizing.maximum_by_margin)}"
             ),
             severity=(
                 ReasonSeverity.INFO
@@ -605,9 +617,11 @@ def why_position_size(sizing: PositionSizing) -> Explanation:
             code=f"TICK:{sizing.tick_feasibility.value}",
             source=ReasonSource.RISK_ENGINE,
             beginner=(
-                "Giriş ve zarar kes seviyeleri fiyat adımına uygun."
+                "Entry and stop-loss levels are on the tick grid."
                 if sizing.tick_feasibility.value == "ON_GRID"
-                else "Giriş/zarar kes seviyelerinin fiyat adımına uygunluğu doğrulanamadı."
+                else (
+                    "Whether the entry/stop-loss levels are on the tick grid could not be verified."
+                )
             ),
             pro=f"tick_feasibility={sizing.tick_feasibility.value}",
             severity=(
@@ -619,9 +633,32 @@ def why_position_size(sizing: PositionSizing) -> Explanation:
     )
     return Explanation(
         topic=WhyTopic.POSITION_SIZE,
-        subject=f"Pozisyon büyüklüğü: {sizing.allowed_contracts}",
+        subject=f"Position size: {_size_word(sizing)}",
         reasons=tuple(reasons),
     )
+
+
+def _or_unknown(value: object) -> str:
+    """A raw Pro value; an absent one reads ``unknown``, never Python's ``None``."""
+    return "unknown" if value is None else str(value)
+
+
+_NO_SIZE_WORD = {
+    SizingOutcome.UNDETERMINED: "could not be determined",
+    SizingOutcome.INVALID: "not calculated because the sizing inputs are invalid",
+}
+
+
+def _size_word(sizing: PositionSizing) -> str:
+    """The count Phase 3 produced, or why there is none.
+
+    ``allowed_contracts`` is ``None`` under UNDETERMINED and INVALID. That
+    absence is stated in words; it is never printed as a value, and never
+    turned into zero, which would read as a definite "no contracts".
+    """
+    if sizing.allowed_contracts is not None:
+        return str(sizing.allowed_contracts)
+    return _NO_SIZE_WORD.get(sizing.outcome, "could not be determined")
 
 
 def why_risk_findings(assessment: MarginAssessment) -> Explanation:
@@ -634,12 +671,12 @@ def why_risk_findings(assessment: MarginAssessment) -> Explanation:
     if not assessment.warnings:
         return Explanation.unavailable(
             WhyTopic.RISK_FINDING,
-            "Risk uyarıları",
-            "Yapılandırılmış eşiklere göre uyarı üretilmedi.",
+            "Risk warnings",
+            "No warning was raised against the configured thresholds.",
         )
     return Explanation(
         topic=WhyTopic.RISK_FINDING,
-        subject="Risk uyarıları",
+        subject="Risk warnings",
         reasons=tuple(
             Reason(
                 code=item.code.value,
@@ -658,24 +695,24 @@ def why_risk_findings(assessment: MarginAssessment) -> Explanation:
 
 _RISK_BEGINNER: dict[str, str] = {
     "HIGH_MARGIN_UTILIZATION": (
-        "Hesabın teminatının büyük bölümü kullanılmış durumda; hareket alanı azalıyor."
+        "Most of the account's margin is in use; room to manoeuvre is shrinking."
     ),
     "EXCESSIVE_EFFECTIVE_LEVERAGE": (
-        "Pozisyonun kontrol ettiği büyüklük hesaba göre yüksek; küçük fiyat hareketleri "
-        "hesapta büyük değişim yaratır."
+        "The exposure the position controls is large relative to the account; small "
+        "price moves create large changes in the account."
     ),
-    "RISK_LIMIT_EXCEEDED": "Bu işlemin riski, ayarladığınız risk sınırının üzerinde.",
+    "RISK_LIMIT_EXCEEDED": "This trade's risk is above the risk limit you set.",
     "MARGIN_UNKNOWN": (
-        "Teminat durumu doğrulanamadı. Bu, teminatın yeterli olduğu anlamına gelmez."
+        "The margin position could not be verified. This does not mean margin is sufficient."
     ),
     "MARGIN_DEFICIT": (
-        "Kullanılan teminat hesap büyüklüğünü aşmış durumda; hesap teminat açığında."
+        "Margin in use exceeds the account size; the account is in a margin deficit."
     ),
 }
 
 
 def _risk_beginner_text(code: str) -> str:
-    return _RISK_BEGINNER.get(code, f"Risk uyarısı: {code}")
+    return _RISK_BEGINNER.get(code, f"Risk warning: {code}")
 
 
 def why_no_trade_block(assessment: NoTradeAssessment) -> Explanation:
@@ -690,11 +727,11 @@ def why_no_trade_block(assessment: NoTradeAssessment) -> Explanation:
         return Explanation.unavailable(
             WhyTopic.NO_TRADE_BLOCK,
             label(TermKey.NO_TRADE),
-            "Engelleyici bir bulgu yok.",
+            "There is no blocking finding.",
         )
     return Explanation(
         topic=WhyTopic.NO_TRADE_BLOCK,
-        subject=f"{label(TermKey.NO_TRADE)}: engelleyici bulgular",
+        subject=f"{label(TermKey.NO_TRADE)}: blocking findings",
         reasons=tuple(
             Reason(
                 code=item.reason.value,
@@ -710,18 +747,18 @@ def why_no_trade_block(assessment: NoTradeAssessment) -> Explanation:
 
 
 _NO_TRADE_BEGINNER: dict[str, str] = {
-    "CONFLICTING_TIMEFRAMES": "Zaman dilimleri birbiriyle çelişiyor.",
-    "CHAOTIC_REGIME": "Piyasa şu an düzensiz; okunabilir bir yapı yok.",
-    "UNCLEAR_STRUCTURE": "Ana yön okunamıyor.",
-    "BAD_DATA": "Veri bütünlüğü kontrolünden geçmedi.",
-    "POOR_RISK_REWARD": "Risk/ödül oranı ayarlanan alt sınırın altında.",
-    "RISK_NOT_PERMITTED": "Hesap bu işleme izin vermiyor.",
-    "INSUFFICIENT_DATA": "Değerlendirme için yeterli veri yok.",
+    "CONFLICTING_TIMEFRAMES": "The timeframes contradict each other.",
+    "CHAOTIC_REGIME": "The market is currently disorderly; there is no readable structure.",
+    "UNCLEAR_STRUCTURE": "The main direction cannot be read.",
+    "BAD_DATA": "The data did not pass the integrity check.",
+    "POOR_RISK_REWARD": "The risk/reward ratio is below the configured minimum.",
+    "RISK_NOT_PERMITTED": "The account does not permit this trade.",
+    "INSUFFICIENT_DATA": "There is not enough data for an assessment.",
 }
 
 
 def _no_trade_beginner_text(code: str) -> str:
-    return _NO_TRADE_BEGINNER.get(code, f"Engelleyici bulgu: {code}")
+    return _NO_TRADE_BEGINNER.get(code, f"Blocking finding: {code}")
 
 
 # ----------------------------------------------------------------------
@@ -764,8 +801,8 @@ def why_score_changed(before: SetupQuality, after: SetupQuality) -> Explanation:
                 code="SCORING_MODEL",
                 source=ReasonSource.COMPONENT_DELTA,
                 beginner=(
-                    "Puanlama modeli iki ölçüm arasında değişti; puanlar farklı bir "
-                    "toplam üzerinden hesaplandı."
+                    "The scoring model changed between the two measurements; the scores "
+                    "were computed against a different total."
                 ),
                 pro=(
                     f"available_weight {before.available_weight} → "
@@ -784,7 +821,7 @@ def why_score_changed(before: SetupQuality, after: SetupQuality) -> Explanation:
                 Reason(
                     code=f"DELTA:{current.component.value}",
                     source=ReasonSource.COMPONENT_DELTA,
-                    beginner=f"{_readable(current.component.value)} yeni bir bileşen.",
+                    beginner=f"{_readable(current.component.value)} is a new component.",
                     pro=(
                         f"{current.component.value}: absent in the earlier breakdown, "
                         f"now {current.awarded}/{current.weight}"
@@ -802,9 +839,13 @@ def why_score_changed(before: SetupQuality, after: SetupQuality) -> Explanation:
             WhyTopic.SCORE_CHANGE,
             subject,
             (
-                "Bileşen dökümleri aynı; verilen iki ölçüm arasında açıklanabilir bir fark yok."
+                "The component breakdowns are identical; there is no explainable "
+                "difference between the two measurements."
                 if before.score == after.score
-                else "Toplam puan farklı ancak bileşen dökümlerinde fark bulunamadı."
+                else (
+                    "The total score differs, but no difference was found "
+                    "in the component breakdowns."
+                )
             ),
         )
     return Explanation(topic=WhyTopic.SCORE_CHANGE, subject=subject, reasons=tuple(reasons))
@@ -817,7 +858,7 @@ def _delta_reason(previous: ComponentScore, current: ComponentScore) -> Reason:
         return Reason(
             code=f"DELTA:{current.component.value}",
             source=ReasonSource.COMPONENT_DELTA,
-            beginner=f"{name} artık ölçülemiyor.",
+            beginner=f"{name} can no longer be measured.",
             pro=(
                 f"{current.component.value}: {previous.awarded}/{previous.weight} "
                 f"→ UNAVAILABLE. {current.reason}"
@@ -828,7 +869,7 @@ def _delta_reason(previous: ComponentScore, current: ComponentScore) -> Reason:
         return Reason(
             code=f"DELTA:{current.component.value}",
             source=ReasonSource.COMPONENT_DELTA,
-            beginner=f"{name} artık ölçülebiliyor.",
+            beginner=f"{name} can now be measured.",
             pro=(
                 f"{current.component.value}: UNAVAILABLE → "
                 f"{current.awarded}/{current.weight}. {current.reason}"
@@ -838,11 +879,11 @@ def _delta_reason(previous: ComponentScore, current: ComponentScore) -> Reason:
 
     was = previous.awarded or 0
     now = current.awarded or 0
-    direction = "arttı" if now > was else "azaldı"
+    direction = "increased" if now > was else "decreased"
     return Reason(
         code=f"DELTA:{current.component.value}",
         source=ReasonSource.COMPONENT_DELTA,
-        beginner=f"{name} katkısı {direction}.",
+        beginner=f"The contribution of {name} {direction}.",
         pro=(
             f"{current.component.value}: {was}/{previous.weight} → "
             f"{now}/{current.weight} ({now - was:+d}). {current.reason}"

@@ -111,7 +111,7 @@ export function App() {
     mutation.error instanceof ApiError
       ? mutation.error.message
       : mutation.error
-        ? 'Analiz isteği tamamlanamadı.'
+        ? 'The analysis request could not be completed.'
         : null;
 
   return (
@@ -130,7 +130,7 @@ export function App() {
                 setScreen('dashboard');
               }}
             >
-              Panele dön
+              Back to dashboard
             </button>
           )}
           <ModeToggle mode={mode} onChange={setMode} />

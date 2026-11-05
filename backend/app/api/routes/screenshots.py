@@ -64,7 +64,7 @@ def get_analyzer() -> ScreenshotAnalyzer:
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         detail={
             "code": "VISION_NOT_CONFIGURED",
-            "detail": "Görüntü analizi servisi yapılandırılmamış.",
+            "detail": "The vision analysis service is not configured.",
         },
     )
 

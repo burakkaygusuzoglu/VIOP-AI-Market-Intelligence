@@ -151,7 +151,7 @@ export function unavailableSession(overrides: Partial<LiveSessionDto> = {}): Liv
 export function capabilityDto(overrides: Partial<LiveCapabilityDto> = {}): LiveCapabilityDto {
   return {
     state: 'AVAILABLE',
-    detail: 'Borsaya bağlı değildir.',
+    detail: 'Not connected to an exchange.',
     provenance: 'SIMULATED_HISTORICAL_STREAM',
     market_currency: 'HISTORICAL',
     real_exchange_connected: false,

@@ -14,36 +14,36 @@ export const MISSING = '—';
 export type MetricStatus = MetricDto['status'];
 
 export const BASIS_LABEL: Record<string, string> = {
-  REALIZED_GROSS: 'brüt (ücretler hariç)',
-  REALIZED_NET: 'net (ücretler dahil)',
+  REALIZED_GROSS: 'gross (fees excluded)',
+  REALIZED_NET: 'net (fees included)',
 };
 
 export const OUTCOME_LABEL: Record<string, string> = {
-  WIN: 'Kazanç',
-  LOSS: 'Kayıp',
-  BREAKEVEN: 'Başabaş',
+  WIN: 'Win',
+  LOSS: 'Loss',
+  BREAKEVEN: 'Breakeven',
 };
 
 export const POPULATION_LABEL: Record<string, string> = {
-  PENDING_ENTRY: 'Giriş bekliyor',
-  OPEN: 'Açık',
-  PARTIALLY_CLOSED: 'Kısmi kapandı',
-  AMBIGUOUS_HALTED: 'Belirsiz çubuk — donduruldu',
-  CLOSED: 'Kapandı',
-  CANCELLED: 'İptal edildi',
+  PENDING_ENTRY: 'Entry pending',
+  OPEN: 'Open',
+  PARTIALLY_CLOSED: 'Partially closed',
+  AMBIGUOUS_HALTED: 'Ambiguous bar — halted',
+  CLOSED: 'Closed',
+  CANCELLED: 'Cancelled',
   REJECTED: 'Reddedildi',
 };
 
 export const DIRECTION_LABEL: Record<string, string> = {
-  LONG: 'Uzun (LONG)',
-  SHORT: 'Kısa (SHORT)',
+  LONG: 'Long',
+  SHORT: 'Short',
 };
 
 export const STATUS_LABEL: Record<MetricStatus, string> = {
-  AVAILABLE: 'Hesaplandı',
-  UNAVAILABLE: 'Hesaplanamıyor',
-  PARTIAL_COVERAGE: 'Kısmi kapsam',
-  NOT_IMPLEMENTED: 'Bu veri modelinde yok',
+  AVAILABLE: 'Calculated',
+  UNAVAILABLE: 'Cannot be calculated',
+  PARTIAL_COVERAGE: 'Partial coverage',
+  NOT_IMPLEMENTED: 'Not in this data model',
 };
 
 /** The server's exact decimal string, or the word for "not applicable". */
@@ -70,27 +70,27 @@ export interface StreakSentence {
   readonly kind: string | null;
 }
 
-/** "Şu anda 3 kazançlı işlemlik seri" - from the server's own counts. */
+/** "Currently on a 3-trade winning streak" - from the server's own counts. */
 export function streakSentence(dto: PerformanceDto): StreakSentence {
   const { current_kind: kind, current_length: length } = dto.streaks;
   if (kind === null || length === 0) {
-    return { text: 'Şu anda açık bir seri yok.', kind: null };
+    return { text: 'There is no active streak.', kind: null };
   }
-  const word = kind === 'WIN' ? 'kazançlı' : 'kayıplı';
-  return { text: `Şu anda ${length} ${word} işlemlik seri.`, kind };
+  const word = kind === 'WIN' ? 'winning' : 'losing';
+  return { text: `Currently on a ${length}-trade ${word} streak.`, kind };
 }
 
 /** The one-line summary of what the numbers are about. */
 export function coverageSentence(dto: PerformanceDto): string {
   const { covered, total } = dto.fee_coverage;
-  if (total === 0) return 'Henüz tamamlanmış işlem yok.';
+  if (total === 0) return 'No completed trades yet.';
   if (covered === total) {
-    return `Tamamlanan ${total} işlemin tamamında ücret modellendi; sonuçlar net.`;
+    return `Fees were modelled for all ${total} completed trades; results are net.`;
   }
   if (covered === 0) {
-    return `Tamamlanan ${total} işlemde ücret modellenmedi; sonuçlar brüt ve net bilinmiyor.`;
+    return `Fees were not modelled for the ${total} completed trades; results are gross and the net is unknown.`;
   }
-  return `Tamamlanan ${total} işlemin ${covered} tanesinde ücret modellendi; net toplam bu seçim için bilinmiyor.`;
+  return `Fees were modelled for ${covered} of ${total} completed trades; the net total is unknown for this selection.`;
 }
 
 /** Turkish for an ISO market timestamp, labelled UTC like the rest of the app. */

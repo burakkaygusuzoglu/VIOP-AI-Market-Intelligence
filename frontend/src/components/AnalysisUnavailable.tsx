@@ -32,12 +32,12 @@ import './AnalysisUnavailable.css';
  * caveat, which is the exact failure this screen exists to prevent.
  */
 const STATE_LABEL: Record<CapabilityState, string> = {
-  AVAILABLE_NOW: 'Kullanılabilir',
-  ENDPOINT_NOT_WIRED: 'Uç nokta var, sağlayıcı bağlı değil',
-  REQUIRES_CONFIGURATION: 'Yapılandırma gerekir',
-  APPLICATION_ONLY: 'Yalnızca uygulama içi',
-  DEFERRED: 'Ertelendi',
-  NOT_IMPLEMENTED: 'Yok',
+  AVAILABLE_NOW: 'Available',
+  ENDPOINT_NOT_WIRED: 'Endpoint exists, no provider connected',
+  REQUIRES_CONFIGURATION: 'Requires configuration',
+  APPLICATION_ONLY: 'Application-internal only',
+  DEFERRED: 'Deferred',
+  NOT_IMPLEMENTED: 'Not implemented',
 };
 
 export interface AnalysisUnavailableProps {
@@ -57,18 +57,18 @@ export function AnalysisUnavailable({
         allowedActions={[]}
         detail={
           detail ??
-          'Bu kurulumda deterministik analiz üreten bir çalışma zamanı yolu henüz bağlı değil. ' +
-            'Gösterilecek bir sonuç yok - bu, piyasa hakkında bir görüş değildir.'
+          'No runtime path that produces a deterministic analysis is connected in this deployment yet. ' +
+            'There is no result to show - this is not an opinion about the market.'
         }
       />
 
       <section className="unavailable__matrix" aria-labelledby="capability-heading">
         <h3 className="unavailable__heading" id="capability-heading">
-          Şu anda gerçekten çalışan yetenekler
+          Capabilities that actually work today
         </h3>
         <p className="unavailable__intro">
-          Arayüz, arka ucun yapamadığı bir şeyi yapabiliyormuş gibi göstermez. Aşağıdaki liste kodun
-          içeriğini değil, çalışma zamanında erişilebilen yüzeyi anlatır.
+          The interface never presents something the backend cannot do. The list below describes
+          what is reachable at runtime, not what the code contains.
         </p>
         <ul className="unavailable__list">
           {CAPABILITIES.map((item) => (

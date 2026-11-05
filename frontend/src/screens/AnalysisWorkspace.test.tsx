@@ -34,9 +34,9 @@ describe('safety-critical information leads', () => {
 
   it('shows a system status rather than an action when synthesis is unconfigured', () => {
     show(build());
-    expect(screen.queryByText('BEKLE')).toBeNull();
-    expect(screen.queryByText('AL')).toBeNull();
-    expect(screen.getByText(/Sistem durumu/)).toBeInTheDocument();
+    expect(screen.queryByText('WAIT')).toBeNull();
+    expect(screen.queryByText('LONG')).toBeNull();
+    expect(screen.getByText(/This is a system status/)).toBeInTheDocument();
   });
 
   it('never presents a provider failure as a market verdict', () => {
@@ -45,9 +45,9 @@ describe('safety-critical information leads', () => {
         (dto.synthesis as { status: string }).status = 'PROVIDER_FAILURE';
       }),
     );
-    for (const word of ['AL', 'SAT', 'BEKLE', 'İŞLEM YOK']) {
+    for (const word of ['LONG', 'SHORT', 'WAIT', 'NO TRADE']) {
       const found = screen.queryAllByText(word);
-      // "İŞLEM YOK" may legitimately appear in the allowed-actions list; it
+      // "NO TRADE" may legitimately appear in the allowed-actions list; it
       // must not be the headline.
       for (const node of found) {
         expect(node.className).not.toContain('action-card__headline');
@@ -59,7 +59,7 @@ describe('safety-critical information leads', () => {
     const { container } = show(build());
     const risk = container.querySelector('.risk');
 
-    expect(risk?.textContent).toContain('Doğrulanmış kontrat bilgisi yok');
+    expect(risk?.textContent).toContain('No verified contract metadata');
     expect(risk?.querySelector('.numeric-fact__value')).toBeNull();
   });
 });
@@ -67,14 +67,26 @@ describe('safety-critical information leads', () => {
 describe('the three scenarios stay separate (§31)', () => {
   it('renders all three cases', () => {
     show(build());
-    expect(screen.getByText('Yükseliş senaryosu')).toBeInTheDocument();
-    expect(screen.getByText('Düşüş senaryosu')).toBeInTheDocument();
-    expect(screen.getByText('Nötr senaryo')).toBeInTheDocument();
+    expect(screen.getByText('Bullish scenario')).toBeInTheDocument();
+    expect(screen.getByText('Bearish scenario')).toBeInTheDocument();
+    expect(screen.getByText('Neutral scenario')).toBeInTheDocument();
+  });
+
+  it('shows a pending condition in words, keeping its code for Pro only', () => {
+    const { container, unmount } = show(build(), 'BEGINNER');
+    const beginner = container.querySelector('.scenario--bull')?.textContent ?? '';
+    expect(beginner).toContain('No breakout or retest has resolved on any timeframe');
+    expect(beginner).not.toContain('BREAKOUT_OR_RETEST_RESOLVED');
+    unmount();
+
+    const pro = show(build(), 'PRO').container.querySelector('.scenario--bull');
+    expect(pro?.querySelector('code')?.textContent).toBe('BREAKOUT_OR_RETEST_RESOLVED');
+    expect(pro?.textContent).toContain('No breakout or retest has resolved on any timeframe');
   });
 
   it('says outright that they are not shares of a total', () => {
     show(build());
-    expect(screen.getByText(/birbirinin yüzdesi değildir/)).toBeInTheDocument();
+    expect(screen.getByText(/not shares of each other/)).toBeInTheDocument();
   });
 
   it('shows each score against its total, never as a percent', () => {
@@ -87,17 +99,17 @@ describe('the three scenarios stay separate (§31)', () => {
   it('gives the neutral case no invented score', () => {
     const { container } = show(build());
     const neutral = container.querySelector('.scenario--neutral');
-    expect(neutral?.textContent).toContain('yönlü kalite puanı üretilmez');
+    expect(neutral?.textContent).toContain('No directional quality score is produced');
   });
 
   it('shows contradictions rather than averaging them away', () => {
     show(build());
-    expect(screen.getByText(/1D ve 1H yönleri uyuşmuyor/)).toBeInTheDocument();
+    expect(screen.getByText(/1D and 1H directions disagree/)).toBeInTheDocument();
   });
 
   it('says the challenge is absent rather than inventing one', () => {
     show(build());
-    expect(screen.getByText(/model tarafından yazılmış bir karşı görüş yok/)).toBeInTheDocument();
+    expect(screen.getByText(/no model-written\s+counter-argument/)).toBeInTheDocument();
   });
 });
 
@@ -126,7 +138,7 @@ describe('the chart draws only supplied prices (§24)', () => {
 
   it('gives the chart an accessible name', () => {
     show(build());
-    expect(screen.getByRole('img', { name: /mum grafiği/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /candlestick chart/ })).toBeInTheDocument();
   });
 
   it('renders a support zone band', () => {
@@ -211,7 +223,7 @@ describe('beginner and pro', () => {
   it('shows missing information in both modes', () => {
     for (const mode of ['BEGINNER', 'PRO'] as const) {
       const { unmount } = show(build(), mode);
-      expect(screen.getByText(/5M verisi sağlanmadı/), mode).toBeInTheDocument();
+      expect(screen.getByText(/5M data was not supplied/), mode).toBeInTheDocument();
       unmount();
     }
   });
@@ -239,14 +251,14 @@ describe('beginner and pro', () => {
     );
 
     expect(ema?.textContent).toContain('—');
-    expect(ema?.textContent).toContain('Yeterli mum yok');
+    expect(ema?.textContent).toContain('Not enough candles');
   });
 });
 
 describe('the ephemeral nature is stated, not implied', () => {
   it('says the analysis is not saved', () => {
     show(build());
-    expect(screen.getByText(/kaydedilmez ve sayfa yenilenirse kaybolur/)).toBeInTheDocument();
+    expect(screen.getByText(/not saved and is lost if the page is refreshed/)).toBeInTheDocument();
   });
 });
 
@@ -293,8 +305,8 @@ describe('evidence stays disaggregated', () => {
     const bull = container.querySelector('.evidence__column--bullish');
     const bear = container.querySelector('.evidence__column--bearish');
 
-    expect(within(bull as HTMLElement).getByText('EMA dizilimi yukarı')).toBeInTheDocument();
-    expect(within(bear as HTMLElement).getByText('RSI zayıflıyor')).toBeInTheDocument();
+    expect(within(bull as HTMLElement).getByText('EMA alignment up')).toBeInTheDocument();
+    expect(within(bear as HTMLElement).getByText('RSI weakening')).toBeInTheDocument();
   });
 });
 
@@ -343,7 +355,7 @@ describe('arriving at a result is announced (§12)', () => {
     const user = userEvent.setup();
     show(build());
 
-    const back = screen.getByRole('button', { name: /yeni analiz/i });
+    const back = screen.getByRole('button', { name: /new analysis/i });
     await user.click(back);
 
     expect(document.activeElement).toBe(back);

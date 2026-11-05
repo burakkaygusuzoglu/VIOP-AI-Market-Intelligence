@@ -62,15 +62,17 @@ class SynthesisFailure(StrEnum):
 
 
 _PUBLIC_DETAIL: dict[SynthesisFailure, str] = {
-    SynthesisFailure.NOT_CONFIGURED: "Sentez servisi yapılandırılmamış.",
-    SynthesisFailure.AUTHENTICATION: "Sentez servisi kimlik doğrulaması başarısız.",
-    SynthesisFailure.TIMEOUT: "Sentez servisi zamanında yanıt vermedi.",
-    SynthesisFailure.NETWORK: "Sentez servisine ulaşılamadı.",
-    SynthesisFailure.RATE_LIMITED: "Sentez servisi istek sınırına ulaşıldı.",
-    SynthesisFailure.PROVIDER_REJECTED: "Sentez servisi isteği reddetti.",
-    SynthesisFailure.INVALID_OUTPUT: "Sentez geçerli bir sonuç döndürmedi; sonuç kabul edilmedi.",
-    SynthesisFailure.CONTEXT_TOO_LARGE: "Analiz bağlamı sentez için fazla büyük.",
-    SynthesisFailure.UNAVAILABLE: "Sentez servisi şu anda kullanılamıyor.",
+    SynthesisFailure.NOT_CONFIGURED: "The synthesis service is not configured.",
+    SynthesisFailure.AUTHENTICATION: "The synthesis service failed authentication.",
+    SynthesisFailure.TIMEOUT: "The synthesis service did not respond in time.",
+    SynthesisFailure.NETWORK: "The synthesis service could not be reached.",
+    SynthesisFailure.RATE_LIMITED: "The synthesis service rate limit was reached.",
+    SynthesisFailure.PROVIDER_REJECTED: "The synthesis service rejected the request.",
+    SynthesisFailure.INVALID_OUTPUT: (
+        "The synthesis did not return a valid result; the result was not accepted."
+    ),
+    SynthesisFailure.CONTEXT_TOO_LARGE: "The analysis context is too large for synthesis.",
+    SynthesisFailure.UNAVAILABLE: "The synthesis service is currently unavailable.",
 }
 
 

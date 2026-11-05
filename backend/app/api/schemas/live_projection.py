@@ -59,8 +59,8 @@ __all__ = [
 LIVE_SYNTHESIS = SynthesisResponse(
     status="NOT_APPLICABLE",
     detail=(
-        "Canlı akışta Claude sentezi çalıştırılmaz; yalnızca deterministik analiz "
-        "gösterilir. Her mum veya olay için bir dil modeli çağrılmaz."
+        "Claude synthesis does not run on the live stream; only the deterministic analysis "
+        "is shown. No language model is called per candle or event."
     ),
 )
 """Live never narrates. A per-candle model call is exactly what §64 forbids,

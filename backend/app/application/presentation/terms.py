@@ -1,17 +1,17 @@
-"""Turkish-first terminology, in one place (master spec §4).
+"""Product terminology, in one place.
 
-**The single registry.** Every Turkish word the system shows a user lives here
+**The single registry.** Every term name the system shows a user lives here
 and nowhere else. That is the whole point: §8 of the Phase 5A brief forbids
 scattering duplicated terminology through unrelated modules, and the domain
 engines must stay language-free so the same calculation can be presented in
 any language without touching a financial formula. A test scans
 ``app/domain`` for these exact strings and fails if one has leaked downward.
 
-**Turkish leads; English follows.** §4 makes Turkish the primary language and
-allows technical English secondarily, which is what ``bilingual()`` produces:
-*"Destek (Support)"*. English is carried for every term rather than a chosen
-few, because a trader reading Turkish documentation still meets English
-terminology on every chart and broker screen.
+**English leads; Turkish is kept.** The product language is English (the
+English product standardisation work package superseded §4's Turkish-first
+default). Every term keeps its Turkish name as well, because VİOP is a Turkish
+market and its documents use that vocabulary; ``bilingual()`` produces
+*"Support (Destek)"* where a surface wants both.
 
 **Prepared for i18n, not a framework.** Locales are a `dict[Locale, str]` per
 term. That is genuinely enough for two languages of fixed vocabulary, and §2
@@ -29,13 +29,13 @@ from enum import StrEnum, unique
 
 @unique
 class Locale(StrEnum):
-    """Supported presentation languages. Turkish is the default everywhere."""
+    """Supported presentation languages. English is the default everywhere."""
 
     TR = "tr"
     EN = "en"
 
 
-DEFAULT_LOCALE = Locale.TR
+DEFAULT_LOCALE = Locale.EN
 
 
 @unique
@@ -182,7 +182,7 @@ def term(key: TermKey) -> Term:
 
 
 def label(key: TermKey, locale: Locale = DEFAULT_LOCALE, *, bilingual: bool = False) -> str:
-    """The display name for ``key``, Turkish by default."""
+    """The display name for ``key``, English by default."""
     found = term(key)
     return found.bilingual(locale) if bilingual else found.in_locale(locale)
 

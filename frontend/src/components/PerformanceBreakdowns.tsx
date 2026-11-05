@@ -24,7 +24,7 @@ function GroupTable({
     return (
       <div className="perf-group">
         <h4>{caption}</h4>
-        <p className="perf-empty">Bu kırılım için tamamlanmış işlem yok.</p>
+        <p className="perf-empty">There are no completed trades for this breakdown.</p>
       </div>
     );
   }
@@ -33,8 +33,8 @@ function GroupTable({
       <h4>{caption}</h4>
       {!set.is_complete && (
         <p className="perf-incomplete" role="note">
-          Bu liste eksik: {set.total} gruptan {set.returned} tanesi gösteriliyor, {set.omitted}{' '}
-          tanesi listelenmedi. Üstteki toplamlar yine tüm seçimi kapsar.
+          This list is incomplete: showing {set.returned} of {set.total} groups; {set.omitted} were
+          not listed. The totals above still cover the whole selection.
         </p>
       )}
       <div className="perf-table-scroll">
@@ -45,8 +45,8 @@ function GroupTable({
               <th scope="col">Grup</th>
               <th scope="col">Tamamlanan</th>
               <th scope="col">K / K / B</th>
-              <th scope="col">Kazanç oranı</th>
-              <th scope="col">Brüt K/Z</th>
+              <th scope="col">Win rate</th>
+              <th scope="col">Gross P&amp;L</th>
               <th scope="col">Net K/Z</th>
               <th scope="col">Beklenti</th>
             </tr>
@@ -79,16 +79,16 @@ function GroupTable({
 export function PerformanceBreakdowns({ dto }: { readonly dto: BreakdownsDto }) {
   return (
     <section className="perf-breakdowns" aria-labelledby="perf-breakdowns-heading">
-      <h3 id="perf-breakdowns-heading">Kırılımlar</h3>
+      <h3 id="perf-breakdowns-heading">Breakdowns</h3>
       <GroupTable
-        caption="Yöne göre"
+        caption="By direction"
         set={dto.by_direction}
         labelOf={(row) => DIRECTION_LABEL[row.key] ?? row.label}
       />
-      <GroupTable caption="Enstrümana göre" set={dto.by_instrument} />
-      <GroupTable caption="Zaman dilimine göre" set={dto.by_timeframe} />
+      <GroupTable caption="By instrument" set={dto.by_instrument} />
+      <GroupTable caption="By timeframe" set={dto.by_timeframe} />
       <div className="perf-group">
-        <h4>Bu veri modelinde olmayan kırılımlar</h4>
+        <h4>Breakdowns not in this data model</h4>
         <ul className="perf-unavailable">
           {dto.unavailable_breakdowns.map((reason) => (
             <li key={reason}>{reason}</li>

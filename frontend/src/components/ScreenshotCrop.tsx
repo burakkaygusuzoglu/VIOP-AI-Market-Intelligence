@@ -79,10 +79,10 @@ export function ScreenshotCrop({
   );
 
   const fields: ReadonlyArray<[keyof CropRegion, string]> = [
-    ['left', 'Sol %'],
-    ['top', 'Üst %'],
-    ['width', 'Genişlik %'],
-    ['height', 'Yükseklik %'],
+    ['left', 'Left %'],
+    ['top', 'Top %'],
+    ['width', 'Width %'],
+    ['height', 'Height %'],
   ];
 
   return (
@@ -91,7 +91,7 @@ export function ScreenshotCrop({
         <img
           className="crop__image"
           src={previewUrl}
-          alt={`${slot} önizleme`}
+          alt={`${slot} preview`}
           style={{ transform: `scale(${zoom})` }}
         />
         {/* The outline is the same region the numbers describe. It is
@@ -111,8 +111,8 @@ export function ScreenshotCrop({
       <div className="crop__controls">
         <div className="crop__zoom">
           <label htmlFor={`${baseId}-zoom`}>
-            Yakınlaştırma ({zoom}×)
-            <span className="crop__hint">yalnızca görüntüleme; dosyayı değiştirmez</span>
+            Zoom ({zoom}×)
+            <span className="crop__hint">display only; does not change the file</span>
           </label>
           <input
             id={`${baseId}-zoom`}
@@ -128,10 +128,8 @@ export function ScreenshotCrop({
 
         <fieldset className="crop__region">
           <legend>
-            Kırpma alanı
-            <span className="crop__hint">
-              analiz edilen görüntüyü değiştirir: yeni bir görsel üretilir
-            </span>
+            Crop region
+            <span className="crop__hint">changes the analysed image: a new image is produced</span>
           </legend>
           <div className="crop__inputs">
             {fields.map(([key, label]) => (
@@ -156,7 +154,7 @@ export function ScreenshotCrop({
             disabled={disabled || isFullRegion(box)}
             onClick={() => onRegionChange(FULL_REGION)}
           >
-            Tam görüntüye dön
+            Back to full image
           </button>
         </fieldset>
       </div>

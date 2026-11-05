@@ -17,25 +17,25 @@ import './RiskSummaryCard.css';
  */
 
 const OUTCOME_LABEL: Record<SizingOutcome, string> = {
-  ALLOWED: 'Pozisyon büyüklüğü hesaplandı',
-  NOT_PERMITTED: 'RİSK İZİN VERMİYOR',
-  UNDETERMINED: 'Risk belirlenemedi',
-  INVALID: 'Risk girdileri geçersiz',
+  ALLOWED: 'Position size calculated',
+  NOT_PERMITTED: 'RISK DOES NOT PERMIT',
+  UNDETERMINED: 'Risk could not be determined',
+  INVALID: 'Risk inputs are invalid',
 };
 
 const OUTCOME_MEANING: Record<SizingOutcome, string> = {
-  ALLOWED: 'Hesap ve risk politikası bir pozisyona izin veriyor.',
+  ALLOWED: 'The account and risk policy permit a position.',
   NOT_PERMITTED:
-    'Bu koşullarda pozisyon açılamaz. Beklemek bunu değiştirmez; bu kalıcı bir engeldir.',
+    'No position can be opened under these conditions. Waiting does not change this; it is a hard block.',
   UNDETERMINED:
-    'Sizing bir sonuca ulaşamadı. Bu, izin verildiği anlamına gelmez - yalnızca bilinmediği.',
-  INVALID: 'Risk hesabı için verilen girdiler tutarsız.',
+    'Position sizing could not reach a result. This does not mean it is permitted - only that it is unknown.',
+  INVALID: 'The inputs supplied for the risk calculation are inconsistent.',
 };
 
 /** Only the asset class that is implemented has a label; any other value is
  * shown raw rather than translated into something that sounds supported. */
 const ASSET_CLASS_LABEL: Record<string, string> = {
-  FUTURES: 'Vadeli işlem sözleşmesi',
+  FUTURES: 'Futures contract',
 };
 
 const OUTCOME_TONE: Record<SizingOutcome, string> = {
@@ -82,11 +82,11 @@ export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps)
           Rendered in place of the facts, never beside them: a reason list and
           a contract count are answers to different questions, and showing both
           would suggest the count survived whatever the reason describes.
-          Without this the card read "Risk belirlenemedi" and stopped, leaving
+          Without this the card read "Risk could not be determined" and stopped, leaving
           a user to guess whether they had done something wrong. */}
       {risk.facts.length === 0 && (risk.unavailableReasons?.length ?? 0) > 0 && (
         <div className="risk__unavailable">
-          <h4 className="risk__unavailable-heading">Neden hesaplanamadı</h4>
+          <h4 className="risk__unavailable-heading">Why it could not be calculated</h4>
           <ul className="risk__unavailable-list">
             {risk.unavailableReasons?.map((reason) => (
               <li key={reason}>{reason}</li>
@@ -98,8 +98,8 @@ export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps)
       {/* Unverified contract metadata must visibly limit what depends on it. */}
       {risk.contract && !risk.contract.verified && (
         <p className="risk__unverified">
-          Sözleşme bilgisi doğrulanmadı ({risk.contract.multiplierStatus ?? 'bilinmiyor'}); çarpana
-          bağlı hesaplamalar yapılmaz.
+          Contract metadata is not verified ({risk.contract.multiplierStatus ?? 'unknown'});
+          calculations that depend on the multiplier are not performed.
         </p>
       )}
 
@@ -109,11 +109,11 @@ export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps)
           asset classes can reach this line - nothing else has a record. */}
       {risk.contract?.assetClass && (
         <p className="risk__asset-class">
-          Varlık sınıfı: {ASSET_CLASS_LABEL[risk.contract.assetClass] ?? risk.contract.assetClass}
-          {showRaw && ` (${risk.contract.assetClassStatus ?? 'bilinmiyor'})`}
+          Asset class: {ASSET_CLASS_LABEL[risk.contract.assetClass] ?? risk.contract.assetClass}
+          {showRaw && ` (${risk.contract.assetClassStatus ?? 'unknown'})`}
           {!showRaw &&
             risk.contract.assetClassStatus !== 'VERIFIED_CURRENT_FACT' &&
-            ' (doğrulanmadı)'}
+            ' (not verified)'}
         </p>
       )}
 

@@ -110,7 +110,7 @@
   color: var(--color-text-muted);
 }
 
-/* A mismatch is never a colour alone: the label already says UYUŞMUYOR. */
+/* A mismatch is never a colour alone: the label already says MISMATCH. */
 .shot__agreement--mismatch {
   color: var(--color-blocked);
   font-weight: var(--weight-medium);

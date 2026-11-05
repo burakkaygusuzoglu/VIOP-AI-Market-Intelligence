@@ -115,7 +115,11 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
       key.current = null;
       onCreated(created);
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Kağıt pozisyon isteği tamamlanamadı.');
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'The paper position request could not be completed.',
+      );
     } finally {
       setBusy(false);
     }
@@ -131,13 +135,13 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
       }}
     >
       <p className="paper-form__intro">
-        Bu bir <strong>simülasyon planıdır</strong>. Hiçbir aracı kuruma emir gönderilmez. Sunucu
-        risk motorunu yeniden çalıştırır; izin vermediği bir plan kaydedilmez.
+        This is a <strong>simulation plan</strong>. No order is sent to any broker. The server runs
+        the Risk Engine again; a plan it does not permit is not saved.
       </p>
 
       <fieldset className="paper-form__group">
-        <legend>Enstrüman ve yön</legend>
-        <label htmlFor={ids.symbol}>Sembol</label>
+        <legend>Instrument and direction</legend>
+        <label htmlFor={ids.symbol}>Symbol</label>
         <input
           id={ids.symbol}
           value={symbol}
@@ -148,7 +152,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
             setSymbol(e.target.value);
           }}
         />
-        <div className="paper-form__radios" role="radiogroup" aria-label="Yön">
+        <div className="paper-form__radios" role="radiogroup" aria-label="Direction">
           {(['LONG', 'SHORT'] as const).map((value) => (
             <label key={value} className="paper-form__radio">
               <input
@@ -161,11 +165,11 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
                   setDirection(value);
                 }}
               />
-              {value === 'LONG' ? 'Uzun (LONG)' : 'Kısa (SHORT)'}
+              {value === 'LONG' ? 'Long' : 'Short'}
             </label>
           ))}
         </div>
-        <label htmlFor={ids.quantity}>Miktar (tam birim)</label>
+        <label htmlFor={ids.quantity}>Quantity (whole units)</label>
         <input
           id={ids.quantity}
           inputMode="numeric"
@@ -178,8 +182,8 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
       </fieldset>
 
       <fieldset className="paper-form__group">
-        <legend>Seviyeler</legend>
-        <label htmlFor={ids.entry}>Planlanan giriş</label>
+        <legend>Levels</legend>
+        <label htmlFor={ids.entry}>Planned entry</label>
         <input
           id={ids.entry}
           inputMode="decimal"
@@ -202,7 +206,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
         {targets.map((row, index) => (
           <div key={index} className="paper-form__target">
             <label>
-              Hedef {index + 1} fiyatı
+              Target {index + 1} price
               <input
                 inputMode="decimal"
                 value={row.price}
@@ -210,7 +214,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
               />
             </label>
             <label>
-              Hedef {index + 1} miktarı
+              Target {index + 1} quantity
               <input
                 inputMode="numeric"
                 value={row.quantity}
@@ -227,14 +231,14 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
               setTargets((rows) => [...rows, EMPTY_TARGET]);
             }}
           >
-            Hedef ekle
+            Add target
           </button>
         )}
       </fieldset>
 
       <fieldset className="paper-form__group">
-        <legend>Zaman ve hesap</legend>
-        <label htmlFor={ids.timeframe}>Çubuk zaman dilimi</label>
+        <legend>Time and account</legend>
+        <label htmlFor={ids.timeframe}>Bar timeframe</label>
         <select
           id={ids.timeframe}
           value={timeframe}
@@ -249,7 +253,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
             </option>
           ))}
         </select>
-        <label htmlFor={ids.decision}>Karar zamanı (UTC)</label>
+        <label htmlFor={ids.decision}>Decision time (UTC)</label>
         <input
           id={ids.decision}
           type="datetime-local"
@@ -259,7 +263,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
             setDecision(e.target.value);
           }}
         />
-        <label htmlFor={ids.equity}>Hesap bakiyesi</label>
+        <label htmlFor={ids.equity}>Account balance</label>
         <input
           id={ids.equity}
           inputMode="decimal"
@@ -269,7 +273,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
             setEquity(e.target.value);
           }}
         />
-        <label htmlFor={ids.risk}>İşlem başına risk (tutar)</label>
+        <label htmlFor={ids.risk}>Risk per trade (amount)</label>
         <input
           id={ids.risk}
           inputMode="decimal"
@@ -282,8 +286,8 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
       </fieldset>
 
       <fieldset className="paper-form__group">
-        <legend>Simülasyon kuralları</legend>
-        <label htmlFor={ids.sameBar}>Aynı çubukta stop ve hedef</label>
+        <legend>Simulation rules</legend>
+        <label htmlFor={ids.sameBar}>Stop and target in the same bar</label>
         <select
           id={ids.sameBar}
           value={sameBar}
@@ -292,10 +296,10 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
             setSameBar(e.target.value as 'STOP_FIRST' | 'HALT');
           }}
         >
-          <option value="STOP_FIRST">Önce stop varsay (temkinli)</option>
-          <option value="HALT">Karar verme, pozisyonu dondur</option>
+          <option value="STOP_FIRST">Assume the stop first (conservative)</option>
+          <option value="HALT">Do not decide; halt the position</option>
         </select>
-        <label htmlFor={ids.slippage}>Kayma (fiyat puanı, boş = sıfır)</label>
+        <label htmlFor={ids.slippage}>Slippage (price points, empty = zero)</label>
         <input
           id={ids.slippage}
           inputMode="decimal"
@@ -305,7 +309,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
             setSlippage(e.target.value);
           }}
         />
-        <label htmlFor={ids.fee}>Birim başına ücret (boş = modellenmez)</label>
+        <label htmlFor={ids.fee}>Fee per unit (empty = not modelled)</label>
         <input
           id={ids.fee}
           inputMode="decimal"
@@ -315,7 +319,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
             setFee(e.target.value);
           }}
         />
-        <label htmlFor={ids.note}>Not</label>
+        <label htmlFor={ids.note}>Note</label>
         <input
           id={ids.note}
           maxLength={280}
@@ -328,7 +332,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
       </fieldset>
 
       <p id={ids.status} className="visually-hidden" role="status" aria-live="polite">
-        {busy ? 'Simülasyon planı gönderiliyor.' : ''}
+        {busy ? 'Sending the simulation plan.' : ''}
       </p>
       {error && (
         <p className="paper-form__error" role="alert">
@@ -336,7 +340,7 @@ export function PaperCreateForm({ onCreated }: PaperCreateFormProps) {
         </p>
       )}
       <button type="submit" className="paper-form__submit" disabled={busy}>
-        {busy ? 'Gönderiliyor…' : 'SİMÜLASYON POZİSYONU OLUŞTUR'}
+        {busy ? 'Sending…' : 'CREATE SIMULATED POSITION'}
       </button>
     </form>
   );

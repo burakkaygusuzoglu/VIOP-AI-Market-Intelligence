@@ -70,12 +70,12 @@ describe('the control separates presentation from evidence', () => {
 
   it('says zoom does not change the file', () => {
     show();
-    expect(screen.getByText(/yalnızca görüntüleme; dosyayı değiştirmez/)).toBeInTheDocument();
+    expect(screen.getByText(/display only; does not change the file/)).toBeInTheDocument();
   });
 
   it('says a crop changes the analysed image', () => {
     show();
-    expect(screen.getByText(/yeni bir görsel üretilir/)).toBeInTheDocument();
+    expect(screen.getByText(/a new image is produced/)).toBeInTheDocument();
   });
 
   it('zooming emits no region change', async () => {
@@ -83,7 +83,7 @@ describe('the control separates presentation from evidence', () => {
     const changes: CropRegion[] = [];
     show(FULL_REGION, (region) => changes.push(region));
 
-    const zoom = screen.getByLabelText(/Yakınlaştırma/);
+    const zoom = screen.getByLabelText(/Zoom/);
     await user.click(zoom);
 
     expect(changes).toEqual([]);
@@ -91,7 +91,7 @@ describe('the control separates presentation from evidence', () => {
 
   it('exposes every crop bound as a labelled keyboard control', () => {
     show();
-    for (const label of ['Sol %', 'Üst %', 'Genişlik %', 'Yükseklik %']) {
+    for (const label of ['Left %', 'Top %', 'Width %', 'Height %']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
   });
@@ -101,7 +101,7 @@ describe('the control separates presentation from evidence', () => {
     const changes: CropRegion[] = [];
     show(FULL_REGION, (region) => changes.push(region));
 
-    const left = screen.getByLabelText('Sol %');
+    const left = screen.getByLabelText('Left %');
     await user.clear(left);
     await user.type(left, '150');
 
@@ -115,13 +115,13 @@ describe('the control separates presentation from evidence', () => {
     const changes: CropRegion[] = [];
     show({ left: 10, top: 10, width: 40, height: 40 }, (region) => changes.push(region));
 
-    await user.click(screen.getByRole('button', { name: 'Tam görüntüye dön' }));
+    await user.click(screen.getByRole('button', { name: 'Back to full image' }));
     expect(changes).toContainEqual(FULL_REGION);
   });
 
   it('disables the reset when the whole image is already selected', () => {
     show(FULL_REGION);
-    expect(screen.getByRole('button', { name: 'Tam görüntüye dön' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Back to full image' })).toBeDisabled();
   });
 
   it('draws the outline from the same numbers the inputs hold', () => {

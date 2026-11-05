@@ -29,7 +29,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-PROMPT_VERSION = "vision-extraction/1"
+PROMPT_VERSION = "vision-extraction/2"
+"""2: free-text observations are requested in English (English product
+standardisation). The schema is unchanged."""
 """Bumped whenever the wording changes in a way that could change output.
 
 Recorded on every extraction so a stored observation can be traced back to the
@@ -91,7 +93,8 @@ report 15M. A mismatch is useful information, not an error to correct.
 
 OUTPUT
 Return only data that matches the required schema. No prose outside it, no
-commentary, no markdown fence.
+commentary, no markdown fence. Write any free-text observation or reason in
+English; copy text read from the image exactly as it appears.
 """
 
 

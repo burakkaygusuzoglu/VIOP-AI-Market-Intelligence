@@ -370,7 +370,7 @@ class TestThroughTheApi:
 
     def test_the_user_is_told_why(self, client: TestClient) -> None:
         payload = client.post("/api/analysis", json=self._body(leak=True)).json()
-        assert any("1D" in item and "çıkarıldı" in item for item in payload["missing"])
+        assert any("1D" in item and "excluded" in item for item in payload["missing"])
 
     def test_no_evidence_carries_the_excluded_timeframe(self, client: TestClient) -> None:
         payload = client.post("/api/analysis", json=self._body(leak=True)).json()

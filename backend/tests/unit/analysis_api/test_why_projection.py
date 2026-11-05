@@ -113,7 +113,7 @@ class TestUnavailableIsAnAnswer:
 
         assert sizing["available"] is False
         assert sizing["reasons"] == []
-        assert "kontrat" in sizing["unavailable_reason"].lower()
+        assert "contract" in sizing["unavailable_reason"].lower()
 
     def test_an_unavailable_topic_never_carries_invented_reasons(self, client: TestClient) -> None:
         for item in why_of(client.post("/api/analysis", json=body()).json()):

@@ -63,7 +63,7 @@ export function AnalysisWorkspace({ analysis, mode, onBack }: AnalysisWorkspaceP
             {analysis.context.symbol}
           </h2>
           <p className="workspace__as-of">
-            Analiz verisi: {formatTimestamp(analysis.context.analysisAsOf)}
+            Analysis data as of: {formatTimestamp(analysis.context.analysisAsOf)}
           </p>
         </div>
         <div className="workspace__header-actions">
@@ -71,10 +71,10 @@ export function AnalysisWorkspace({ analysis, mode, onBack }: AnalysisWorkspaceP
               implies it can: there is no shareable URL for this result and the
               caveat is stated rather than left to be discovered (§35). */}
           <p className="workspace__ephemeral">
-            Bu analiz geçicidir; kaydedilmez ve sayfa yenilenirse kaybolur.
+            This analysis is temporary; it is not saved and is lost if the page is refreshed.
           </p>
           <button type="button" onClick={onBack}>
-            Yeni analiz
+            New analysis
           </button>
         </div>
       </header>
@@ -95,7 +95,7 @@ export function AnalysisWorkspace({ analysis, mode, onBack }: AnalysisWorkspaceP
       {analysis.synthesis?.status === 'SUCCESS' && analysis.synthesis.summary.length > 0 && (
         <section className="workspace__summary" aria-labelledby="summary-heading">
           <h3 className="workspace__heading" id="summary-heading">
-            Özet
+            Summary
           </h3>
           <Narrative segments={analysis.synthesis.summary} />
         </section>
@@ -105,10 +105,10 @@ export function AnalysisWorkspace({ analysis, mode, onBack }: AnalysisWorkspaceP
         <section className="workspace__chart" aria-labelledby="chart-heading">
           <div className="workspace__chart-header">
             <h3 className="workspace__heading" id="chart-heading">
-              Fiyat grafiği
+              Price chart
             </h3>
             {chart.length > 1 && (
-              <div className="workspace__timeframes" role="group" aria-label="Grafik zaman dilimi">
+              <div className="workspace__timeframes" role="group" aria-label="Chart timeframe">
                 {chart.map((item) => (
                   <button
                     key={item.timeframe}
@@ -126,7 +126,7 @@ export function AnalysisWorkspace({ analysis, mode, onBack }: AnalysisWorkspaceP
           <CandlestickChart series={series} symbol={analysis.context.symbol} />
         </section>
 
-        <aside className="workspace__intelligence" aria-label="Analiz paneli">
+        <aside className="workspace__intelligence" aria-label="Analysis panel">
           <TimeframeLadder readings={analysis.timeframes} />
 
           {/* The headline-facts block that used to sit here showed one RSI
@@ -136,7 +136,7 @@ export function AnalysisWorkspace({ analysis, mode, onBack }: AnalysisWorkspaceP
           {analysis.missing.length > 0 && (
             <section className="workspace__missing" aria-labelledby="missing-heading">
               <h3 className="workspace__heading" id="missing-heading">
-                Eksik bilgi
+                Missing information
               </h3>
               {/* Shown in both modes. Missing information is why an answer is
                   incomplete, not an advanced detail (§15). */}
@@ -169,17 +169,17 @@ export function AnalysisWorkspace({ analysis, mode, onBack }: AnalysisWorkspaceP
       {isPro && (
         <section className="workspace__audit" aria-labelledby="audit-heading">
           <h3 className="workspace__heading" id="audit-heading">
-            Denetim
+            Audit
           </h3>
           <dl className="detail-grid">
-            <dt>Analiz kimliği</dt>
+            <dt>Analysis id</dt>
             <dd>{analysis.context.analysisId}</dd>
-            <dt>Bağlam özeti</dt>
+            <dt>Context digest</dt>
             <dd>{analysis.context.contextDigest}</dd>
-            <dt>Üretim zamanı</dt>
+            <dt>Generated at</dt>
             <dd>{formatTimestamp(analysis.context.generatedAt ?? null)}</dd>
-            <dt>Sözleşme doğrulandı mı</dt>
-            <dd>{analysis.context.contractVerified ? 'evet' : 'hayır'}</dd>
+            <dt>Contract verified</dt>
+            <dd>{analysis.context.contractVerified ? 'yes' : 'no'}</dd>
           </dl>
         </section>
       )}

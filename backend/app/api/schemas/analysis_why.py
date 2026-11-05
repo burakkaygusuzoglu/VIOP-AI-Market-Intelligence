@@ -153,8 +153,8 @@ def build_why(outcome: AnalysisOutcome) -> tuple[WhyExplanationResponse, ...]:
             _render(
                 Explanation.unavailable(
                     WhyTopic.SCENARIO_STATE,
-                    "Analiz",
-                    "Hiçbir zaman dilimi doğrulamayı geçemediği için açıklanacak bir sonuç yok.",
+                    "Analysis",
+                    "No timeframe passed validation, so there is no result to explain.",
                 )
             ),
         )
@@ -226,8 +226,8 @@ def _sizing_explanation(outcome: AnalysisOutcome) -> Explanation:
         return why_position_size(sizing)
 
     reasons = outcome.risk.unavailable_reasons
-    detail = " ".join(reasons) if reasons else "Pozisyon büyüklüğü hesaplanmadı."
-    return Explanation.unavailable(WhyTopic.POSITION_SIZE, "Pozisyon büyüklüğü", detail)
+    detail = " ".join(reasons) if reasons else "Position size was not calculated."
+    return Explanation.unavailable(WhyTopic.POSITION_SIZE, "Position size", detail)
 
 
 def _deduplicate(explanations: list[Explanation]) -> list[Explanation]:

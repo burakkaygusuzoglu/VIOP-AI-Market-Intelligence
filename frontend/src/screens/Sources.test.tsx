@@ -252,7 +252,7 @@ async function show(mode: 'BEGINNER' | 'PRO' = 'BEGINNER', routes: Routes = HAPP
       <SourcesScreen mode={mode} onBack={() => undefined} />
     </QueryClientProvider>,
   );
-  await screen.findByRole('heading', { name: 'Bu kurulum' });
+  await screen.findByRole('heading', { name: 'This deployment' });
   return view;
 }
 
@@ -261,34 +261,34 @@ async function openTab(name: string) {
 }
 
 async function query(symbol: string) {
-  await userEvent.type(screen.getByLabelText('Sözleşme sembolü'), symbol);
-  await userEvent.click(screen.getByRole('button', { name: 'Sorgula' }));
+  await userEvent.type(screen.getByLabelText('Contract symbol'), symbol);
+  await userEvent.click(screen.getByRole('button', { name: 'Look up' }));
 }
 
 describe('the workspace says what is not here', () => {
   it('states that no real provider is connected and financial use is off', async () => {
     await show();
 
-    expect(screen.getByText(/gerçek bir borsa veri sağlayıcısı bağlı değildir/)).toBeVisible();
-    expect(screen.getByText('Bağlı değil')).toBeVisible();
-    expect(screen.getByText('KAPALI')).toBeVisible();
+    expect(screen.getByText(/No real exchange data provider is connected/)).toBeVisible();
+    expect(screen.getByText('Not connected')).toBeVisible();
+    expect(screen.getByText('DISABLED')).toBeVisible();
   });
 
   it('lists every external category as not configured, never available', async () => {
     await show();
 
-    const list = screen.getByRole('heading', { name: /kullanılamayan kaynaklar/ })
+    const list = screen.getByRole('heading', { name: /Sources currently unavailable/ })
       .parentElement as HTMLElement;
-    expect(within(list).getAllByText('Yapılandırılmadı')).toHaveLength(6);
-    expect(document.body.textContent).not.toMatch(/Kullanılabilir/);
+    expect(within(list).getAllByText('Not configured')).toHaveLength(6);
+    expect(document.body.textContent).not.toMatch(/\bAvailable\b/);
   });
 
   it('explains price data versus contract facts to a beginner', async () => {
     await show('BEGINNER');
 
-    expect(screen.getByText(/Fiyat verisi ile sözleşme bilgisi farklıdır/)).toBeVisible();
-    expect(screen.getByText(/Seans takvimi yoksa oturum iddiası yoktur/)).toBeVisible();
-    expect(screen.getByText(/Canlı borsa fiyatı gösterilmez,/)).toBeVisible();
+    expect(screen.getByText(/Price data and contract metadata are different things/)).toBeVisible();
+    expect(screen.getByText(/Without a session calendar there is no session claim/)).toBeVisible();
+    expect(screen.getByText(/No live exchange price is shown,/)).toBeVisible();
   });
 
   it('refuses a response that claims a real provider is connected', async () => {
@@ -307,7 +307,7 @@ describe('the workspace says what is not here', () => {
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/expected schema/);
-    expect(screen.queryByText('Bağlı değil')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not connected')).not.toBeInTheDocument();
   });
 });
 
@@ -315,10 +315,12 @@ describe('nothing on this screen can approve or write', () => {
   it('offers no verify, approve or publish control in any tab or mode', async () => {
     for (const mode of ['BEGINNER', 'PRO'] as const) {
       const view = await show(mode);
-      for (const tab of ['Genel bakış', 'Kaynaklar', 'Sözleşme bilgileri', 'Seans takvimi']) {
+      for (const tab of ['Overview', 'Sources', 'Contract metadata', 'Session calendar']) {
         await openTab(tab);
         for (const button of screen.getAllByRole('button')) {
-          expect(button.textContent).not.toMatch(/onayla|doğrula|verify|approve|yayımla|publish/i);
+          expect(button.textContent).not.toMatch(
+            /onayla|doğrula|verify|approve|yayımla|publish|confirm|submit/i,
+          );
         }
       }
       view.unmount();
@@ -327,9 +329,9 @@ describe('nothing on this screen can approve or write', () => {
 
   it('makes only GET requests, even after querying', async () => {
     await show('PRO');
-    await openTab('Sözleşme bilgileri');
+    await openTab('Contract metadata');
     await query('TEST_FIXTURE_FUT');
-    await screen.findByText('Doğrulanmış kayıt geçerli');
+    await screen.findByText('A verified record applies');
 
     expect(requests.length).toBeGreaterThan(1);
     expect(new Set(requests.map((r) => r.method))).toEqual(new Set(['GET']));
@@ -337,11 +339,11 @@ describe('nothing on this screen can approve or write', () => {
 
   it('explains the operator process where a person would look for a button', async () => {
     await show('BEGINNER');
-    await openTab('İnceleme geçmişi');
+    await openTab('Review history');
 
-    expect(await screen.findByText(/tarayıcıdan onay verilemez/)).toBeVisible();
+    expect(await screen.findByText(/no approval can be given from the browser/)).toBeVisible();
     expect(
-      screen.getByText(/CSV ile yüklenen bilgi hiçbir zaman doğrulanmış sayılmaz/),
+      screen.getByText(/Information uploaded by CSV is never treated as verified/),
     ).toBeVisible();
   });
 });
@@ -349,40 +351,40 @@ describe('nothing on this screen can approve or write', () => {
 describe('contract facts', () => {
   it('shows the same verdict in both modes and the evidence only in Pro', async () => {
     const beginner = await show('BEGINNER');
-    await openTab('Sözleşme bilgileri');
+    await openTab('Contract metadata');
     await query('TEST_FIXTURE_FUT');
-    expect(await screen.findByText('Doğrulanmış kayıt geçerli')).toBeVisible();
+    expect(await screen.findByText('A verified record applies')).toBeVisible();
     expect(screen.queryByText(/TEST_FIXTURE_DOC#spec/)).not.toBeInTheDocument();
     beginner.unmount();
 
     await show('PRO');
-    await openTab('Sözleşme bilgileri');
+    await openTab('Contract metadata');
     await query('TEST_FIXTURE_FUT');
-    expect(await screen.findByText('Doğrulanmış kayıt geçerli')).toBeVisible();
+    expect(await screen.findByText('A verified record applies')).toBeVisible();
     expect(screen.getAllByText(/TEST_FIXTURE_DOC#spec/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Finansal hesaplarda kullanılabilir/).textContent).toMatch(/Hayır/);
+    expect(screen.getByText(/Usable in financial calculations/).textContent).toMatch(/No/);
   });
 
   it('never shows a value for an unknown field and never says financially approved', async () => {
     await show('PRO', { ...HAPPY, metadata: CONFLICTING });
-    await openTab('Sözleşme bilgileri');
+    await openTab('Contract metadata');
     await query('TEST_FIXTURE_FUT');
 
-    expect(await screen.findByText(/Kaynaklar çelişiyor/)).toBeVisible();
+    expect(await screen.findByText(/Sources conflict/)).toBeVisible();
     const table = screen.getAllByRole('table')[0] as HTMLElement;
-    expect(within(table).getAllByText('Bilinmiyor').length).toBe(3);
+    expect(within(table).getAllByText('Unknown').length).toBe(3);
     expect(within(table).queryByText('100')).not.toBeInTheDocument();
-    expect(screen.getByRole('note', { name: 'Kaynak çelişkileri' })).toHaveTextContent('R2 = 100');
+    expect(screen.getByRole('note', { name: 'Source conflicts' })).toHaveTextContent('R2 = 100');
     expect(document.body.textContent).not.toMatch(/financially approved|finansal olarak onay/i);
   });
 
   it('refuses a hostile symbol before any request is made', async () => {
     await show();
-    await openTab('Sözleşme bilgileri');
+    await openTab('Contract metadata');
     const before = requests.length;
     await query('../../etc/passwd');
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/yalnızca harf, rakam/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/only letters, digits/);
     expect(requests.length).toBe(before);
   });
 });
@@ -390,20 +392,20 @@ describe('contract facts', () => {
 describe('calendar and review history', () => {
   it('says a session is unknown without a verified calendar', async () => {
     await show();
-    await openTab('Seans takvimi');
+    await openTab('Session calendar');
     await query('TEST_FIXTURE_FUT');
 
-    expect(await screen.findByText(/Bilinmiyor — doğrulanmış takvim yok/)).toBeVisible();
-    expect(screen.getByText(/tahmin etmez/)).toBeVisible();
+    expect(await screen.findByText(/Unknown — no verified calendar/)).toBeVisible();
+    expect(screen.getByText(/never guesses them/)).toBeVisible();
   });
 
   it('shows a reviewer name as an assertion and the refusal code', async () => {
     await show('PRO');
-    await openTab('İnceleme geçmişi');
+    await openTab('Review history');
 
-    expect(await screen.findByText(/inceleyen \(beyan\): Borsa Istanbul Official/)).toBeVisible();
+    expect(await screen.findByText(/reviewer \(asserted\): Borsa Istanbul Official/)).toBeVisible();
     expect(screen.getByText('NOT_AN_AUTHORITATIVE_SOURCE')).toBeVisible();
-    expect(screen.getByText(/İkincil kaynak \(yetkili değil\)/)).toBeVisible();
+    expect(screen.getByText(/Secondary source \(not authoritative\)/)).toBeVisible();
     expect(screen.getByText(/OPERATOR_ASSERTION_NOT_AUTHENTICATED/)).toBeVisible();
   });
 });
@@ -411,18 +413,18 @@ describe('calendar and review history', () => {
 describe('keyboard', () => {
   it('moves selection and focus across the tabs with arrows, Home and End', async () => {
     await show();
-    const first = screen.getByRole('tab', { name: 'Genel bakış' });
+    const first = screen.getByRole('tab', { name: 'Overview' });
     first.focus();
 
     await userEvent.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: 'Kaynaklar' })).toHaveFocus();
-    expect(screen.getByRole('tab', { name: 'Kaynaklar' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Sources' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Sources' })).toHaveAttribute('aria-selected', 'true');
     await userEvent.keyboard('{End}');
-    expect(screen.getByRole('tab', { name: 'İnceleme geçmişi' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Review history' })).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
     expect(first).toHaveFocus();
     await userEvent.keyboard('{ArrowLeft}');
-    expect(screen.getByRole('tab', { name: 'İnceleme geçmişi' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Review history' })).toHaveFocus();
 
     const tabbable = screen.getAllByRole('tab').filter((tab) => tab.tabIndex === 0);
     expect(tabbable).toHaveLength(1);
@@ -431,7 +433,7 @@ describe('keyboard', () => {
   it('announces state politely', async () => {
     await show();
 
-    expect(screen.getByRole('status')).toHaveTextContent(/Gerçek veri sağlayıcısı bağlı değil/);
+    expect(screen.getByRole('status')).toHaveTextContent(/No real data provider is connected/);
   });
 });
 
@@ -463,11 +465,11 @@ describe('ordering', () => {
         <SourcesScreen mode="BEGINNER" onBack={() => undefined} />
       </QueryClientProvider>,
     );
-    await screen.findByRole('heading', { name: 'Bu kurulum' });
-    await openTab('Sözleşme bilgileri');
+    await screen.findByRole('heading', { name: 'This deployment' });
+    await openTab('Contract metadata');
 
     await query('OLD_SLOW');
-    const input = screen.getByLabelText('Sözleşme sembolü');
+    const input = screen.getByLabelText('Contract symbol');
     await userEvent.clear(input);
     await query('NEW_FAST');
     expect(await screen.findByRole('heading', { name: 'NEW_FAST' })).toBeVisible();
@@ -476,6 +478,6 @@ describe('ordering', () => {
 
     expect(screen.getByRole('heading', { name: 'NEW_FAST' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'OLD_SLOW' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Kaynaklar çelişiyor/)).toBeVisible();
+    expect(screen.getByText(/Sources conflict/)).toBeVisible();
   });
 });

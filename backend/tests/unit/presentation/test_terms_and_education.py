@@ -31,10 +31,17 @@ from app.application.presentation.terms import (
 
 
 @pytest.mark.unit
-def test_turkish_is_the_default_locale() -> None:
-    """§4 makes Turkish primary; nothing should have to ask for it."""
-    assert DEFAULT_LOCALE is Locale.TR
-    assert label(TermKey.SUPPORT) == "Destek"
+def test_english_is_the_default_locale() -> None:
+    """English is the product language; nothing should have to ask for it.
+    (The English product standardisation work package superseded §4.)"""
+    assert DEFAULT_LOCALE is Locale.EN
+    assert label(TermKey.SUPPORT) == "Support"
+
+
+@pytest.mark.unit
+def test_turkish_can_still_be_requested() -> None:
+    """The VİOP glossary keeps every Turkish name."""
+    assert label(TermKey.SUPPORT, Locale.TR) == "Destek"
 
 
 @pytest.mark.unit
@@ -61,8 +68,8 @@ def test_the_ten_terms_section_4_names_are_exact(key: TermKey, turkish: str, eng
 
 
 @pytest.mark.unit
-def test_english_follows_turkish_when_asked_for_both() -> None:
-    assert term(TermKey.SUPPORT).bilingual() == "Destek (Support)"
+def test_turkish_follows_english_when_asked_for_both() -> None:
+    assert term(TermKey.SUPPORT).bilingual() == "Support (Destek)"
 
 
 @pytest.mark.unit
@@ -72,10 +79,10 @@ def test_a_word_shared_by_both_languages_is_not_repeated() -> None:
 
 
 @pytest.mark.unit
-def test_english_can_be_requested_and_then_leads() -> None:
+def test_turkish_can_be_requested_and_then_leads() -> None:
     """i18n readiness: the structure supports a second locale today."""
-    assert label(TermKey.SUPPORT, Locale.EN) == "Support"
-    assert term(TermKey.SUPPORT).bilingual(Locale.EN) == "Support (Destek)"
+    assert label(TermKey.SUPPORT, Locale.TR) == "Destek"
+    assert term(TermKey.SUPPORT).bilingual(Locale.TR) == "Destek (Support)"
 
 
 @pytest.mark.unit
@@ -160,7 +167,7 @@ def test_the_rsi_explanation_refuses_the_rule_section_7_forbids() -> None:
     explanation = explain(Concept.RSI)
     joined = " ".join(explanation.answers)
     assert "RSI > 70 = SAT" not in joined.upper().replace("SELL", "SAT")
-    assert "anlamına gelmez" in explanation.what_not_to_assume
+    assert "does not mean 'sell'" in explanation.what_not_to_assume
     assert not violations(joined)
 
 
@@ -176,7 +183,7 @@ def test_a_concept_can_teach_a_limitation_without_tripping_the_scanner() -> None
     """The caveats are the safety content; a guard that punished them would
     push an author to delete them."""
     support = explain(Concept.SUPPORT)
-    assert "garanti etmez" in support.what_not_to_assume
+    assert "does not guarantee" in support.what_not_to_assume
     assert not violations(support.what_not_to_assume)
 
 
@@ -195,8 +202,8 @@ def test_liquidity_and_spread_are_explained_but_marked_unmeasured() -> None:
         explanation = explain(concept)
         assert explanation.availability is ConceptAvailability.NOT_MEASURED
         assert not explanation.is_measured
-        assert "ölçülmemektedir" in explanation.what_not_to_assume
-        assert "eğitim amaçlıdır" in explanation.what_not_to_assume
+        assert "not measured in this project" in explanation.what_not_to_assume
+        assert "for education only" in explanation.what_not_to_assume
 
 
 @pytest.mark.unit
@@ -214,4 +221,4 @@ def test_the_vwap_explanation_discloses_its_development_default_anchor() -> None
     that caveat, not discover it later."""
     explanation = explain(Concept.VWAP)
     assert "UTC" in explanation.what_not_to_assume
-    assert "geliştirme varsayılanıdır" in explanation.what_not_to_assume
+    assert "development default" in explanation.what_not_to_assume

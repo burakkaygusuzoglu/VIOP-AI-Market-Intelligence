@@ -64,6 +64,13 @@ def every_sentence() -> tuple[str, ...]:
         "This trade is guaranteed.",
         "78% chance of a rally.",
         "Buy now.",
+        "A risk-free opportunity.",
+        "Price will definitely rise.",
+        "The probability of success is high.",
+        "This setup has a 65 percent chance of working.",
+        "The win rate here is 65%.",
+        "Sell immediately.",
+        "No doubt. This is guaranteed.",
     ),
 )
 def test_the_scanner_catches_a_forbidden_claim(forbidden: str) -> None:
@@ -84,6 +91,11 @@ def test_the_scanner_catches_a_forbidden_claim(forbidden: str) -> None:
         "Yüksek RSI 'sat' anlamına gelmez.",
         "Kaldıraç kazanma ihtimalini artırmaz.",
         "This does not guarantee anything.",
+        "Support does not guarantee that price will turn there.",
+        "This is not a probability of success.",
+        "A high RSI does not mean 'sell'.",
+        "Leverage does not increase the chance of winning.",
+        "It is not risk-free.",
     ),
 )
 def test_the_scanner_allows_a_claim_being_denied(safe: str) -> None:
@@ -100,6 +112,8 @@ def test_a_denial_far_away_does_not_excuse_a_promise() -> None:
     """The negation window is deliberately short."""
     text = "Bu işlem garanti kazandırır. " + "Piyasa dalgalıdır. " * 5 + "Kesin değil."
     assert not is_safe(text)
+    english = "Not financial advice. This trade is guaranteed."
+    assert not is_safe(english), "a negation in an earlier sentence must not excuse a promise"
 
 
 @pytest.mark.unit
@@ -135,6 +149,9 @@ def test_no_sentence_instructs_the_reader_to_act() -> None:
         r"\bpozisyon\s+aç\b(?!\w)",
         r"\bgir\b(?!\w)",
         r"\bçık\b(?!\w)",
+        r"\b(buy|sell)\s+(now|immediately)\b",
+        r"(^|[.!?]\s+)(buy|sell|enter|exit)\b",
+        r"\bgo\s+(long|short)\b",
     )
     for text in every_sentence():
         for pattern in imperatives:
@@ -147,7 +164,7 @@ def test_a_quality_band_is_never_called_a_probability() -> None:
     setup = [item for item in result.simple.statements if item.topic.value == "SETUP"]
     assert setup
     for statement in setup:
-        assert "olasılığı değildir" in statement.text
+        assert "not a probability of success" in statement.text
 
 
 # ----------------------------------------------------------------------

@@ -75,19 +75,19 @@ describe('performance overview', () => {
 
     // gross 60.00 and fees 16 would give 44 if the UI did arithmetic; the
     // server says net is unavailable, and that is what must appear.
-    const metrics = screen.getByText('Tamamlanan işlemlerin brüt K/Z').closest('.perf-metrics');
+    const metrics = screen.getByText('Gross P&L of completed trades').closest('.perf-metrics');
     expect(within(metrics as HTMLElement).getByText('60.00')).toBeInTheDocument();
     expect(within(metrics as HTMLElement).getByText('16')).toBeInTheDocument();
     expect(screen.queryByText('44')).not.toBeInTheDocument();
     expect(screen.queryByText('44.00')).not.toBeInTheDocument();
-    expect(screen.getAllByText(/Kısmi kapsam/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Partial coverage/).length).toBeGreaterThan(0);
   });
 
   it('shows a win rate with its numerator and denominator', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
     expect(screen.getByText('%33.3333')).toBeInTheDocument();
-    expect(screen.getByText('1 / 3 tamamlanan işlem')).toBeInTheDocument();
+    expect(screen.getByText('1 / 3 completed trades')).toBeInTheDocument();
   });
 
   it('never renders an unavailable metric as zero', () => {
@@ -96,7 +96,7 @@ describe('performance overview', () => {
     });
     render(<PerformanceOverview dto={dto} mode="BEGINNER" />);
 
-    const card = screen.getByText('Kâr faktörü').closest('.perf-metric');
+    const card = screen.getByText('Profit factor').closest('.perf-metric');
     expect(card).not.toBeNull();
     expect(within(card as HTMLElement).queryByText('0')).not.toBeInTheDocument();
     expect(
@@ -107,7 +107,7 @@ describe('performance overview', () => {
   it('tells a person there is nothing to measure yet rather than 0%', () => {
     render(<PerformanceOverview dto={emptyPerformanceDto()} mode="BEGINNER" />);
 
-    expect(screen.getAllByText(/Henüz tamamlanmış işlem yok/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/No completed trades yet/).length).toBeGreaterThan(0);
     expect(screen.queryByText('%0')).not.toBeInTheDocument();
     expect(screen.queryByText('%0.0000')).not.toBeInTheDocument();
   });
@@ -115,29 +115,27 @@ describe('performance overview', () => {
   it('keeps realized and unrealized apart', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
-    expect(screen.getByText('Tamamlanan işlemlerin brüt K/Z')).toBeInTheDocument();
-    expect(screen.getByText('Açık pozisyonların gerçekleşmemiş K/Z')).toBeInTheDocument();
+    expect(screen.getByText('Gross P&L of completed trades')).toBeInTheDocument();
+    expect(screen.getByText('Unrealized P&L of open positions')).toBeInTheDocument();
     expect(screen.getByText('85.00')).toBeInTheDocument();
   });
 
   it('calls the curve cumulative realized P&L, not account equity', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
-    expect(screen.getByText('Kümülatif gerçekleşen K/Z')).toBeInTheDocument();
-    expect(screen.getByText(/hesap bakiyesi eğrisi değil/)).toBeInTheDocument();
+    expect(screen.getByText('Cumulative realized P&L')).toBeInTheDocument();
+    expect(screen.getByText(/not an account balance curve/)).toBeInTheDocument();
   });
 
   it('gives the timeline a textual equivalent, row by row', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
-    const table = screen.getByRole('table', { name: /Her satır bir tamamlanan pozisyondur/ });
+    const table = screen.getByRole('table', { name: /Each row is one completed position/ });
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(4); // header plus three points
     expect(within(table).getAllByText('100.00').length).toBe(2); // amount and cumulative
     expect(within(table).getAllByText('60.00').length).toBe(2);
-    expect(
-      screen.getByRole('img', { name: /Kümülatif gerçekleşen K\/Z eğrisi/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Cumulative realized P&L curve/ })).toBeInTheDocument();
   });
 
   it('shows Pro detail without changing any value', () => {
@@ -158,26 +156,24 @@ describe('performance overview', () => {
   it('names the metrics this data model cannot produce', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="PRO" />);
 
-    for (const label of ['MAE', 'MFE', 'Sharpe', 'Sortino', 'Yüzde düşüş']) {
+    for (const label of ['MAE', 'MFE', 'Sharpe', 'Sortino', 'Percentage drawdown']) {
       expect(screen.getByText(`${label}:`)).toBeInTheDocument();
     }
-    expect(screen.getAllByText(/Bu veri modelinde yok/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Not in this data model/).length).toBeGreaterThan(0);
     expect(screen.getByText(/no analysis snapshot is persisted/)).toBeInTheDocument();
   });
 
   it('states which population and basis the numbers describe', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
-    expect(screen.getByText(/brüt \(ücretler hariç\)/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Tamamlanan 3 işlemin 1 tanesinde ücret modellendi/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Girilmeyen \(bekleyen, iptal, reddedilen\)/)).toBeInTheDocument();
+    expect(screen.getByText(/gross \(fees excluded\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Fees were modelled for 1 of 3 completed trades/)).toBeInTheDocument();
+    expect(screen.getByText(/Never entered \(pending, cancelled, rejected\)/)).toBeInTheDocument();
   });
 
   it('uses no advice or prediction language', () => {
     const { container } = render(<PerformanceOverview dto={performanceDto()} mode="PRO" />);
-    const text = (container.textContent ?? '').toLocaleLowerCase('tr');
+    const text = (container.textContent ?? '').toLowerCase();
 
     for (const banned of [
       'daha fazla işlem yap',
@@ -186,6 +182,12 @@ describe('performance overview', () => {
       'tavsiye',
       'garanti',
       'en iyi enstrüman',
+      'trade more',
+      'will win',
+      'increase your risk',
+      'we recommend',
+      'guarantee',
+      'best instrument',
     ]) {
       expect(text).not.toContain(banned);
     }
@@ -197,26 +199,26 @@ describe('realized accounting beside trade statistics', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
     const section = screen.getByRole('region', {
-      name: 'Gerçekleşen para (kapanmamış pozisyonlar dahil)',
+      name: 'Realized money (including positions not yet closed)',
     });
     expect(within(section).getByText('145.00')).toBeInTheDocument();
     expect(
-      within(section).getByText(/6 dolum · 3 tamamlanan \+ 1 açık pozisyon/),
+      within(section).getByText(/6 fills · 3 completed \+ 1 open positions/),
     ).toBeInTheDocument();
   });
 
   it('says plainly that accounting is not a trade statistic', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
-    expect(screen.getByText(/tamamlanan işlem istatistiği değildir/)).toBeInTheDocument();
-    expect(screen.getByText(/Her dolum kendi piyasa zamanına aittir/)).toBeInTheDocument();
+    expect(screen.getByText(/not a completed-trade statistic/)).toBeInTheDocument();
+    expect(screen.getByText(/Each fill belongs to its own market time/)).toBeInTheDocument();
   });
 
   it('keeps completed-trade money under its own label', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
     // 60.00 is the completed-trade total; 145.00 is every fill so far.
-    const completed = screen.getByText('Tamamlanan işlemlerin brüt K/Z').closest('.perf-metric');
+    const completed = screen.getByText('Gross P&L of completed trades').closest('.perf-metric');
     expect(within(completed as HTMLElement).getByText('60.00')).toBeInTheDocument();
     expect(within(completed as HTMLElement).queryByText('145.00')).not.toBeInTheDocument();
   });
@@ -224,7 +226,7 @@ describe('realized accounting beside trade statistics', () => {
   it('does not invent a net for partly costed fills', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
-    const net = screen.getByText('Gerçekleşen net (tüm dolumlar)').closest('.perf-metric');
+    const net = screen.getByText('Realized net (all fills)').closest('.perf-metric');
     expect(within(net as HTMLElement).getByText('—')).toBeInTheDocument();
     expect(within(net as HTMLElement).getByText(/only 2 of 6 fills/)).toBeInTheDocument();
   });
@@ -234,15 +236,15 @@ describe('breakdowns', () => {
   it('shows long and short with the same columns', () => {
     render(<PerformanceBreakdowns dto={breakdownsDto()} />);
 
-    const table = screen.getByRole('table', { name: 'Yöne göre' });
-    expect(within(table).getByText('Uzun (LONG)')).toBeInTheDocument();
-    expect(within(table).getByText('Kısa (SHORT)')).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'By direction' });
+    expect(within(table).getByText('Long')).toBeInTheDocument();
+    expect(within(table).getByText('Short')).toBeInTheDocument();
   });
 
   it('shows a group whose net is unknown as unknown', () => {
     render(<PerformanceBreakdowns dto={breakdownsDto()} />);
 
-    expect(screen.getAllByText('Hesaplanamıyor').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cannot be calculated').length).toBeGreaterThan(0);
   });
 
   it('lists the breakdowns that cannot exist', () => {
@@ -263,8 +265,10 @@ describe('breakdowns', () => {
       />,
     );
 
-    expect(screen.getByText(/140 gruptan 1 tanesi gösteriliyor, 139/)).toBeInTheDocument();
-    expect(screen.getByText(/Üstteki toplamlar yine tüm seçimi kapsar/)).toBeInTheDocument();
+    expect(screen.getByText(/showing 1 of 140 groups; 139/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/The totals above still cover the whole selection/),
+    ).toBeInTheDocument();
   });
 
   it('reports an empty group honestly', () => {
@@ -276,7 +280,9 @@ describe('breakdowns', () => {
       />,
     );
 
-    expect(screen.getByText('Bu kırılım için tamamlanmış işlem yok.')).toBeInTheDocument();
+    expect(
+      screen.getByText('There are no completed trades for this breakdown.'),
+    ).toBeInTheDocument();
   });
 });
 
@@ -285,9 +291,9 @@ describe('journal', () => {
     const page = journalPageDto();
     withQuery(<JournalPanel rows={page.items} total={page.total} />);
 
-    expect(screen.getByText('SİMÜLASYON KAYDI')).toBeInTheDocument();
-    expect(screen.getByText('SİZİN NOTUNUZ')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Not \(yalnızca sizin yazdığınız metin\)/)).toHaveValue(
+    expect(screen.getByText('SIMULATION RECORD')).toBeInTheDocument();
+    expect(screen.getByText('YOUR NOTE')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Note \(text written only by you\)/)).toHaveValue(
       'Plana sadık kaldım.',
     );
   });
@@ -309,7 +315,7 @@ describe('journal', () => {
 
     expect(container.querySelector('script')).toBeNull();
     expect(container.querySelector('img')).toBeNull();
-    expect(screen.getByLabelText(/Not \(yalnızca/)).toHaveValue(
+    expect(screen.getByLabelText(/Note \(text written only/)).toHaveValue(
       '<script>alert(1)</script><img src=x onerror=alert(1)>',
     );
   });
@@ -318,8 +324,8 @@ describe('journal', () => {
     const page = journalPageDto();
     withQuery(<JournalPanel rows={page.items} total={page.total} />);
 
-    const facts = screen.getByText('Kendi sonucu (brüt / net)').closest('div');
-    expect(within(facts as HTMLElement).getByText('Kazanç / Bilinmiyor')).toBeInTheDocument();
+    const facts = screen.getByText('Own result (gross / net)').closest('div');
+    expect(within(facts as HTMLElement).getByText('Win / Unknown')).toBeInTheDocument();
   });
 
   it('says a tag is the person’s own classification', () => {
@@ -327,7 +333,9 @@ describe('journal', () => {
     withQuery(<JournalPanel rows={page.items} total={page.total} />);
 
     expect(
-      screen.getByText(/Etiket sizin sınıflandırmanızdır; sistemin doğruladığı/),
+      screen.getByText(
+        /A tag is your own classification; it is not setup or regime information verified/,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -347,7 +355,7 @@ describe('journal', () => {
     const page = journalPageDto();
     withQuery(<JournalEntry row={first(page.items)} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Notu kaydet' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save note' }));
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     expect(screen.getByRole('alert')).toHaveTextContent('this note was version 3');
@@ -366,7 +374,7 @@ describe('journal', () => {
     const page = journalPageDto();
     withQuery(<JournalEntry row={first(page.items)} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Notu kaydet' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save note' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const body = JSON.parse(String(first(fetchMock.mock.calls)[1].body));
@@ -377,7 +385,7 @@ describe('journal', () => {
     const page = journalPageDto();
     withQuery(<JournalPanel rows={page.items} total={page.total} />);
 
-    expect(screen.getByText('100.00 / Modellenmedi / Bilinmiyor')).toBeInTheDocument();
+    expect(screen.getByText('100.00 / Not modelled / Unknown')).toBeInTheDocument();
   });
 });
 
@@ -386,15 +394,15 @@ describe('the performance screen', () => {
     fetchMock.mockImplementation((url: string) => Promise.resolve(respond(String(url))));
     withQuery(<PerformanceScreen mode="BEGINNER" onBack={() => {}} />);
 
-    await screen.findByText('Simülasyon performansı');
-    await userEvent.selectOptions(screen.getByLabelText('Yön'), 'LONG');
+    await screen.findByText('Simulation performance');
+    await userEvent.selectOptions(screen.getByLabelText('Direction'), 'LONG');
 
     await waitFor(() => {
       const urls = fetchMock.mock.calls.map((call) => String(call[0]));
       expect(urls.some((url) => url.includes('/paper/performance?direction=LONG'))).toBe(true);
     });
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Kırılımlar' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Breakdowns' }));
 
     await waitFor(() => {
       const urls = fetchMock.mock.calls.map((call) => String(call[0]));
@@ -403,7 +411,7 @@ describe('the performance screen', () => {
       );
     });
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Günlük' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Journal' }));
 
     await waitFor(() => {
       const urls = fetchMock.mock.calls.map((call) => String(call[0]));
@@ -415,30 +423,25 @@ describe('the performance screen', () => {
     fetchMock.mockImplementation((url: string) => Promise.resolve(respond(String(url))));
     withQuery(<PerformanceScreen mode="BEGINNER" onBack={() => {}} />);
 
-    expect(screen.getByText('KAĞIT İŞLEM PERFORMANSI — SİMÜLASYON')).toBeInTheDocument();
-    expect(screen.getByRole('note', { name: 'Simülasyon uyarısı' })).toBeInTheDocument();
-    expect(screen.getByText(/Borsa ya da aracı kurum tarafından doğrulanmış/)).toBeInTheDocument();
+    expect(screen.getByText('PAPER TRADING PERFORMANCE — SIMULATION')).toBeInTheDocument();
+    expect(screen.getByRole('note', { name: 'Simulation notice' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/not a trade history verified by an exchange or a broker/),
+    ).toBeInTheDocument();
   });
 
   it('explains the date-range rule beside the filters', async () => {
     fetchMock.mockImplementation((url: string) => Promise.resolve(respond(String(url))));
     withQuery(<PerformanceScreen mode="BEGINNER" onBack={() => {}} />);
 
-    expect(screen.getByText(/piyasa zamanındaki kapanışına/)).toBeInTheDocument();
+    expect(screen.getByText(/close in market time/)).toBeInTheDocument();
   });
 
   it('labels every filter control', async () => {
     fetchMock.mockImplementation((url: string) => Promise.resolve(respond(String(url))));
     withQuery(<PerformanceScreen mode="BEGINNER" onBack={() => {}} />);
 
-    for (const label of [
-      'Başlangıç (UTC)',
-      'Bitiş (UTC)',
-      'Yön',
-      'Zaman dilimi',
-      'Sembol',
-      'Etiket',
-    ]) {
+    for (const label of ['From (UTC)', 'To (UTC)', 'Direction', 'Timeframe', 'Symbol', 'Tag']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
   });
@@ -474,9 +477,9 @@ describe('the frontend computes nothing financial', () => {
   });
 
   it('describes coverage and streaks from the server’s counts', () => {
-    expect(coverageSentence(performanceDto())).toContain('1 tanesinde ücret modellendi');
-    expect(streakSentence(performanceDto()).text).toBe('Şu anda 1 kazançlı işlemlik seri.');
-    expect(streakSentence(emptyPerformanceDto()).text).toBe('Şu anda açık bir seri yok.');
+    expect(coverageSentence(performanceDto())).toContain('Fees were modelled for 1 of');
+    expect(streakSentence(performanceDto()).text).toBe('Currently on a 1-trade winning streak.');
+    expect(streakSentence(emptyPerformanceDto()).text).toBe('There is no active streak.');
   });
 
   it('builds query strings from filters only', () => {

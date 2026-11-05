@@ -21,7 +21,7 @@ export const FIXTURE_SYMBOL = 'TEST_FIXTURE_FUT';
 
 export const calculatedRsi: NumericFact = {
   id: 'FACT-RSI-BIAS',
-  label: 'RSI (eğilim)',
+  label: 'RSI (trend)',
   // Deliberately the messy float-derived value Phase 7 documents, so display
   // formatting is tested against the real shape of backend data.
   raw: '24.658334322196957',
@@ -31,7 +31,7 @@ export const calculatedRsi: NumericFact = {
 
 export const visionRsi: NumericFact = {
   id: 'VIS-RSI-1',
-  label: 'RSI (görüntüden)',
+  label: 'RSI (from screenshot)',
   raw: '99',
   unit: 'indicator',
   source: 'VISION_READ',
@@ -39,7 +39,7 @@ export const visionRsi: NumericFact = {
 
 export const allowedContracts: NumericFact = {
   id: 'FACT-ALLOWED_CONTRACTS',
-  label: 'İzin verilen kontrat',
+  label: 'Allowed contracts',
   raw: '4',
   unit: 'contracts',
   source: 'CALCULATED',
@@ -50,12 +50,12 @@ export const allowedContracts: NumericFact = {
  *
  * A blocked risk state must not display a positive permitted-contract count.
  * The blocked fixture reused `allowedContracts` and rendered "RİSK İZİN
- * VERMİYOR" directly above "İzin verilen kontrat: 4" - a flat contradiction
+ * VERMİYOR" directly above "Allowed contracts: 4" - a flat contradiction
  * on screen, and a fixture that no real backend response could produce.
  */
 export const noContracts: NumericFact = {
   id: 'FACT-ALLOWED_CONTRACTS',
-  label: 'İzin verilen kontrat',
+  label: 'Allowed contracts',
   raw: '0',
   unit: 'contracts',
   source: 'CALCULATED',
@@ -63,7 +63,7 @@ export const noContracts: NumericFact = {
 
 export const riskAmount: NumericFact = {
   id: 'FACT-RISK_AMOUNT',
-  label: 'Risk tutarı',
+  label: 'Risk amount',
   raw: '1000.005',
   unit: 'currency',
   source: 'CALCULATED',
@@ -71,7 +71,7 @@ export const riskAmount: NumericFact = {
 
 export const unverifiedTick: NumericFact = {
   id: 'FACT-TICK',
-  label: 'Tik büyüklüğü',
+  label: 'Tick size',
   raw: '0.25',
   unit: 'price',
   source: 'UNVERIFIED',
@@ -81,14 +81,14 @@ export const blockingFinding: Finding = {
   id: 'SUIT-1',
   code: 'RISK_NOT_PERMITTED',
   severity: 'BLOCKING',
-  detail: 'Sizing sıfır kontrata izin veriyor.',
+  detail: 'Sizing permits zero contracts.',
 };
 
 export const pendingFinding: Finding = {
   id: 'SUIT-2',
   code: 'NO_CONFIRMATION',
   severity: 'PENDING',
-  detail: '5M teyidi henüz gelmedi.',
+  detail: '5M confirmation has not arrived yet.',
 };
 
 export const ladder: readonly TimeframeReading[] = [
@@ -97,28 +97,28 @@ export const ladder: readonly TimeframeReading[] = [
     timeframe: '1D',
     direction: 'BULLISH',
     confirmation: 'POINT_IN_TIME',
-    summary: 'Yükseliş rejimi',
+    summary: 'Bullish regime',
   },
   {
     role: 'BIAS',
     timeframe: '1H',
     direction: 'BULLISH',
     confirmation: 'CONFIRMED',
-    summary: 'Yükseliş eğilimi',
+    summary: 'Bullish bias',
   },
   {
     role: 'SETUP',
     timeframe: '15M',
     direction: 'BULLISH',
     confirmation: 'CONFIRMED',
-    summary: 'Kurulum geçerli',
+    summary: 'Setup valid',
   },
   {
     role: 'ENTRY',
     timeframe: '5M',
     direction: 'NEUTRAL',
     confirmation: 'FORMING',
-    summary: 'Teyit bekleniyor',
+    summary: 'Waiting for confirmation',
   },
 ];
 
@@ -128,7 +128,7 @@ export const evidence: readonly EvidenceItem[] = [
     direction: 'BULLISH',
     strength: 'STRONG',
     category: 'TREND',
-    reason: 'EMA dizilimi yukarı',
+    reason: 'EMA alignment up',
     timeframe: '1H',
     confirmation: 'CONFIRMED',
     source: 'CALCULATED',
@@ -138,7 +138,7 @@ export const evidence: readonly EvidenceItem[] = [
     direction: 'BEARISH',
     strength: 'WEAK',
     category: 'VOLUME',
-    reason: 'Hacim zayıflıyor',
+    reason: 'Volume weakening',
     timeframe: '15M',
     confirmation: 'FORMING',
     source: 'CALCULATED',
@@ -159,14 +159,14 @@ export function waitingAnalysis(): AnalysisReadModel {
     setupQuality: { score: 72, outOf: 100, label: 'HEURISTIC SETUP QUALITY', isHeuristic: true },
     risk: {
       outcome: 'ALLOWED',
-      detail: 'Dört kontrata kadar izin var.',
+      detail: 'Up to four contracts are permitted.',
       facts: [allowedContracts, riskAmount],
       findings: [pendingFinding],
     },
     timeframes: ladder,
     evidence,
     findings: [pendingFinding],
-    missing: ['15M hacim verisi sağlanmadı'],
+    missing: ['15M volume data was not supplied'],
     facts: [calculatedRsi, visionRsi],
     dataQuality: 'PARTIAL',
   };
@@ -180,7 +180,7 @@ export function blockedAnalysis(): AnalysisReadModel {
     allowedActions: ['NO_TRADE'],
     risk: {
       outcome: 'NOT_PERMITTED',
-      detail: 'Hesap bu pozisyonu fonlayamıyor.',
+      detail: 'The account cannot fund this position.',
       facts: [noContracts],
       findings: [blockingFinding],
     },

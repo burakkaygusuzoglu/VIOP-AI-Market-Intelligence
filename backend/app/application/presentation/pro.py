@@ -8,7 +8,7 @@ surface is how a Pro view stops being one.
 
 The other half of §6's job is honesty about absence. `TechnicalRow` has an
 explicit unavailable state with a reason, so a warm-up period, a missing
-timeframe or an unsupplied contract reads as *"ölçülemedi"* rather than as a
+timeframe or an unsupplied contract reads as *"not measured"* rather than as a
 blank that a reader fills in themselves.
 
 **Nothing is fabricated.** §6 lists liquidity and strategy configuration among
@@ -184,19 +184,21 @@ def _indicator_rows(view: TimeframeView) -> tuple[TechnicalRow, ...]:
     rows.append(_row("ADX", technicals.directional.adx, index, TermKey.ADX))
     rows.append(_row("+DI", technicals.directional.plus_di, index, TermKey.ADX))
     rows.append(_row("-DI", technicals.directional.minus_di, index, TermKey.ADX))
-    rows.append(_row("Bollinger üst", technicals.bollinger.upper, index, TermKey.BOLLINGER_BANDS))
-    rows.append(_row("Bollinger orta", technicals.bollinger.middle, index, TermKey.BOLLINGER_BANDS))
-    rows.append(_row("Bollinger alt", technicals.bollinger.lower, index, TermKey.BOLLINGER_BANDS))
+    rows.append(_row("Bollinger upper", technicals.bollinger.upper, index, TermKey.BOLLINGER_BANDS))
+    rows.append(
+        _row("Bollinger middle", technicals.bollinger.middle, index, TermKey.BOLLINGER_BANDS)
+    )
+    rows.append(_row("Bollinger lower", technicals.bollinger.lower, index, TermKey.BOLLINGER_BANDS))
     rows.append(_row("VWAP", technicals.vwap, index, TermKey.VWAP))
-    rows.append(_row("Hacim ortalaması", technicals.volume_ma, index, TermKey.VOLUME))
-    rows.append(_row("Göreceli hacim", technicals.relative_volume, index, TermKey.RELATIVE_VOLUME))
+    rows.append(_row("Volume average", technicals.volume_ma, index, TermKey.VOLUME))
+    rows.append(_row("Relative volume", technicals.relative_volume, index, TermKey.RELATIVE_VOLUME))
     return tuple(rows)
 
 
 def _row(name: str, values: IndicatorValues, index: int, term_key: TermKey) -> TechnicalRow:
     if index < 0 or index >= len(values) or values[index] is None:
         return TechnicalRow.unavailable(
-            name, "gösterge henüz ısınma aşamasında; değer hesaplanamadı", term_key
+            name, "indicator still warming up; no value could be calculated", term_key
         )
     return TechnicalRow(term_key=term_key, name=name, value=values[index])
 
@@ -214,7 +216,7 @@ def _futures_rows(
     if basis is None:
         rows.append(
             TechnicalRow.unavailable(
-                label(TermKey.BASIS), "sözleşme verisi sağlanmadı", TermKey.BASIS
+                label(TermKey.BASIS), "no contract data supplied", TermKey.BASIS
             )
         )
     else:
@@ -234,7 +236,7 @@ def _futures_rows(
         rows.append(
             TechnicalRow(
                 term_key=TermKey.BASIS,
-                name=f"{label(TermKey.BASIS)} oranı",
+                name=f"{label(TermKey.BASIS)} ratio",
                 value=basis.basis_ratio,
                 availability=(
                     RowAvailability.AVAILABLE
@@ -249,7 +251,7 @@ def _futures_rows(
         rows.append(
             TechnicalRow.unavailable(
                 label(TermKey.OPEN_INTEREST),
-                "sözleşme verisi sağlanmadı",
+                "no contract data supplied",
                 TermKey.OPEN_INTEREST,
             )
         )
@@ -257,7 +259,7 @@ def _futures_rows(
         rows.append(
             TechnicalRow(
                 term_key=TermKey.OPEN_INTEREST,
-                name=f"{label(TermKey.OPEN_INTEREST)} değişimi",
+                name=f"{label(TermKey.OPEN_INTEREST)} change",
                 value=open_interest.open_interest_change,
                 availability=(
                     RowAvailability.AVAILABLE

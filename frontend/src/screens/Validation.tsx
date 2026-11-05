@@ -31,7 +31,7 @@ import '../components/Validation.css';
  * status, label and threshold arrives from the server with its reason; the
  * screen only translates and arranges them.
  *
- * Beginner mode explains what each section means in plain Turkish; Pro mode
+ * Beginner mode explains what each section means in plain English; Pro mode
  * adds the rule text, thresholds, evidence, missing inputs, run identities
  * and seeds behind each statement. Both show the same statuses.
  */
@@ -49,46 +49,46 @@ const TABS: readonly Tab[] = [
 ];
 
 const TAB_LABEL: Record<Tab, string> = {
-  overview: 'Genel bakış',
-  partitions: 'Bölümler',
+  overview: 'Overview',
+  partitions: 'Partitions',
   walk: 'Walk-forward',
-  regimes: 'Rejimler',
-  robustness: 'Sağlamlık',
+  regimes: 'Regimes',
+  robustness: 'Robustness',
   montecarlo: 'Monte Carlo',
-  shadow: 'Gölge karşılaştırması',
+  shadow: 'Shadow comparison',
 };
 
 const DIMENSION_LABEL: Record<Dimension, string> = {
-  PERFORMANCE: 'Performans (holdout)',
+  PERFORMANCE: 'Performance (holdout)',
   RISK: 'Risk (holdout)',
-  GENERALIZATION: 'Genelleme',
-  ROBUSTNESS: 'Parametre sağlamlığı',
-  COST_SENSITIVITY: 'Maliyet duyarlılığı',
-  REGIME_STABILITY: 'Rejim istikrarı',
-  SAMPLE_QUALITY: 'Örneklem kalitesi',
+  GENERALIZATION: 'Generalization',
+  ROBUSTNESS: 'Parameter sensitivity',
+  COST_SENSITIVITY: 'Cost sensitivity',
+  REGIME_STABILITY: 'Regime stability',
+  SAMPLE_QUALITY: 'Sample sufficiency',
 };
 
 const DIMENSION_HINT: Record<Dimension, string> = {
-  PERFORMANCE: 'Hiç dokunulmamış son dönemde (holdout) işlem başına ortalama sonuç.',
-  RISK: 'Holdout toplam sonucunun en büyük düşüşe oranı.',
-  GENERALIZATION: 'Geliştirme döneminde görülen sonuç, sonraki dönemlerde de görülüyor mu?',
-  ROBUSTNESS: 'Ayarlar biraz değişince sonuç tersine dönüyor mu? Birkaç işlem mi taşıyor?',
-  COST_SENSITIVITY: 'Daha kötü kayma veya komisyon varsayımında sonuç pozitif kalıyor mu?',
-  REGIME_STABILITY: 'Sonuç tek bir piyasa rejimine mi bağlı?',
-  SAMPLE_QUALITY: 'Holdout’taki tamamlanmış işlem sayısı bir şey söylemeye yetiyor mu?',
+  PERFORMANCE: 'Average result per trade in the final, untouched period (the holdout).',
+  RISK: 'The holdout total result divided by its maximum drawdown.',
+  GENERALIZATION: 'Does the result seen in development also appear in later periods?',
+  ROBUSTNESS: 'Does the result reverse when settings change slightly? Do a few trades carry it?',
+  COST_SENSITIVITY: 'Does the result stay positive under worse slippage or fee assumptions?',
+  REGIME_STABILITY: 'Does the result depend on a single market regime?',
+  SAMPLE_QUALITY: 'Are there enough completed holdout trades to say anything?',
 };
 
 const STATUS_LABEL: Record<DimensionStatus, string> = {
-  STRONG: 'Güçlü kanıt',
-  ACCEPTABLE: 'Kabul edilebilir',
-  WEAK: 'Zayıf',
-  INSUFFICIENT_EVIDENCE: 'Yetersiz kanıt',
+  STRONG: 'Strong evidence',
+  ACCEPTABLE: 'Acceptable',
+  WEAK: 'Weak',
+  INSUFFICIENT_EVIDENCE: 'Insufficient evidence',
 };
 
 const SUFFICIENCY_LABEL: Record<Sufficiency, string> = {
-  INSUFFICIENT_SAMPLE: 'Yetersiz örneklem',
-  LIMITED: 'Sınırlı örneklem',
-  ADEQUATE: 'Yeterli örneklem',
+  INSUFFICIENT_SAMPLE: 'Insufficient sample',
+  LIMITED: 'Limited sample',
+  ADEQUATE: 'Adequate sample',
 };
 
 function sufficiencyLabel(value: string): string {
@@ -102,7 +102,7 @@ function metricText(m: MetricDto, unit: 'percentage' | 'ratio' | 'unknown' = 'un
 }
 
 function yesNo(value: boolean | null): string {
-  return value === null ? 'Bilinmiyor' : value ? 'Evet' : 'Hayır';
+  return value === null ? 'Unknown' : value ? 'Yes' : 'No';
 }
 
 export interface ValidationScreenProps {
@@ -125,37 +125,41 @@ export function ValidationScreen({ mode, onBack }: ValidationScreenProps) {
 
   return (
     <div className="sources-screen validation-screen">
-      <section className="sources-banner" role="note" aria-label="Araştırma uyarısı">
-        <p className="sources-banner__title">STRATEJİ DOĞRULAMA — ARAŞTIRMA, İŞLEM İZNİ DEĞİL</p>
+      <section className="sources-banner" role="note" aria-label="Research notice">
+        <p className="sources-banner__title">
+          STRATEGY VALIDATION — RESEARCH, NOT PERMISSION TO TRADE
+        </p>
         <p>
-          Buradaki her sonuç <strong>geçmiş veri üzerinde bir simülasyondur</strong>. Kârlılık
-          iddiası, tahmin veya işlem önerisi değildir. &quot;Güçlü kanıt&quot; bile yalnızca bu
-          verinin bu varsayımlar altında ne gösterdiğini anlatır.
+          Every result here is <strong>a simulation on historical data</strong>. It is not a claim
+          of profitability, a forecast or a trading recommendation. Even &quot;Strong evidence&quot;
+          only describes what this data showed under these assumptions.
         </p>
       </section>
 
       <div className="sources-screen__row">
         <button type="button" onClick={onBack}>
-          Panoya dön
+          Back to dashboard
         </button>
-        <h2 className="sources-screen__heading">Strateji doğrulama</h2>
+        <h2 className="sources-screen__heading">Strategy Validation</h2>
       </div>
 
       {capability.isError && (
         <p className="sources-error" role="alert">
           {capability.error instanceof Error
             ? capability.error.message
-            : 'Doğrulama durumu okunamadı.'}
+            : 'The validation status could not be read.'}
         </p>
       )}
       {capability.data && <Capability dto={capability.data} pro={pro} />}
 
       {list.isError && (
         <p className="sources-error" role="alert">
-          {list.error instanceof Error ? list.error.message : 'Doğrulama listesi okunamadı.'}
+          {list.error instanceof Error
+            ? list.error.message
+            : 'The validation list could not be read.'}
         </p>
       )}
-      {list.isLoading && <p className="sources-empty">Yükleniyor…</p>}
+      {list.isLoading && <p className="sources-empty">Loading…</p>}
       {list.data && (
         <Published
           items={list.data.items}
@@ -181,33 +185,33 @@ export function ValidationScreen({ mode, onBack }: ValidationScreenProps) {
 function Capability({ dto, pro }: { dto: ValidationCapabilityDto; pro: boolean }) {
   return (
     <section className="sources-card" aria-labelledby="validation-capability">
-      <h3 id="validation-capability">Bu kurulumda doğrulama</h3>
+      <h3 id="validation-capability">Validation in this deployment</h3>
       {dto.available ? (
         <p>
-          Doğrulanmış sözleşme bilgisi tanımlı; simüle işlemler fiyatlanabilir. Yeni doğrulama
-          yalnızca API üzerinden, açık bir yapılandırmayla oluşturulur.
+          Verified contract metadata is configured; simulated trades can be priced. A new validation
+          is created only through the API, with an explicit configuration.
         </p>
       ) : (
         <p className="validation-refusal">
-          <strong>Yeni doğrulama hesaplanamaz.</strong> Bu kurulumda doğrulanmış sözleşme bilgisi
-          (çarpan, fiyat adımı) yok; bu yüzden hiçbir simüle işlem fiyatlanmaz ve yerine tahmini bir
-          sonuç gösterilmez.
+          <strong>No new validation can be computed.</strong> This deployment has no verified
+          contract metadata (multiplier, tick size), so no simulated trade can be priced and no
+          estimated result is shown in its place.
         </p>
       )}
       <dl className="sources-facts">
-        <dt>Örneklem eşikleri</dt>
+        <dt>Sample thresholds</dt>
         <dd>
-          &lt; {dto.sample_policy.minimum_trades} işlem yetersiz ·{' '}
-          {dto.sample_policy.minimum_trades}–{dto.sample_policy.adequate_trades - 1} sınırlı · ≥{' '}
-          {dto.sample_policy.adequate_trades} yeterli (dilim için{' '}
-          {dto.sample_policy.minimum_group_trades})
+          &lt; {dto.sample_policy.minimum_trades} trades insufficient ·{' '}
+          {dto.sample_policy.minimum_trades}–{dto.sample_policy.adequate_trades - 1} limited · ≥{' '}
+          {dto.sample_policy.adequate_trades} adequate ({dto.sample_policy.minimum_group_trades} per
+          slice)
         </dd>
-        <dt>Rejim kaynağı</dt>
-        <dd>Karar anında, yalnızca kapanmış mumlarla mevcut analiz motoru</dd>
+        <dt>Regime source</dt>
+        <dd>The existing analysis engine, at decision time, using closed candles only</dd>
       </dl>
       <p className="sources-hint">
-        Bu eşikler araştırma kurallarıdır; istatistiksel anlamlılık değildir ve hiçbir istekle
-        değiştirilemez.
+        These thresholds are research rules; they are not statistical significance and no request
+        can change them.
       </p>
       {pro && (
         <p className="sources-code">
@@ -236,16 +240,16 @@ function Published({ items, total, offset, selected, onSelect, onPage, pro }: Pu
   if (total === 0) {
     return (
       <section className="sources-card" aria-labelledby="validation-list">
-        <h3 id="validation-list">Yayımlanmış doğrulamalar</h3>
+        <h3 id="validation-list">Published validations</h3>
         <p className="sources-empty">
-          Henüz yayımlanmış bir doğrulama yok. Boş bir karne veya örnek sonuç gösterilmez.
+          No validation has been published yet. No empty scorecard or sample result is shown.
         </p>
       </section>
     );
   }
   return (
     <section className="sources-card" aria-labelledby="validation-list">
-      <h3 id="validation-list">Yayımlanmış doğrulamalar ({total})</h3>
+      <h3 id="validation-list">Published validations ({total})</h3>
       <ul className="sources-list validation-list">
         {items.map((item) => (
           <li key={item.validation_id}>
@@ -257,7 +261,7 @@ function Published({ items, total, offset, selected, onSelect, onPage, pro }: Pu
               {item.symbol} · {item.strategy_id} {item.strategy_version}
             </button>
             <span className="sources-hint">
-              {formatTimestamp(item.created_at)} · holdout: {item.holdout_trades} işlem
+              {formatTimestamp(item.created_at)} · holdout: {item.holdout_trades} trades
             </span>
             {pro && <code className="sources-code">{item.validation_id}</code>}
           </li>
@@ -270,14 +274,14 @@ function Published({ items, total, offset, selected, onSelect, onPage, pro }: Pu
             disabled={offset === 0}
             onClick={() => onPage(Math.max(0, offset - VALIDATION_PAGE_SIZE))}
           >
-            Önceki
+            Previous
           </button>
           <button
             type="button"
             disabled={offset + VALIDATION_PAGE_SIZE >= total}
             onClick={() => onPage(offset + VALIDATION_PAGE_SIZE)}
           >
-            Sonraki
+            Next
           </button>
         </div>
       )}
@@ -294,11 +298,11 @@ function Detail({ id, pro }: { id: string; pro: boolean }) {
   if (detail.isError) {
     return (
       <p className="sources-error" role="alert">
-        {detail.error instanceof Error ? detail.error.message : 'Doğrulama okunamadı.'}
+        {detail.error instanceof Error ? detail.error.message : 'The validation could not be read.'}
       </p>
     );
   }
-  if (!detail.data) return <p className="sources-empty">Yükleniyor…</p>;
+  if (!detail.data) return <p className="sources-empty">Loading…</p>;
   const doc = detail.data.document;
 
   return (
@@ -307,13 +311,13 @@ function Detail({ id, pro }: { id: string; pro: boolean }) {
         {doc.provenance.symbol} · {doc.provenance.strategy_id} {doc.provenance.strategy_version}
       </h3>
       <p className="sources-hint">
-        Oluşturulduğunda bir kez hesaplandı ve değiştirilmeden yayımlandı · veri kaynağı:{' '}
+        Computed once when it was created and published unchanged · data source:{' '}
         {doc.provenance.dataset_provenance === 'USER_SUPPLIED_STORED_HISTORICAL_DATASET'
-          ? 'kullanıcının yüklediği geçmiş veri (borsa verisi değil)'
+          ? 'historical data uploaded by the user (not exchange data)'
           : doc.provenance.dataset_provenance}
       </p>
 
-      <div className="sources-tabs" role="tablist" aria-label="Doğrulama bölümleri">
+      <div className="sources-tabs" role="tablist" aria-label="Validation sections">
         {TABS.map((name, index) => (
           <button
             key={name}
@@ -386,11 +390,11 @@ function Overview({ doc, pro }: SectionProps) {
       <p className="validation-statement">{doc.scorecard.statement}</p>
       {!pro && (
         <p className="sources-hint">
-          Yedi boyut ayrı ayrı okunur; bilerek tek bir toplam puan yoktur. Bir boyutun güçlü olması
-          diğerinin zayıflığını örtmez.
+          The seven dimensions are read separately; there is deliberately no single total score. A
+          strong dimension does not hide a weak one.
         </p>
       )}
-      <ul className="validation-scorecard" aria-label="Araştırma karnesi">
+      <ul className="validation-scorecard" aria-label="Research scorecard">
         {doc.scorecard.dimensions.map((d) => (
           <li key={d.dimension} className="sources-card">
             <div className="validation-dimension">
@@ -410,19 +414,19 @@ function Overview({ doc, pro }: SectionProps) {
                 <p className="sources-code">
                   {d.dimension} · {d.status}
                 </p>
-                <p className="sources-hint">Kural: {d.rule}</p>
+                <p className="sources-hint">Rule: {d.rule}</p>
                 {d.thresholds.length > 0 && (
                   <p className="sources-code">
-                    eşikler: {d.thresholds.map(([k, v]) => `${k}=${v}`).join(' · ')}
+                    thresholds: {d.thresholds.map(([k, v]) => `${k}=${v}`).join(' · ')}
                   </p>
                 )}
                 {d.evidence.length > 0 && (
                   <p className="sources-code">
-                    kanıt: {d.evidence.map(([k, v]) => `${k}=${v}`).join(' · ')}
+                    evidence: {d.evidence.map(([k, v]) => `${k}=${v}`).join(' · ')}
                   </p>
                 )}
                 {d.missing.length > 0 && (
-                  <p className="sources-code">eksik: {d.missing.join(', ')}</p>
+                  <p className="sources-code">missing: {d.missing.join(', ')}</p>
                 )}
               </div>
             )}
@@ -438,25 +442,25 @@ function Provenance({ doc, pro }: SectionProps) {
   const p = doc.provenance;
   return (
     <section className="sources-card" aria-labelledby="validation-provenance">
-      <h4 id="validation-provenance">Kaynak ve varsayımlar</h4>
+      <h4 id="validation-provenance">Data provenance and assumptions</h4>
       <dl className="sources-facts">
-        <dt>Veri aralığı</dt>
+        <dt>Data range</dt>
         <dd>
           {formatTimestamp(p.data_start)} – {formatTimestamp(p.data_end)}
         </dd>
-        <dt>Karar zaman dilimi</dt>
+        <dt>Decision timeframe</dt>
         <dd>{p.driver}</dd>
-        <dt>Kayma / komisyon</dt>
+        <dt>Slippage / fees</dt>
         <dd>
           {p.simulation['slippage_mode'] ?? MISSING_DISPLAY} /{' '}
           {p.simulation['fee_mode'] ?? MISSING_DISPLAY}
         </dd>
-        <dt>Sözleşme bilgisi</dt>
+        <dt>Contract metadata</dt>
         <dd>
-          çarpan: {p.financial_metadata['multiplier_status'] ?? 'yok'} · fiyat adımı:{' '}
-          {p.financial_metadata['tick_size_status'] ?? 'yok'}
+          multiplier: {p.financial_metadata['multiplier_status'] ?? 'none'} · tick size:{' '}
+          {p.financial_metadata['tick_size_status'] ?? 'none'}
         </dd>
-        <dt>Değerlendirme zamanı</dt>
+        <dt>Evaluated at</dt>
         <dd>{formatTimestamp(p.evaluated_at)}</dd>
       </dl>
       {pro && (
@@ -465,7 +469,7 @@ function Provenance({ doc, pro }: SectionProps) {
             dataset={p.dataset_id} · rules={p.rules_version} · runner={p.runner_version}
           </p>
           <p className="sources-code">
-            parametreler:{' '}
+            parameters:{' '}
             {Object.entries(p.strategy_parameters)
               .map(([k, v]) => `${k}=${v}`)
               .join(' · ')}
@@ -477,7 +481,7 @@ function Provenance({ doc, pro }: SectionProps) {
               .join(' · ')}
           </p>
           <p className="sources-code">
-            koşular:{' '}
+            runs:{' '}
             {Object.entries(p.run_ids)
               .map(([label, run]) => `${label}=${run} (${p.run_fingerprints[label] ?? '?'})`)
               .join(' · ')}
@@ -504,22 +508,22 @@ function SegmentRow({ name, segment }: { name: string; segment: SegmentDto }) {
 
 const SEGMENT_HEAD = (
   <tr>
-    <th scope="col">Dönem</th>
-    <th scope="col">İşlem</th>
-    <th scope="col">Örneklem</th>
-    <th scope="col">İşlem başına ortalama</th>
-    <th scope="col">Kazanma oranı</th>
-    <th scope="col">Toplam</th>
-    <th scope="col">En büyük düşüş</th>
+    <th scope="col">Period</th>
+    <th scope="col">Trades</th>
+    <th scope="col">Sample</th>
+    <th scope="col">Expectancy</th>
+    <th scope="col">Win rate</th>
+    <th scope="col">Total</th>
+    <th scope="col">Maximum drawdown</th>
   </tr>
 );
 
 function Partitions({ doc, pro }: SectionProps) {
   const plan = doc.provenance.plan;
   const rows: [string, SegmentDto, { start: string; end: string }][] = [
-    ['Geliştirme (in-sample)', doc.in_sample, plan.development],
+    ['Development (in-sample)', doc.in_sample, plan.development],
     ...(doc.validation && plan.validation
-      ? ([['Doğrulama', doc.validation, plan.validation]] as [
+      ? ([['Validation', doc.validation, plan.validation]] as [
           string,
           SegmentDto,
           { start: string; end: string },
@@ -531,13 +535,13 @@ function Partitions({ doc, pro }: SectionProps) {
     <div className="sources-stack">
       {!pro && (
         <p className="sources-hint">
-          Veri zaman sırasına göre bölünür. Holdout en son ve bir kez, önceden sabitlenmiş ayarlarla
-          değerlendirilir; hiçbir seçim ona bakılarak yapılmaz.
+          The data is split in time order. The holdout is evaluated last and once, with settings
+          fixed beforehand; no choice is made by looking at it.
         </p>
       )}
       <div className="sources-table-wrap">
         <table className="sources-table">
-          <caption>Dönemler ve sonuçları (tamamlanmış işlemler, {doc.in_sample.basis})</caption>
+          <caption>Periods and results (completed trades, {doc.in_sample.basis})</caption>
           <thead>{SEGMENT_HEAD}</thead>
           <tbody>
             {rows.map(([name, segment]) => (
@@ -557,7 +561,7 @@ function Partitions({ doc, pro }: SectionProps) {
         ))}
       </ul>
       <p className="sources-hint">
-        Bölüm sınırını aşan işlemler hiçbir döneme sayılmaz: {doc.straddling}.
+        Trades that cross a partition boundary count in no period: {doc.straddling}.
       </p>
       <Intervals segment={doc.out_of_sample} pro={pro} />
     </div>
@@ -566,27 +570,27 @@ function Partitions({ doc, pro }: SectionProps) {
 
 function Intervals({ segment, pro }: { segment: SegmentDto; pro: boolean }) {
   const items = [
-    ['Kazanma oranı aralığı', segment.win_rate_interval],
-    ['Ortalama sonuç aralığı', segment.expectancy_interval],
+    ['Win-rate interval', segment.win_rate_interval],
+    ['Expectancy interval', segment.expectancy_interval],
   ] as const;
   return (
     <section className="sources-card" aria-labelledby="validation-intervals">
-      <h4 id="validation-intervals">Holdout belirsizlik aralıkları</h4>
+      <h4 id="validation-intervals">Holdout uncertainty intervals</h4>
       <ul className="sources-list">
         {items.map(([name, i]) => (
           <li key={name}>
             <span className="sources-list__name">{name}</span>
             <span>
               {i.lower === null || i.upper === null
-                ? `${MISSING_DISPLAY} (${i.reason ?? 'hesaplanmadı'})`
+                ? `${MISSING_DISPLAY} (${i.reason ?? 'not computed'})`
                 : `${i.lower} – ${i.upper}`}
             </span>
             {i.caveats.length > 0 && (
-              <span className="sources-hint">Uyarılar: {i.caveats.join(', ')}</span>
+              <span className="sources-hint">Caveats: {i.caveats.join(', ')}</span>
             )}
             {pro && (
               <span className="sources-code">
-                {i.method} · varsayım: {i.assumption}
+                {i.method} · assumption: {i.assumption}
               </span>
             )}
           </li>
@@ -601,8 +605,8 @@ function WalkForward({ doc, pro }: SectionProps) {
   if (!wf) {
     return (
       <p className="sources-empty">
-        Bu doğrulamada walk-forward değerlendirmesi istenmedi; genelleme bu yüzden yetersiz kanıt
-        olarak raporlanır.
+        No walk-forward evaluation was requested for this validation, so generalization is reported
+        as insufficient evidence.
       </p>
     );
   }
@@ -610,27 +614,27 @@ function WalkForward({ doc, pro }: SectionProps) {
     <div className="sources-stack">
       {!pro && (
         <p className="sources-hint">
-          Her pencere ayrı okunur; kötü pencereler de listede kalır. Birleşik görünüm pencerelerin
-          yerine geçmez.
+          Each window is read separately; bad windows stay in the list. The pooled view does not
+          replace the windows.
         </p>
       )}
       <p>
-        Pozitif: {wf.positive} · pozitif değil: {wf.non_positive} · yetersiz örneklem:{' '}
+        Positive: {wf.positive} · not positive: {wf.non_positive} · insufficient sample:{' '}
         {wf.insufficient}
-        {wf.worst_window !== null && ` · en kötü pencere: #${wf.worst_window}`}
+        {wf.worst_window !== null && ` · worst window: #${wf.worst_window}`}
       </p>
       <div className="sources-table-wrap">
         <table className="sources-table">
-          <caption>Değerlendirme pencereleri</caption>
+          <caption>Evaluation windows</caption>
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Değerlendirme dönemi</th>
-              <th scope="col">İşlem</th>
-              <th scope="col">Örneklem</th>
-              <th scope="col">İşlem başına ortalama</th>
-              {pro && <th scope="col">Geliştirme ortalaması</th>}
-              {pro && <th scope="col">Hariç</th>}
+              <th scope="col">Evaluation period</th>
+              <th scope="col">Trades</th>
+              <th scope="col">Sample</th>
+              <th scope="col">Expectancy</th>
+              {pro && <th scope="col">Development expectancy</th>}
+              {pro && <th scope="col">Excluded</th>}
             </tr>
           </thead>
           <tbody>
@@ -649,7 +653,7 @@ function WalkForward({ doc, pro }: SectionProps) {
               </tr>
             ))}
             <SegmentSummary
-              name="Birleşik (out-of-sample)"
+              name="Pooled (out-of-sample)"
               segment={wf.pooled_evaluation}
               pro={pro}
             />
@@ -687,22 +691,22 @@ function RegimeTable({ caption, report }: { caption: string; report: RegimeRepor
     <div className="sources-table-wrap">
       <table className="sources-table">
         <caption>
-          {caption} — etiketli: {report.tagged_trades}/{report.total_trades}
+          {caption} — tagged: {report.tagged_trades}/{report.total_trades}
         </caption>
         <thead>
           <tr>
-            <th scope="col">Rejim</th>
-            <th scope="col">İşlem</th>
-            <th scope="col">Yeterli mi</th>
-            <th scope="col">İşlem başına ortalama</th>
+            <th scope="col">Regime</th>
+            <th scope="col">Trades</th>
+            <th scope="col">Sufficient</th>
+            <th scope="col">Expectancy</th>
           </tr>
         </thead>
         <tbody>
           {report.slices.map((s) => (
             <tr key={s.regime}>
-              <th scope="row">{s.regime === 'UNTAGGED' ? 'Etiketsiz' : s.regime}</th>
+              <th scope="row">{s.regime === 'UNTAGGED' ? 'Untagged' : s.regime}</th>
               <td>{s.metrics.trade_count}</td>
-              <td>{s.sufficient ? 'Evet' : 'Hayır (dilim eşiği altında)'}</td>
+              <td>{s.sufficient ? 'Yes' : 'No (below the slice threshold)'}</td>
               <td>{metricText(s.metrics.expectancy)}</td>
             </tr>
           ))}
@@ -717,39 +721,39 @@ function Regimes({ doc, pro }: SectionProps) {
     <div className="sources-stack">
       {!pro && (
         <p className="sources-hint">
-          Her işlemin rejimi, kararın verildiği anda ve yalnızca o ana kadar kapanmış mumlarla
-          belirlenir. Sonradan gelen veri, işlemin sonucu veya tüm veri seti kullanılmaz.
+          Each trade's regime is determined at the moment of the decision, using only candles closed
+          by then. Later data, the trade's outcome and the full dataset are never used.
         </p>
       )}
       {doc.regime_unavailable && (
-        <p className="validation-refusal">Rejim kanıtı yok: {doc.regime_unavailable}</p>
+        <p className="validation-refusal">No regime evidence: {doc.regime_unavailable}</p>
       )}
-      {doc.regime_timeframe && <p>Rejim zaman dilimi: {doc.regime_timeframe}</p>}
+      {doc.regime_timeframe && <p>Regime timeframe: {doc.regime_timeframe}</p>}
       <RegimeTable caption="Holdout" report={doc.regimes} />
-      <RegimeTable caption="Geliştirme" report={doc.development_regimes} />
+      <RegimeTable caption="Development" report={doc.development_regimes} />
       {doc.regimes.concentrated_in && (
         <p className="validation-refusal">
-          Sonuç tek bir rejimde yoğunlaşıyor: {doc.regimes.concentrated_in}
+          The result is concentrated in one regime: {doc.regimes.concentrated_in}
         </p>
       )}
       {pro && doc.decision_regimes.length > 0 && (
         <div className="sources-table-wrap">
           <table className="sources-table">
-            <caption>Karar anı kanıtı ({doc.decision_regimes.length})</caption>
+            <caption>Decision-time evidence ({doc.decision_regimes.length})</caption>
             <thead>
               <tr>
-                <th scope="col">Karar</th>
-                <th scope="col">Rejim</th>
-                <th scope="col">Son okunan mum sonu</th>
-                <th scope="col">Mum</th>
-                <th scope="col">Gerekçe</th>
+                <th scope="col">Decision</th>
+                <th scope="col">Regime</th>
+                <th scope="col">Last candle read, ending</th>
+                <th scope="col">Candles</th>
+                <th scope="col">Reason</th>
               </tr>
             </thead>
             <tbody>
               {doc.decision_regimes.map((r) => (
                 <tr key={`${r.run_id}-${r.decision_sequence}`}>
                   <th scope="row">{formatTimestamp(r.decided_at)}</th>
-                  <td>{r.regime ?? 'Bilinmiyor'}</td>
+                  <td>{r.regime ?? 'Unknown'}</td>
                   <td>{formatTimestamp(r.inputs_through)}</td>
                   <td>{r.candle_count}</td>
                   <td>{r.reason}</td>
@@ -770,14 +774,14 @@ function Robustness({ doc, pro }: SectionProps) {
     <div className="sources-stack">
       {!pro && (
         <p className="sources-hint">
-          Bunlar yalnızca geliştirme döneminde çalıştırılır ve holdout’a hiç dokunmaz. Amaç en iyi
-          ayarı bulmak değil, sonucun küçük değişikliklere ne kadar dayanıklı olduğunu görmektir.
+          These run on the development period only and never touch the holdout. The aim is not to
+          find the best setting but to see how robust the result is to small changes.
         </p>
       )}
       <section className="sources-card" aria-labelledby="validation-costs">
-        <h4 id="validation-costs">Maliyet senaryoları</h4>
+        <h4 id="validation-costs">Cost scenarios</h4>
         {costs === null ? (
-          <p className="sources-empty">Maliyet senaryosu belirtilmedi.</p>
+          <p className="sources-empty">No cost scenario was stated.</p>
         ) : (
           <ul className="sources-list">
             {costs.expectancy_change.map(([name, change]) => {
@@ -785,8 +789,8 @@ function Robustness({ doc, pro }: SectionProps) {
               return (
                 <li key={name}>
                   <span className="sources-list__name">{name}</span>
-                  <span>ortalamadaki değişim: {metricText(change)}</span>
-                  <span>pozitif kalıyor mu: {yesNo(survives)}</span>
+                  <span>change in expectancy: {metricText(change)}</span>
+                  <span>stays positive: {yesNo(survives)}</span>
                   {pro && (
                     <span className="sources-code">
                       {Object.entries(
@@ -803,32 +807,32 @@ function Robustness({ doc, pro }: SectionProps) {
         )}
       </section>
       <section className="sources-card" aria-labelledby="validation-parameters">
-        <h4 id="validation-parameters">Parametre komşuları</h4>
+        <h4 id="validation-parameters">Parameter neighbours</h4>
         {parameters === null ? (
-          <p className="sources-empty">Parametre duyarlılığı çalıştırılmadı.</p>
+          <p className="sources-empty">Parameter sensitivity was not run.</p>
         ) : (
           <>
             <p>
-              İşaret değiştiren komşu var mı: {yesNo(parameters.any_sign_flip)} · en büyük göreli
-              değişim: {parameters.largest_relative_change ?? MISSING_DISPLAY}
+              Any neighbour reversing the sign: {yesNo(parameters.any_sign_flip)} · largest relative
+              change: {parameters.largest_relative_change ?? MISSING_DISPLAY}
             </p>
             <div className="sources-table-wrap">
               <table className="sources-table">
-                <caption>Belirtilen sırada; &quot;en iyi&quot; satırı yoktur</caption>
+                <caption>In the stated order; there is no &quot;best&quot; row</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Parametre</th>
-                    <th scope="col">Rol</th>
-                    <th scope="col">Değer</th>
-                    <th scope="col">İşlem</th>
-                    <th scope="col">İşlem başına ortalama</th>
-                    <th scope="col">İşaret değişti</th>
+                    <th scope="col">Parameter</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Value</th>
+                    <th scope="col">Trades</th>
+                    <th scope="col">Expectancy</th>
+                    <th scope="col">Sign reversed</th>
                   </tr>
                 </thead>
                 <tbody>
                   {parameters.rows.map((r) => (
                     <tr key={`${r.row.parameter ?? 'base'}-${r.row.role}`}>
-                      <th scope="row">{r.row.parameter ?? 'Temel ayar'}</th>
+                      <th scope="row">{r.row.parameter ?? 'Base setting'}</th>
                       <td>{r.row.role}</td>
                       <td>{r.row.value ?? MISSING_DISPLAY}</td>
                       <td>{r.row.sample.trade_count}</td>
@@ -843,14 +847,14 @@ function Robustness({ doc, pro }: SectionProps) {
         )}
       </section>
       <section className="sources-card" aria-labelledby="validation-concentration">
-        <h4 id="validation-concentration">Yoğunlaşma (geliştirme)</h4>
+        <h4 id="validation-concentration">Concentration (development)</h4>
         <ul className="sources-list">
           {doc.concentration.map((c) => (
             <li key={c.top}>
-              <span className="sources-list__name">En iyi {c.top} işlem</span>
-              <span>kazançtaki payı: {metricText(c.winners_share, 'percentage')}</span>
-              <span>onlarsız toplam: {metricText(c.total_without)}</span>
-              <span>işaret değişiyor mu: {yesNo(c.sign_changes)}</span>
+              <span className="sources-list__name">Top {c.top} trade(s)</span>
+              <span>share of gains: {metricText(c.winners_share, 'percentage')}</span>
+              <span>total without them: {metricText(c.total_without)}</span>
+              <span>sign changes: {yesNo(c.sign_changes)}</span>
             </li>
           ))}
         </ul>
@@ -884,7 +888,9 @@ function DistributionRow({ name, d }: { name: string; d: DistributionDto | null 
 function MonteCarlo({ doc, pro }: SectionProps) {
   const mc = doc.monte_carlo;
   if (!mc) {
-    return <p className="sources-empty">Bu doğrulamada Monte Carlo istenmedi.</p>;
+    return (
+      <p className="sources-empty">No Monte Carlo simulation was requested for this validation.</p>
+    );
   }
   const insufficient = mc.sufficiency !== 'ADEQUATE' && mc.sufficiency !== 'LIMITED';
   return (
@@ -892,57 +898,57 @@ function MonteCarlo({ doc, pro }: SectionProps) {
       <p className="validation-statement">{mc.statement}</p>
       {insufficient && (
         <p className="validation-refusal">
-          Holdout örneklemi {sufficiencyLabel(mc.sufficiency).toLocaleLowerCase('tr-TR')} (
-          {mc.trade_count} işlem). Aşağıdaki dağılım yalnızca bu işlemlerin sırasıyla ilgili bir
-          tanımdır; kanıt değildir.
+          Holdout sample: {sufficiencyLabel(mc.sufficiency).toLowerCase()} ({mc.trade_count}{' '}
+          trades). The distribution below only describes the ordering of these trades; it is not
+          evidence.
         </p>
       )}
       {mc.reason && <p className="validation-refusal">{mc.reason}</p>}
       {!pro && (
         <p className="sources-hint">
-          Aynı işlemler farklı sıralarda gelseydi düşüş ve kayıp serileri ne olurdu? İşlemlerin
-          birbirinden bağımsız olduğu varsayılır; gerçek piyasalarda kayıplar kümelenebilir.
+          If the same trades had arrived in a different order, what would the drawdowns and losing
+          streaks have been? Trades are assumed independent; in real markets losses can cluster.
         </p>
       )}
       <dl className="sources-facts">
-        <dt>Gözlenen en büyük düşüş</dt>
+        <dt>Observed maximum drawdown</dt>
         <dd>{mc.observed_max_drawdown ?? MISSING_DISPLAY}</dd>
-        <dt>Gözlenen en uzun kayıp serisi</dt>
+        <dt>Observed longest losing streak</dt>
         <dd>{mc.observed_max_loss_streak ?? MISSING_DISPLAY}</dd>
-        <dt>Simülasyonların gözlenene eşit veya daha iyi düşüş payı</dt>
+        <dt>Share of simulations with a drawdown at or below the observed one</dt>
         <dd>{formatValue(mc.drawdown_at_or_below_observed, 'ratio')}</dd>
       </dl>
       <div className="sources-table-wrap">
         <table className="sources-table">
-          <caption>Dağılım (yüzdelikler; &quot;en iyi simülasyon&quot; gösterilmez)</caption>
+          <caption>Distribution (percentiles; no &quot;best simulation&quot; is shown)</caption>
           <thead>
             <tr>
-              <th scope="col">Ölçü</th>
-              <th scope="col">%5</th>
-              <th scope="col">%25</th>
-              <th scope="col">%50</th>
-              <th scope="col">%75</th>
-              <th scope="col">%95</th>
-              <th scope="col">En olumsuz</th>
+              <th scope="col">Measure</th>
+              <th scope="col">P5</th>
+              <th scope="col">P25</th>
+              <th scope="col">P50</th>
+              <th scope="col">P75</th>
+              <th scope="col">P95</th>
+              <th scope="col">Most adverse</th>
             </tr>
           </thead>
           <tbody>
-            <DistributionRow name="En büyük düşüş" d={mc.max_drawdown} />
-            <DistributionRow name="En uzun kayıp serisi" d={mc.max_loss_streak} />
+            <DistributionRow name="Maximum drawdown" d={mc.max_drawdown} />
+            <DistributionRow name="Longest losing streak" d={mc.max_loss_streak} />
             {mc.config.method === 'BOOTSTRAP' && (
-              <DistributionRow name="Toplam sonuç" d={mc.terminal} />
+              <DistributionRow name="Total result" d={mc.terminal} />
             )}
           </tbody>
         </table>
       </div>
       {mc.terminal_invariant && (
         <p className="sources-hint">
-          Yeniden sıralamada toplam sonuç değişmez; bu yüzden toplam için bir dağılım gösterilmez.
+          Reordering does not change the total result, so no distribution is shown for the total.
         </p>
       )}
       {pro && (
         <p className="sources-code">
-          method={mc.config.method} · seed={mc.config.seed} · simulations={mc.config.simulations}·
+          method={mc.config.method} · seed={mc.config.seed} · simulations={mc.config.simulations} ·
           trades={mc.trade_count} · sufficiency={mc.sufficiency}
         </p>
       )}
@@ -955,26 +961,26 @@ function TallyColumn({ label, t }: { label: string; t: TallyDto }): ReactNode {
     <section className="sources-card" aria-label={label}>
       <h4>{label}</h4>
       <dl className="sources-facts">
-        <dt>Değerlendirilen karar</dt>
+        <dt>Decisions evaluated</dt>
         <dd>{t.boundaries}</dd>
-        <dt>Giriş önerisi</dt>
+        <dt>Entry proposals</dt>
         <dd>
-          {t.entry_proposals} (uzun {t.long_proposals} · kısa {t.short_proposals})
+          {t.entry_proposals} (long {t.long_proposals} · short {t.short_proposals})
         </dd>
-        <dt>Sinyal yok / bekle</dt>
+        <dt>No signal / wait</dt>
         <dd>
           {t.no_signal} / {t.wait}
         </dd>
-        <dt>Kullanılamayan</dt>
+        <dt>Unavailable</dt>
         <dd>{t.unavailable}</dd>
-        <dt>Veri boşluğu</dt>
+        <dt>Data gaps</dt>
         <dd>{t.gaps}</dd>
       </dl>
       {t.level_touches.length > 0 && (
-        <ul className="sources-list" aria-label="Seviye dokunuşları">
+        <ul className="sources-list" aria-label="Level touches">
           {t.level_touches.map(([name, count]) => (
             <li key={name}>
-              <span className="sources-list__name">Seviye dokunuşu: {name}</span>
+              <span className="sources-list__name">Level touch: {name}</span>
               <span>{count}</span>
             </li>
           ))}
@@ -987,14 +993,17 @@ function TallyColumn({ label, t }: { label: string; t: TallyDto }): ReactNode {
 function Shadow({ doc, pro }: SectionProps) {
   const shadow = doc.shadow;
   if (!shadow) {
-    return <p className="sources-empty">Bu doğrulama bir gölge koşusuyla karşılaştırılmadı.</p>;
+    return (
+      <p className="sources-empty">This validation was not compared with a Shadow Mode run.</p>
+    );
   }
   if (!shadow.available || !shadow.comparison) {
     return (
       <div className="sources-stack">
         <p className="validation-refusal">
-          Karşılaştırma yapılamadı. İki taraf aynı veri setini, aynı kuralları ve parametreleri,
-          aynı karar zaman dilimini ve aynı piyasa zamanını görmedikçe karşılaştırılmaz.
+          The comparison could not be made. Two sides are compared only when they observed the same
+          dataset, the same rules and parameters, the same decision timeframe and the same market
+          time.
         </p>
         <ul className="validation-reasons">
           {shadow.reasons.map((reason) => (
@@ -1010,16 +1019,16 @@ function Shadow({ doc, pro }: SectionProps) {
       <p className="validation-statement">{c.realized_result}</p>
       {!pro && (
         <p className="sources-hint">
-          Gölge modu bir seviyeye fiyatın <strong>dokunduğunu</strong> kaydeder; bu bir dolum
-          değildir. Bu yüzden yalnızca kararlar karşılaştırılır, kâr/zarar karşılaştırılmaz.
+          Shadow Mode records that price <strong>touched</strong> a level; that is not an executed
+          trade. So only decisions are compared, never profit or loss.
         </p>
       )}
       <div className="sources-grid">
-        <TallyColumn label="Geriye dönük test" t={c.backtest} />
-        <TallyColumn label="Gölge modu" t={c.shadow} />
+        <TallyColumn label="Backtest" t={c.backtest} />
+        <TallyColumn label="Shadow Mode" t={c.shadow} />
       </div>
       <p>
-        Öneri oranı (test / gölge): {formatValue(c.proposal_rate[0], 'percentage')} /{' '}
+        Proposal rate (backtest / shadow): {formatValue(c.proposal_rate[0], 'percentage')} /{' '}
         {formatValue(c.proposal_rate[1], 'percentage')}
       </p>
       {pro && (

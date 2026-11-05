@@ -44,22 +44,22 @@ describe('meaning never depends on colour alone (§7, §28)', () => {
   it('says "not authoritative" in words for every non-authoritative source', () => {
     for (const source of ['VISION_READ', 'AI_INFERENCE', 'UNVERIFIED', 'MISSING'] as const) {
       const { container, unmount } = render(<ProvenanceBadge source={source} />);
-      expect(container.textContent, source).toContain('yetkili değil');
+      expect(container.textContent, source).toContain('not authoritative');
       unmount();
     }
   });
 
   it('does not add that caveat to an authoritative source', () => {
     const { container } = render(<ProvenanceBadge source="CALCULATED" />);
-    expect(container.textContent).not.toContain('yetkili değil');
+    expect(container.textContent).not.toContain('not authoritative');
   });
 
   it('distinguishes confirmation states by word, not only by mark', () => {
     render(<AnalysisDashboard view={waiting} mode="BEGINNER" />);
     const table = screen.getByRole('table');
 
-    expect(within(table).getByText('Oluşuyor')).toBeInTheDocument();
-    expect(within(table).getAllByText('Teyitli').length).toBeGreaterThan(0);
+    expect(within(table).getByText('Forming')).toBeInTheDocument();
+    expect(within(table).getAllByText('Confirmed').length).toBeGreaterThan(0);
   });
 });
 
@@ -103,20 +103,20 @@ describe('structure and naming', () => {
       cell.getAttribute('data-label'),
     );
 
-    expect(new Set(labels)).toEqual(new Set(['Dilim', 'Yön', 'Durum']));
+    expect(new Set(labels)).toEqual(new Set(['Timeframe', 'Direction', 'Status']));
   });
 
   it('describes the ladder with a caption', () => {
     render(<AnalysisDashboard view={waiting} mode="BEGINNER" />);
-    expect(screen.getByText(/hiçbir zaman ortalanmaz/)).toBeInTheDocument();
+    expect(screen.getByText(/never averaged/)).toBeInTheDocument();
   });
 
   it('gives the mode control a group label and named options', () => {
     render(<ModeToggle mode="BEGINNER" onChange={() => {}} />);
 
-    expect(screen.getByRole('group', { name: /Görünüm/ })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Başlangıç/ })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Profesyonel/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /View/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Beginner/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Pro/ })).toBeInTheDocument();
   });
 });
 
@@ -125,14 +125,14 @@ describe('status is announced, not merely shown', () => {
     render(<AnalysisDashboard view={blocked} mode="BEGINNER" />);
     const alert = screen.getByRole('alert');
 
-    expect(alert).toHaveTextContent('RİSK İZİN VERMİYOR');
+    expect(alert).toHaveTextContent('RISK DOES NOT PERMIT');
     expect(alert.textContent?.trim().length).toBeGreaterThan(5);
   });
 
   it('states the system status as text when analysis is unavailable', () => {
     render(<AnalysisUnavailable />);
-    expect(screen.getByText('ANALİZ HENÜZ ÜRETİLMEDİ')).toBeInTheDocument();
-    expect(screen.getByText(/Piyasa görüşü değildir/)).toBeInTheDocument();
+    expect(screen.getByText('NO ANALYSIS PRODUCED YET')).toBeInTheDocument();
+    expect(screen.getByText(/This is not a market opinion/)).toBeInTheDocument();
   });
 
   it('hides decorative glyphs from assistive technology', () => {
@@ -154,7 +154,7 @@ describe('keyboard operation', () => {
     render(<ModeToggle mode="BEGINNER" onChange={() => {}} />);
 
     await user.tab();
-    expect(screen.getByRole('radio', { name: /Başlangıç/ })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: /Beginner/ })).toHaveFocus();
   });
 
   it('moves between radio options with arrow keys', async () => {

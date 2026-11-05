@@ -157,13 +157,17 @@ class AnthropicVisionTransport:
             ),
         )
         text_block = TextBlockParam(type="text", text=request.user_message)
+        # A typed literal, not ``MessageParam(...)``: from anthropic 2.x the name
+        # is a Union alias (user/assistant/system message), which cannot be
+        # called. mypy still checks this literal against the SDK's types.
+        prompt: MessageParam = {"role": "user", "content": [image_block, text_block]}
 
         try:
             message = await self._client.messages.create(
                 model=request.model,
                 max_tokens=request.max_tokens,
                 system=request.system,
-                messages=[MessageParam(role="user", content=[image_block, text_block])],
+                messages=[prompt],
             )
         except anthropic.APITimeoutError as error:
             raise VisionProviderError(

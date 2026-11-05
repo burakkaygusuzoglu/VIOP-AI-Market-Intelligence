@@ -97,7 +97,11 @@ class AnthropicSynthesisTransport:
         )
 
     async def send(self, request: SynthesisTransportRequest) -> SynthesisTransportResponse:
-        messages: list[MessageParam] = [MessageParam(role="user", content=request.user_message)]
+        # A typed literal, not ``MessageParam(...)``: from anthropic 2.x the name
+        # is a Union alias (user/assistant/system message), which cannot be
+        # called. mypy still checks this literal against the SDK's types.
+        prompt: MessageParam = {"role": "user", "content": request.user_message}
+        messages: list[MessageParam] = [prompt]
         try:
             message = await self._client.messages.create(
                 model=request.model,

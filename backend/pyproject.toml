@@ -33,7 +33,13 @@ dependencies = [
     # section 68/69: the Claude Vision provider. Confined to
     # app/adapters/vision/, enforced by test and by the SDK never appearing in
     # a port, a use case or the domain.
-    "anthropic>=0.40",
+    # Bounded to the major versions the adapters are verified against (1.x
+    # locally, 2.x in CI). Unbounded, a fresh CI install silently moved to 2.x,
+    # where `MessageParam` became a Union alias, while an existing environment
+    # stayed on 1.x - the two disagreed without anyone choosing it. A new major
+    # version is adopted deliberately, after tests/unit/test_anthropic_wire.py
+    # and mypy pass against it.
+    "anthropic>=1.0,<3",
     # Required by FastAPI to parse multipart uploads. Without it the screenshot
     # endpoint cannot accept a file at all - this is a framework requirement,
     # not a convenience.

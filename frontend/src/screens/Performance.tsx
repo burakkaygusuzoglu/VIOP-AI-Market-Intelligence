@@ -34,7 +34,8 @@ const TAB_LABEL: Record<Tab, string> = {
 
 export interface PerformanceScreenProps {
   readonly mode: ExperienceMode;
-  readonly onBack: () => void;
+  /** Optional: the shell's primary navigation already offers Dashboard. */
+  readonly onBack?: () => void;
 }
 
 export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
@@ -86,9 +87,11 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
       </section>
 
       <div className="perf-screen__row">
-        <button type="button" onClick={onBack}>
-          Back to dashboard
-        </button>
+        {onBack ? (
+          <button type="button" onClick={onBack}>
+            Back to dashboard
+          </button>
+        ) : null}
       </div>
 
       <form className="perf-filters" aria-label="Filtreler">

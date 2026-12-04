@@ -74,7 +74,7 @@ export function FinalActionCard({
     const status: SystemStatus = systemStatus ?? 'ANALYSIS_UNAVAILABLE';
     return (
       <section className="action-card action-card--system" aria-labelledby="final-state-heading">
-        <p className="action-card__kicker">Sistem durumu</p>
+        <p className="action-card__kicker">System status</p>
         <h2 className="action-card__headline" id="final-state-heading">
           {STATUS_HEADLINE[status]}
         </h2>

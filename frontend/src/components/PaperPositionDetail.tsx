@@ -1,3 +1,4 @@
+import { SyntheticDemoBadge } from './ResearchDemo';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   ApiError,
@@ -100,7 +101,7 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
     <section className="paper-detail" aria-labelledby={headingId}>
       <header className="paper-detail__header">
         <h3 className="paper-detail__heading" id={headingId} ref={heading} tabIndex={-1}>
-          {dto.symbol} · {DIRECTION_LABEL[dto.direction] ?? dto.direction}
+          {dto.symbol} · {DIRECTION_LABEL[dto.direction] ?? dto.direction} <SyntheticDemoBadge />
         </h3>
         <p className={`paper-state paper-state--${position.state}`}>
           <span className="paper-state__tag">SIMULATION</span> {STATE_LABEL[position.state]}

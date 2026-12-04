@@ -12,12 +12,32 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 AppEnv = Literal["development", "test", "production"]
 LogFormat = Literal["json", "console"]
+
+RESEARCH_DEMO_DATABASE = "viop_demo"
+"""The only database the isolated Research Demo may use, and the one database
+the normal application refuses (WP1)."""
+
+RESEARCH_DEMO_DATABASE_USER = "viop_demo"
+"""The demo database's owner role: migrations and backups only."""
+
+RESEARCH_DEMO_RUNTIME_USER = "viop_demo_app"
+"""The demo backend's least-privilege runtime role (DML only)."""
+
+RESEARCH_DEMO_ROLES = frozenset({RESEARCH_DEMO_DATABASE_USER, RESEARCH_DEMO_RUNTIME_USER})
+"""The only roles a demo process may connect as, and roles the normal
+application refuses."""
+
+DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1", "::1", "[::1]", "backend", "testserver")
+"""Host headers the API answers. Loopback names, the compose service name the
+frontend proxy and health checks use, and the test client's name. Anything
+else - including a hostile DNS name rebound to 127.0.0.1 - is refused."""
 
 
 class Settings(BaseSettings):
@@ -28,12 +48,15 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
+        # A refused configuration must not print its own secrets: pydantic's
+        # error text otherwise echoes the raw input, password included.
+        hide_input_in_errors=True,
     )
 
     # ---------- Application ----------
-    app_name: str = "VIOP AI Market Intelligence"
+    app_name: str = "VIOP Intelligence"
     app_env: AppEnv = "development"
-    app_version: str = "0.1.0"
+    app_version: str = "1.0.0"
     log_level: str = "INFO"
     log_format: LogFormat = "json"
 
@@ -163,6 +186,71 @@ class Settings(BaseSettings):
     8 MiB per-dataset check rejected it.
     """
 
+    # ---------- Isolated Research Demo (WP1) ----------
+    # Composes disclosed synthetic contract metadata (TEST_FIXTURE, SYNTH-*
+    # symbols) so the money engines can be demonstrated end to end. Off by
+    # default. It is only ever composed against its own database with its own
+    # credentials, and never in production - see `_research_demo_isolation`.
+    research_demo_enabled: bool = False
+
+    # ---------- Local security (v1.0.0) ----------
+    # Host headers the API answers (DNS-rebinding protection for an
+    # unauthenticated, loopback-only service). Comma-separated in the env.
+    allowed_hosts: Annotated[tuple[str, ...], NoDecode] = DEFAULT_ALLOWED_HOSTS
+
+    @property
+    def effective_database_name(self) -> str:
+        """The database the process will actually connect to.
+
+        Read from DATABASE_URL when it is set, because that wins over
+        POSTGRES_DB in `sqlalchemy_url`; checking the wrong one would let an
+        isolation rule pass while the process connects elsewhere.
+        """
+        if self.database_url:
+            return urlsplit(self.database_url).path.lstrip("/")
+        return self.postgres_db
+
+    @property
+    def effective_database_user(self) -> str:
+        if self.database_url:
+            return urlsplit(self.database_url).username or ""
+        return self.postgres_user
+
+    @model_validator(mode="after")
+    def _research_demo_isolation(self) -> Settings:
+        """Fail closed: the demo and the normal application never share data.
+
+        Every rule raises at startup rather than degrading, so a mistyped
+        environment stops the process instead of mixing synthetic and normal
+        records.
+        """
+        database = self.effective_database_name
+        if self.research_demo_enabled:
+            if self.app_env == "production":
+                raise ValueError("RESEARCH_DEMO_ENABLED is refused when APP_ENV=production")
+            if database != RESEARCH_DEMO_DATABASE:
+                raise ValueError(
+                    f"RESEARCH_DEMO_ENABLED requires the database {RESEARCH_DEMO_DATABASE!r}; "
+                    f"the configured database is {database!r}"
+                )
+            if self.effective_database_user not in RESEARCH_DEMO_ROLES:
+                raise ValueError(
+                    "RESEARCH_DEMO_ENABLED requires one of the demo's own database roles "
+                    f"{sorted(RESEARCH_DEMO_ROLES)}, not the normal application's"
+                )
+        elif database == RESEARCH_DEMO_DATABASE:
+            raise ValueError(
+                f"the database {RESEARCH_DEMO_DATABASE!r} holds Research Demo data; the normal "
+                "application refuses to connect to it (set RESEARCH_DEMO_ENABLED only in the "
+                "demo stack)"
+            )
+        elif self.effective_database_user in RESEARCH_DEMO_ROLES:
+            raise ValueError(
+                "the normal application refuses the Research Demo's database roles "
+                f"{sorted(RESEARCH_DEMO_ROLES)}"
+            )
+        return self
+
     @property
     def synthesis_is_configured(self) -> bool:
         """Whether a synthesis call could be attempted at all.
@@ -193,7 +281,20 @@ class Settings(BaseSettings):
         )
         return bool(key.strip()) and bool(self.vision_model.strip())
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("synthesis_context_window", mode="before")
+    @classmethod
+    def _blank_window_is_unset(cls, value: object) -> object:
+        """`SYNTHESIS_CONTEXT_WINDOW=` (blank, as the template ships it) means unset.
+
+        Deliberately narrow. Empty values are NOT ignored globally: an empty
+        APP_ENV, LIVE_SIMULATION_ENABLED or MARKET_DATA_PROVIDER is ambiguous
+        and must still refuse to start.
+        """
+        if isinstance(value, str) and not value.strip():
+            return 0
+        return value
+
+    @field_validator("cors_origins", "allowed_hosts", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
         """Accept a comma-separated CORS_ORIGINS environment value."""

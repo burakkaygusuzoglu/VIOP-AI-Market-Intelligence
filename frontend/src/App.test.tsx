@@ -27,7 +27,9 @@ function renderApp(node: ReactElement = <App />) {
 function stubFetch(handler: (url: string, init?: RequestInit) => Promise<unknown>) {
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : String(input);
-    const payload = await handler(url, init);
+    // WP1: the shell also asks which deployment it is talking to. Answered
+    // here so the analysis handlers below see only analysis requests.
+    const payload = url.includes('/deployment') ? normalDeployment : await handler(url, init);
     return {
       ok: true,
       status: 200,
@@ -35,6 +37,15 @@ function stubFetch(handler: (url: string, init?: RequestInit) => Promise<unknown
     } as Response;
   });
 }
+
+const normalDeployment = {
+  mode: 'NORMAL',
+  synthetic_data: false,
+  trust_policy: 'PRODUCTION',
+  synthetic_symbols: [],
+  disclosure: null,
+  limitations: [],
+};
 
 const healthPayload = {
   status: 'ok',
@@ -54,7 +65,7 @@ afterEach(() => {
 });
 
 async function goToAnalyse(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'MARKET ANALYSIS' }));
+  await user.click(screen.getByRole('button', { name: 'Start Market Analysis' }));
   await user.type(screen.getByLabelText('Contract / symbol'), 'TEST_FIXTURE_FUT');
 }
 
@@ -71,7 +82,7 @@ async function attachFile(user: ReturnType<typeof userEvent.setup>) {
 describe('the dashboard is the entry point', () => {
   it('offers the real analysis action', () => {
     renderApp();
-    expect(screen.getByRole('button', { name: 'MARKET ANALYSIS' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Market Analysis' })).toBeInTheDocument();
   });
 
   it('shows no market verdict before an analysis exists', () => {
@@ -146,7 +157,7 @@ describe('the analyse flow reaches a real workspace', () => {
     const user = userEvent.setup();
     renderApp();
 
-    await user.click(screen.getByRole('button', { name: 'MARKET ANALYSIS' }));
+    await user.click(screen.getByRole('button', { name: 'Start Market Analysis' }));
     expect(screen.getByText(/is not verified contract metadata/)).toBeInTheDocument();
   });
 

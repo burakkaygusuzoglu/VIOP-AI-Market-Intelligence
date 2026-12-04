@@ -56,7 +56,9 @@ from fastapi import (
     status,
 )
 
+from app.api.concurrency import BACKTEST, capability_slot
 from app.api.dependencies import get_clock
+from app.api.routes.deployment import metadata_available_statement
 from app.api.routes.paper import get_product_resolver
 from app.api.schemas.backtest import (
     MAX_DATASET_PAGE,
@@ -144,9 +146,6 @@ _NO_METADATA = (
     "size, a margin or a contract identity, and a run is refused rather than reported with "
     "assumed specifications."
 )
-_HAS_METADATA = (
-    "Verified contract metadata is available, so simulated fills and money can be computed."
-)
 
 
 def get_backtest_runner(
@@ -184,6 +183,7 @@ Runner = Annotated[BacktestRunner, Depends(get_backtest_runner)]
 
 @router.get("/capability", response_model=BacktestCapabilityResponse)
 async def capability(
+    request: Request,
     runner: Runner,
     resolver: Annotated[ProductResolver | None, Depends(get_product_resolver)],
 ) -> BacktestCapabilityResponse:
@@ -197,7 +197,7 @@ async def capability(
     bounds = runner.bounds
     return BacktestCapabilityResponse(
         financial_execution_available=available,
-        reason=_HAS_METADATA if available else _NO_METADATA,
+        reason=metadata_available_statement(request) if available else _NO_METADATA,
         refusal_code=None if available else "PRODUCT_METADATA_UNAVAILABLE",
         max_boundaries=bounds.max_boundaries,
         max_positions=bounds.max_positions,
@@ -232,6 +232,7 @@ async def datasets(
 async def create_run(
     body: CreateBacktestRunBody,
     runner: Runner,
+    request: Request,
     response: Response,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=16, max_length=128)],
 ) -> BacktestRunResponse:
@@ -251,8 +252,11 @@ async def create_run(
         risk=_risk(body),
         simulation=_simulation(body),
     )
-    before = await _existing(runner, idempotency_key)
-    stored = await _run(runner.run(request_model))
+    # The slot is taken first and held until the run has actually finished:
+    # a refusal (429 BUSY) starts nothing, not even a store read.
+    async with capability_slot(request, BACKTEST).slot():
+        before = await _existing(runner, idempotency_key)
+        stored = await _run(runner.run(request_model))
     if before is not None:
         response.status_code = status.HTTP_200_OK
     found, totals = await _run(runner.head(stored.run_id))

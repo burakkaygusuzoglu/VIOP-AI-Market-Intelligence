@@ -685,6 +685,35 @@ def restore_phase8_prose(node: Any, reverse: dict[str, str]) -> Any:
     return node
 
 
+CORRECTIONS_PATH = Path(__file__).with_name("phase8_corrections.json")
+"""Reviewed corrections of defects the Phase 8 API baseline captured (WP1).
+
+Same principle as the prose table: the baseline is never rewritten. Each entry
+names one case, one exact path, the Phase 8 value and the corrected value; the
+current response is mapped back only when it holds exactly the corrected value,
+so the digest still proves that nothing else moved."""
+
+
+def phase8_corrections() -> list[dict[str, Any]]:
+    corrections: list[dict[str, Any]] = json.loads(CORRECTIONS_PATH.read_text(encoding="utf-8"))[
+        "corrections"
+    ]
+    return corrections
+
+
+def restore_phase8_corrections(name: str, payload: dict[str, Any]) -> dict[str, Any]:
+    for item in phase8_corrections():
+        if item["case"] != name:
+            continue
+        node: Any = payload
+        *parents, leaf = item["path"]
+        for key in parents:
+            node = node[key]
+        if node.get(leaf) == item["current"]:
+            node[leaf] = item["phase8"]
+    return payload
+
+
 def response_digest(payload: dict[str, Any]) -> str:
     canonical = json.dumps(
         _strip(payload), sort_keys=True, ensure_ascii=False, separators=(",", ":")
@@ -747,6 +776,24 @@ def api_cases() -> Iterator[tuple[str, dict[str, Any], Callable[[], FuturesContr
 
 
 def run_api_cases() -> dict[str, Any]:
+    results: dict[str, Any] = {}
+    reverse = phase8_prose()
+    for name, (status_code, raw) in _api_responses().items():
+        payload = restore_phase8_corrections(name, restore_phase8_prose(raw, reverse))
+        results[name] = {
+            "status": status_code,
+            "digest": response_digest(payload),
+            "extract": response_extract(payload),
+        }
+    return results
+
+
+def run_api_cases_raw() -> dict[str, Any]:
+    """The current responses, unmapped - what a client actually receives."""
+    return {name: raw for name, (_, raw) in _api_responses().items()}
+
+
+def _api_responses() -> dict[str, tuple[int, Any]]:
     from fastapi.testclient import TestClient
     from pydantic import SecretStr
 
@@ -764,20 +811,14 @@ def run_api_cases() -> dict[str, Any]:
         postgres_password=SecretStr("fixture-password"),  # TEST_FIXTURE value
         postgres_db="viop_test",
     )
-    reverse = phase8_prose()
-    results: dict[str, Any] = {}
+    results: dict[str, tuple[int, Any]] = {}
     for name, request, build in api_cases():
         app = create_app(settings)
         provider = StubContracts(build() if build is not None else None)
         app.dependency_overrides[get_contract_metadata] = lambda p=provider: p
         with TestClient(app) as client:
             response = client.post("/api/analysis", json=request)
-        payload = restore_phase8_prose(response.json(), reverse)
-        results[name] = {
-            "status": response.status_code,
-            "digest": response_digest(payload),
-            "extract": response_extract(payload),
-        }
+        results[name] = (response.status_code, response.json())
     return results
 
 

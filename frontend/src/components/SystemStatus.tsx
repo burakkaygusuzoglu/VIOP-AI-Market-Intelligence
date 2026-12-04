@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchHealth, healthQueryKey } from '../api/health';
+import { formatTimestamp } from '../format/display';
 import { useTranslations } from '../i18n';
 
 /**
@@ -41,35 +42,38 @@ export function SystemStatus() {
   }
 
   const isOk = data.status === 'ok';
+  // Compact by default: the operational status stays visible; environment,
+  // version, timestamps and infrastructure details sit one click away.
   return (
-    <section className="panel">
-      <h2 className="panel__title">{t.title}</h2>
-      <p className={`status-badge ${isOk ? 'status-badge--ok' : 'status-badge--degraded'}`}>
-        <span className="status-badge__dot" aria-hidden="true" />
-        {isOk ? t.ok : t.degraded}
-      </p>
-      <dl className="detail-grid">
-        <dt>{t.environment}</dt>
-        <dd>{data.app_env}</dd>
-        <dt>{t.version}</dt>
-        <dd>{data.version}</dd>
-        <dt>{t.checkedAt}</dt>
-        <dd>{data.checked_at}</dd>
-      </dl>
-      <h3 className="panel__title" style={{ marginTop: 'var(--space-4)' }}>
-        {t.components}
-      </h3>
-      <dl className="detail-grid">
-        {data.components.map((component) => (
-          <Fragment key={component.name}>
-            <dt>{component.name === 'database' ? t.database : component.name}</dt>
-            <dd>
-              {component.healthy ? t.ok : t.degraded} — {component.detail}
-              {component.latency_ms !== null ? ` (${t.latency}: ${component.latency_ms} ms)` : ''}
-            </dd>
-          </Fragment>
-        ))}
-      </dl>
+    <section className="panel system-status">
+      <div className="system-status__summary">
+        <h2 className="panel__title system-status__title">{t.title}</h2>
+        <p className={`status-badge ${isOk ? 'status-badge--ok' : 'status-badge--degraded'}`}>
+          <span className="status-badge__dot" aria-hidden="true" />
+          {isOk ? t.ok : t.degraded}
+        </p>
+        <p className="system-status__checked">
+          {t.checkedAt}: {formatTimestamp(data.checked_at)}
+        </p>
+      </div>
+      <details className="system-status__details">
+        <summary>System details</summary>
+        <dl className="detail-grid">
+          <dt>{t.environment}</dt>
+          <dd>{data.app_env}</dd>
+          <dt>{t.version}</dt>
+          <dd>{data.version}</dd>
+          {data.components.map((component) => (
+            <Fragment key={component.name}>
+              <dt>{component.name === 'database' ? t.database : component.name}</dt>
+              <dd>
+                {component.healthy ? t.ok : t.degraded} — {component.detail}
+                {component.latency_ms !== null ? ` (${t.latency}: ${component.latency_ms} ms)` : ''}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
+      </details>
     </section>
   );
 }

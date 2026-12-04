@@ -1,5 +1,6 @@
 # VIOP AI Market Intelligence - backend image
-FROM python:3.14-slim AS base
+# Pinned to an exact patch release so a rebuild is reproducible; bump deliberately.
+FROM python:3.14.7-slim AS base
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -9,9 +10,9 @@ WORKDIR /app
 
 # Dependencies are installed from the project metadata so that the image and
 # the local environment resolve the same set.
-COPY pyproject.toml ./
+COPY pyproject.toml requirements.lock ./
 COPY app ./app
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir -c requirements.lock .
 
 COPY alembic.ini ./
 COPY alembic ./alembic

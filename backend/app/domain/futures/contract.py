@@ -37,6 +37,7 @@ from decimal import Decimal
 from enum import StrEnum, unique
 
 from app.domain.common.identity import canonical_symbol, same_instrument
+from app.domain.common.trust import PRODUCTION_TRUST, TrustPolicy
 from app.domain.common.verification import VerifiedValue
 from app.domain.instrument.asset_class import AssetClass
 
@@ -200,6 +201,14 @@ class FuturesContract:
     source, so the classification is reported ``UNVERIFIED`` however well the
     multiplier and tick size are verified. When present it must be ``FUTURES``;
     a futures record cannot be classified as anything else."""
+    trust: TrustPolicy = PRODUCTION_TRUST
+    """Which statuses this record's facts may feed a calculation with (WP1-D1).
+
+    Production by default, so every existing caller is unchanged. Never read
+    from a request, a snapshot or a provider's data: in the running
+    application only the composition root builds a record with any other
+    policy, and only for the isolated Research Demo. It changes no fact's
+    status - see ``app.domain.common.trust``."""
 
     def __post_init__(self) -> None:
         if not self.symbol.strip():
@@ -225,12 +234,19 @@ class FuturesContract:
     # Reading verified facts
     # ------------------------------------------------------------------
 
+    def admits(self, fact: VerifiedValue[object] | None) -> bool:
+        """Whether ``fact`` may feed a calculation for this contract.
+
+        Under the default policy this is exactly ``fact.is_authoritative``.
+        """
+        return self.trust.admits(fact, self.symbol)
+
     def authoritative_multiplier(self) -> Decimal | None:
-        """The multiplier, but only if it is a verified current fact."""
-        return _authoritative(self.multiplier)
+        """The multiplier, but only if this record's trust policy admits it."""
+        return self._admitted(self.multiplier)
 
     def authoritative_tick_size(self) -> Decimal | None:
-        return _authoritative(self.tick_size)
+        return self._admitted(self.tick_size)
 
     def authoritative_initial_margin(self) -> Decimal | None:
         """Initial margin per contract, only when verified.
@@ -241,7 +257,12 @@ class FuturesContract:
         required" - the difference between an unknown constraint and an absent
         one is the difference between a warning and a blown account.
         """
-        return _authoritative(self.initial_margin)
+        return self._admitted(self.initial_margin)
+
+    def _admitted(self, fact: VerifiedValue[Decimal] | None) -> Decimal | None:
+        if fact is None or not self.admits(fact):
+            return None
+        return fact.value
 
     def requires_linear_valuation(self, operation: str) -> None:
         """Guard for every calculation that assumes linear economics."""
@@ -295,12 +316,6 @@ def _require_optional_non_negative(value: Decimal | None, name: str) -> None:
         raise ContractValidationError(f"{name} must be finite, got {value}")
     if value < 0:
         raise ContractValidationError(f"{name} must not be negative, got {value}")
-
-
-def _authoritative(fact: VerifiedValue[Decimal] | None) -> Decimal | None:
-    if fact is None or not fact.is_authoritative:
-        return None
-    return fact.value
 
 
 def require_matching_quote(contract: FuturesContract, quote: FuturesQuote, operation: str) -> None:

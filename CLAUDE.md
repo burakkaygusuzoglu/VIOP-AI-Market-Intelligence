@@ -9,54 +9,79 @@ missing requirements from an earlier conversation.
 
 ## Resuming after an interruption
 
-1. Read `docs/viop_master_spec.md`.
-2. Read this file.
-3. Run `git status` (note: the working tree may not be a git repository yet).
-4. Inspect the repository state.
-5. Read `docs/implementation_plan.md`.
-6. Read the latest report in `docs/phase_reports/`.
-7. Determine what was actually completed.
-8. Continue **only** the currently approved phase. Never redo completed work.
+1. Read `PROJECT_STATE.md`: current status, the decision record (which
+   supersedes parts of the master spec explicitly) and the final roadmap.
+2. Read `docs/viop_master_spec.md`.
+3. Read this file.
+4. Run `git status` and `git log --oneline -5`.
+5. Read the plan or report for the current work package. For WP1 that is
+   `docs/wp1_research_demo_plan.md`. Phase reports in `docs/phase_reports/`
+   are historical records.
+6. Determine what was actually completed.
+7. Continue **only** the currently approved work package. Never redo completed
+   work.
 
 ## Phase gate — the hard rule
 
-Work proceeds one phase at a time (master spec sections 103, 119).
+Work proceeds one phase, or one work package, at a time (master spec sections
+103 and 119). The phases are complete; the final roadmap uses work packages
+WP0–WP7, defined in `PROJECT_STATE.md`.
 
-At the end of a phase: run all validation, write the phase report, then
-**STOP**. Do not start, scaffold, or install dependencies for the next phase.
+At the end of a phase or work package:
 
-Silence is not approval. Passing tests are not approval. Finishing the phase is
-not approval. Only an explicit instruction such as *"Proceed to Phase 1"* is.
+1. Run all validation.
+2. Write the report.
+3. **STOP.**
 
-If corrections are requested after a report, stay inside the current phase,
-fix, re-validate, re-report, and stop again.
+Do not start, scaffold, or install dependencies for the next one.
 
-**Current state (2026-11-05):**
+Silence is not approval. Passing tests are not approval. Finishing the work is
+not approval. Only an explicit instruction such as *"Proceed to WP1"* is.
 
-- Phases 0–14 completed and committed.
-- Phase 15 provider-independent sourcing foundation committed (`bcf60e6`) and
-  CI-green. Real licensed provider integration is still pending, so no
-  verified contract metadata is composed and every production backtest and
-  validation is refused `PRODUCT_METADATA_UNAVAILABLE`.
-- Strategy Validation research workstream Parts 1 and 2 committed (`0b4b3f1`;
-  report: `docs/phase_reports/strategy_validation_part2_report.md`). Migration
-  `0010_strategy_validation` is applied to the development database.
-- Anthropic SDK compatibility repair committed (`2a16248`, CI-green). This is
-  the latest verified baseline before the English workstream.
-- English Product Standardization (Final MVP Preparation, Work Package 1) is
-  implemented and validated locally and is **awaiting review, commit and CI**.
-  English is the default product language; Turkish remains an alternative
-  locale. API codes, enums and database fields are unchanged. The Phase 8
-  parity test maps current English prose back through the reviewed table
+If corrections are requested after a report, stay inside the current work
+package: fix, re-validate, re-report, and stop again.
+
+**Current state (2026-12-04, after WP1).** `PROJECT_STATE.md` is authoritative; this is a
+summary.
+
+- **Phases 0–14** are completed and committed.
+- **Phase 15** (the provider-independent sourcing foundation) is committed
+  (`bcf60e6`).
+- **Strategy Validation Parts 1–2** are committed (`0b4b3f1`), as are the
+  Anthropic SDK repair (`2a16248`) and the English product standardization
+  (`43f57ac`). CI is green on `43f57ac`.
+- **The product is English-first (D-002).** Residual Turkish: the `Sistem durumu` label and `tr-TR` date formats (WP3). The Turkish dictionary
+  and term column remain in code, but nothing selects them. API codes, enums
+  and database fields are unchanged. The Phase 8 parity test maps current
+  English prose back through
   `backend/tests/unit/multi_asset/phase8_prose_en.json`; the golden baseline
   itself is never rewritten.
-- Licensed market-data integration is still pending.
-- No real-market profitability has been demonstrated. Every populated
-  validation result is TEST_FIXTURE data; nothing claims profit.
-- Phase 16 has not started and needs explicit approval.
-- Next priorities, each only when explicitly instructed: final MVP, codebase
-  simplification, project renaming, security hardening, deployment and CI/CD,
-  and academic defense preparation.
+- **No verified contract metadata is composed in the normal application.**
+  Its risk sizing, paper trading, backtests and validations refuse with
+  `PRODUCT_METADATA_UNAVAILABLE`.
+- **WP1 (isolated Research Demo) is implemented and awaiting review.**
+  - It runs from `docker-compose.demo.yml`, with database `viop_demo`, role
+    `viop_demo` and ports 5174/8001.
+  - It composes invented `TEST_FIXTURE` metadata for `SYNTH-*` symbols,
+    admitted only by the composition-scoped `TrustPolicy`
+    (`app/domain/common/trust.py`).
+  - Never relabel a fact as verified.
+  - Never weaken the fail-closed settings rules.
+  - Never let anything but `app/main.py` import `app.adapters.demo`.
+  - Never present demo results as market evidence.
+- **No real-market profitability has been demonstrated.** The demo's own
+  validation is `INSUFFICIENT_EVIDENCE` (12 holdout trades).
+- **No real Anthropic API call has been made.** Vision and Synthesis are
+  `NOT_CONFIGURED`.
+- **The Phase 8 golden baseline is never rewritten.** Reviewed defect
+  corrections go in `backend/tests/unit/multi_asset/phase8_corrections.json`;
+  English prose goes in `phase8_prose_en.json`.
+- **v1.0.0 finalization (WP2–WP6) is implemented and is a release candidate
+  awaiting human acceptance.** It is not committed, not tagged and not
+  released; `PROJECT_STATE.md` §9–§13 hold the evidence and the human steps.
+- **Cloud deployment is out of scope (D-001).** Do not propose AWS, Azure,
+  public hosting or cloud CD. GitHub Actions CI stays.
+- **Phase 16** has not started and is not authorized.
 
 ## Never
 
@@ -114,11 +139,20 @@ engines; only the data provider changes.
 # Frontend (from frontend/)
 npm test && npm run typecheck && npm run lint && npm run build
 
-# Docker (from repository root)
+# Docker (from repository root) - or scripts/viop.ps1 start|demo|status
 docker compose config
-docker compose up -d
-docker compose exec -T backend alembic upgrade head
+docker compose up -d --build
+docker compose --profile tools run --rm migrate          # migrations: owner role only
+docker compose exec -T postgres sh /docker-entrypoint-initdb.d/20-runtime-role.sh
+
+# Browser smoke (both stacks running), from frontend/
+node scripts/browser-smoke.mjs
 ```
+
+The backend container connects as the least-privilege runtime role
+(`viop_app` / `viop_demo_app`): never run migrations through it, and never give
+it DDL rights. Install backend dependencies with
+`pip install -c requirements.lock -e ".[dev]"`.
 
 CI (`.github/workflows/ci.yml`) runs exactly these gates. A green local run
 and a green CI run must mean the same thing.
@@ -126,8 +160,10 @@ and a green CI run must mean the same thing.
 Run all of these before writing a phase report. Report a check as passed only
 if it actually ran and actually passed.
 
-## Environment notes (verified 2026-08-20)
+## Environment notes (updated 2026-12-04, v1.0.0)
 
+- Python 3.14 everywhere: local 3.14.3, Docker `python:3.14.7-slim`, CI 3.14.
+- Node 24 (Docker and CI `24.21.0`). Base images pinned to exact patch tags.
 - Windows 11. Python 3.14.3. Node 24.13.1. npm 11.8.0.
 - Docker daemon available (server 29.7.2, Linux containers). Both images build;
   the three-service stack runs healthy.

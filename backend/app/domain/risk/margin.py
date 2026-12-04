@@ -146,7 +146,7 @@ def assess_margin_for_product(
     require_product_calculable(product, "margin assessment")
 
     point = product.point_value()
-    multiplier = point.value if point.is_authoritative else None
+    multiplier = point.value if product.admits(point) else None
     exposure = (
         notional_exposure(entry_price, multiplier, contracts)
         if multiplier is not None and contracts > 0

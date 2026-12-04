@@ -39,3 +39,6 @@ Thumbs.db
 uploads/
 tmp/
 frontend/*.tsbuildinfo
+
+# --- Local database backups (scripts/viop.ps1 backup) ---
+backups/

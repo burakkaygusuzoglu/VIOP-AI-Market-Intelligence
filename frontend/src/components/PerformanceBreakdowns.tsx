@@ -1,3 +1,4 @@
+import { SyntheticDemoBadge } from './ResearchDemo';
 import type { BreakdownsDto, GroupDto, GroupSetDto } from '../api/performance';
 import { DIRECTION_LABEL, STATUS_LABEL, metricText, percentText } from '../domain/performance';
 
@@ -79,7 +80,9 @@ function GroupTable({
 export function PerformanceBreakdowns({ dto }: { readonly dto: BreakdownsDto }) {
   return (
     <section className="perf-breakdowns" aria-labelledby="perf-breakdowns-heading">
-      <h3 id="perf-breakdowns-heading">Breakdowns</h3>
+      <h3 id="perf-breakdowns-heading">
+        Breakdowns <SyntheticDemoBadge />
+      </h3>
       <GroupTable
         caption="By direction"
         set={dto.by_direction}

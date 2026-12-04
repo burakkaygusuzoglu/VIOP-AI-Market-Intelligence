@@ -1,3 +1,4 @@
+import { SyntheticDemoBadge } from '../components/ResearchDemo';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import {
@@ -328,6 +329,16 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
           <strong>Financial testing is currently unavailable.</strong>
           <p>{capability?.reason}</p>
           {pro && capability?.refusal_code ? <code>{capability.refusal_code}</code> : null}
+        </div>
+      ) : null}
+
+      {/* When pricing IS possible, say on what basis - in the Research Demo the
+          server's sentence names the TEST_FIXTURE metadata and that results
+          are not market evidence. Never left implicit. */}
+      {capability !== null && capability.financial_execution_available ? (
+        <div className="backtest__banner backtest__banner--pending" role="note">
+          <strong>Pricing basis for simulated trades</strong>
+          <p>{capability.reason}</p>
         </div>
       ) : null}
 
@@ -679,6 +690,7 @@ function Results({
         <span className={`backtest__status backtest__status--${run.status.toLowerCase()}`}>
           {STATUS_LABEL[run.status] ?? run.status}
         </span>
+        <SyntheticDemoBadge />
         <p>{run.provenance}</p>
       </header>
 

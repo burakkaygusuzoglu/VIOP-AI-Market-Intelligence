@@ -204,3 +204,8 @@
     font-size: 0.9rem;
   }
 }
+
+/* Final polish: the guide panel's heading sits on the panel edge, not below a gap. */
+.backtest__beginner > h3:first-child {
+  margin-top: 0;
+}

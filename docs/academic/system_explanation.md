@@ -270,6 +270,15 @@ licensed market-data or contract-metadata provider is **not started**. As a
 result, every production backtest and validation is refused with
 `PRODUCT_METADATA_UNAVAILABLE`, which is the intended, honest behaviour.
 
+To demonstrate these engines anyway, WP1 added an **isolated Research Demo**.
+It is a separate Docker Compose project with its own database. It runs the
+same code on seeded synthetic candles and invented `TEST_FIXTURE` contract
+specifications for `SYNTH-*` instruments. A composition-scoped trust policy
+admits those facts there and nowhere else, without relabelling them, and every
+screen carries a disclosure banner. Its results show that the pipeline works,
+not that any strategy does: the demo validation itself reports
+`INSUFFICIENT_EVIDENCE`.
+
 ## 12. Strategy validation research framework
 
 `app/domain/validation` produces a validation document for a strategy run:
@@ -294,8 +303,12 @@ alert, progress is announced politely, and layouts stack on narrow screens.
 
 English is the default product language. Strings were translated in the
 frontend (a typed `en.ts` dictionary plus component copy), in the backend
-presentation layer (`terms.py` default locale English; Turkish still
-available), in API-level explanatory sentences and in the AI prompts. Machine
+presentation layer (`terms.py` default locale English), in API-level
+explanatory sentences and in the AI prompts. English is the only locale a
+user can select. The Turkish dictionary and term column are retained in code,
+but nothing selects them (decision D-002 in `PROJECT_STATE.md`). A few
+hard-coded Turkish remnants (one status label, `tr-TR` date formatting) are
+still visible and are tracked for WP3. Machine
 contracts — API error codes, enum values, JSON field names, database columns —
 were deliberately **not** translated. No internationalisation framework was
 added; two plain typed dictionaries were sufficient.
@@ -330,9 +343,9 @@ Testing approaches used:
 - **Platform tests** for Windows-specific runtime behaviour (event loop
   policy) and environment-variable parsing.
 
-Test counts at the time of writing are recorded in the English
-standardisation completion report rather than here, because they change with
-every phase.
+Test counts are not recorded here because they change with every work
+package. The current figures come from the latest CI run and the most recent
+report.
 
 **What has not been measured.** There is no verified real-market performance:
 no live data provider is connected, and every populated backtest or validation
@@ -349,7 +362,12 @@ unsupported, so none is made.
 - The heuristic Setup Quality score is a measure of evidence agreement, not a
   forecast.
 - Screenshot readings do not feed the analysis.
-- Security hardening and cloud deployment are not yet done.
+- Local security hardening is not yet done (WP5). Cloud deployment is out of
+  scope by decision (D-001): the system runs locally through Docker, bound to
+  loopback only.
+- No real Anthropic API call has been made. Vision and Synthesis are
+  implemented and tested with mocked transports, but not verified against the
+  real API (WP2, D-006).
 
 **Ethics and safety.** The system avoids financial-advice framing, keeps
 execution disabled, never stores broker credentials, and labels simulated
@@ -365,6 +383,16 @@ contracts, typed boundaries, negative tests and independent oracles — were
 used precisely so that AI-written code is checked by mechanisms that do not
 depend on trusting the author.
 
-**Future work** (each requires explicit approval): a licensed data provider,
-codebase simplification, project renaming, security hardening, deployment and
-CI/CD, and academic defence preparation.
+**Future work.** Each item requires explicit approval and follows the final
+roadmap in `PROJECT_STATE.md`:
+
+- WP1: an isolated, disclosed Research Demo on synthetic data (implemented)
+- WP2: controlled real-AI verification
+- WP3: targeted simplification and dependency reproducibility
+- WP4: renaming
+- WP5: local security hardening
+- WP6: student-led final testing
+- WP7: thesis and defence
+
+A licensed data provider and cloud deployment are outside the project's
+scope.

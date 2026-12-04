@@ -1,3 +1,4 @@
+import { SyntheticDemoBadge } from '../components/ResearchDemo';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -8,7 +9,8 @@ import {
 } from '../api/paper';
 import { PaperCreateForm } from '../components/PaperCreateForm';
 import { PaperPositionDetail } from '../components/PaperPositionDetail';
-import { capability } from '../domain/capabilities';
+import { capabilitiesFor } from '../domain/capabilities';
+import { useDeployment } from '../components/deploymentContext';
 import { DIRECTION_LABEL, STATE_LABEL, mapPaperSummary } from '../domain/paper';
 import { formatTimestamp, formatValue } from '../format/display';
 import type { ExperienceMode } from './AnalysisWorkspace';
@@ -41,7 +43,8 @@ export function PaperTrading({ mode }: PaperTradingProps) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const paper = capability('paper-trading');
+  const researchDemo = useDeployment().kind === 'demo';
+  const paper = capabilitiesFor(researchDemo).find((item) => item.id === 'paper-trading');
 
   const list = useQuery({
     queryKey: LIST_KEY,
@@ -88,7 +91,7 @@ export function PaperTrading({ mode }: PaperTradingProps) {
       <section className="paper-screen__list" aria-labelledby="paper-list-heading">
         <div className="paper-screen__row">
           <h2 className="paper-screen__heading" id="paper-list-heading">
-            Paper positions
+            Paper positions <SyntheticDemoBadge />
           </h2>
           <button type="button" onClick={() => setCreating((value) => !value)}>
             {creating ? 'Close plan' : 'New simulation plan'}

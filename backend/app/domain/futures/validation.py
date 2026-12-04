@@ -147,7 +147,7 @@ def contract_issues(contract: FuturesContract) -> tuple[ContractIssue, ...]:
     """
     issues: list[ContractIssue] = []
 
-    if not contract.multiplier.is_authoritative:
+    if not contract.admits(contract.multiplier):
         issues.append(
             ContractIssue(
                 code=ContractIssueCode.UNVERIFIED_MULTIPLIER,
@@ -158,7 +158,7 @@ def contract_issues(contract: FuturesContract) -> tuple[ContractIssue, ...]:
                 blocking=True,
             )
         )
-    if not contract.tick_size.is_authoritative:
+    if not contract.admits(contract.tick_size):
         issues.append(
             ContractIssue(
                 code=ContractIssueCode.UNVERIFIED_TICK_SIZE,
@@ -176,7 +176,7 @@ def contract_issues(contract: FuturesContract) -> tuple[ContractIssue, ...]:
                 message="no initial margin supplied; margin feasibility cannot be decided",
             )
         )
-    elif not contract.initial_margin.is_authoritative:
+    elif not contract.admits(contract.initial_margin):
         issues.append(
             ContractIssue(
                 code=ContractIssueCode.UNVERIFIED_MARGIN,
@@ -194,7 +194,7 @@ def contract_issues(contract: FuturesContract) -> tuple[ContractIssue, ...]:
                 message="no expiry supplied; the contract state cannot be decided",
             )
         )
-    elif not contract.expiry.expiry_date.is_authoritative:
+    elif not contract.admits(contract.expiry.expiry_date):
         issues.append(
             ContractIssue(
                 code=ContractIssueCode.UNVERIFIED_EXPIRY,
@@ -347,7 +347,7 @@ def contract_state(contract: FuturesContract, now: datetime) -> ContractStateRes
         )
 
     expiry_fact = contract.expiry.expiry_date
-    if not expiry_fact.is_authoritative:
+    if not contract.admits(expiry_fact):
         return ContractStateResult(
             state=ContractState.UNKNOWN,
             reason=(
@@ -363,7 +363,7 @@ def contract_state(contract: FuturesContract, now: datetime) -> ContractStateRes
     days = (expiry_date - today).days
 
     last_trading = contract.expiry.last_trading_time
-    if last_trading is not None and last_trading.is_authoritative:
+    if last_trading is not None and contract.admits(last_trading):
         expired = now >= last_trading.value
         return ContractStateResult(
             state=ContractState.EXPIRED if expired else ContractState.ACTIVE,

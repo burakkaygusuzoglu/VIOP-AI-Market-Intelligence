@@ -264,7 +264,7 @@ def _account_and_risk(
             risk_ratio=None if body.risk.risk_ratio is None else Decimal(body.risk.risk_ratio),
             max_contracts=body.risk.max_contracts,
         )
-    except (RiskInputError, ValueError, ArithmeticError):
+    except RiskInputError, ValueError, ArithmeticError:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={

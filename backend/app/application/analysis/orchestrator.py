@@ -368,10 +368,24 @@ def _is_verified(contract: FuturesContract | None) -> bool:
     return contract.multiplier.is_authoritative and contract.tick_size.is_authoritative
 
 
+def _is_admitted(contract: FuturesContract | None) -> bool:
+    """Whether the contract's own trust policy lets sizing use those facts.
+
+    Identical to ``_is_verified`` under the default production policy. Kept
+    separate because the two answer different questions: this one *gates* the
+    calculation, while ``_is_verified`` is what the response *reports*. A
+    Research Demo contract is admitted but is never reported as verified.
+    """
+    if contract is None:
+        return False
+    return contract.admits(contract.multiplier) and contract.admits(contract.tick_size)
+
+
 def _assess_risk(request: AnalysisRequest, contract: FuturesContract | None) -> RiskOutcome:
     """Size the position, or list exactly what is missing."""
     reasons: list[str] = []
     verified = _is_verified(contract)
+    admitted = _is_admitted(contract)
     account = request.account
     policy = request.risk_policy
     entry = request.entry_price
@@ -379,7 +393,7 @@ def _assess_risk(request: AnalysisRequest, contract: FuturesContract | None) -> 
 
     if contract is None:
         reasons.append("No verified contract metadata (multiplier, tick size).")
-    elif not verified:
+    elif not admitted:
         reasons.append("Contract metadata is not verified; position size cannot be calculated.")
     if account is None:
         reasons.append("No account balance was entered.")

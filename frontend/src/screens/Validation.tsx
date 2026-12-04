@@ -1,3 +1,4 @@
+import { SyntheticDemoBadge } from '../components/ResearchDemo';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -107,7 +108,8 @@ function yesNo(value: boolean | null): string {
 
 export interface ValidationScreenProps {
   readonly mode: ExperienceMode;
-  readonly onBack: () => void;
+  /** Optional: the shell's primary navigation already offers Dashboard. */
+  readonly onBack?: () => void;
 }
 
 export function ValidationScreen({ mode, onBack }: ValidationScreenProps) {
@@ -137,9 +139,11 @@ export function ValidationScreen({ mode, onBack }: ValidationScreenProps) {
       </section>
 
       <div className="sources-screen__row">
-        <button type="button" onClick={onBack}>
-          Back to dashboard
-        </button>
+        {onBack ? (
+          <button type="button" onClick={onBack}>
+            Back to dashboard
+          </button>
+        ) : null}
         <h2 className="sources-screen__heading">Strategy Validation</h2>
       </div>
 
@@ -188,8 +192,8 @@ function Capability({ dto, pro }: { dto: ValidationCapabilityDto; pro: boolean }
       <h3 id="validation-capability">Validation in this deployment</h3>
       {dto.available ? (
         <p>
-          Verified contract metadata is configured; simulated trades can be priced. A new validation
-          is created only through the API, with an explicit configuration.
+          {dto.reason ?? 'Simulated trades can be priced.'} A new validation is created only through
+          the API, with an explicit configuration.
         </p>
       ) : (
         <p className="validation-refusal">
@@ -308,7 +312,8 @@ function Detail({ id, pro }: { id: string; pro: boolean }) {
   return (
     <section className="sources-stack" aria-labelledby="validation-detail">
       <h3 id="validation-detail" className="sources-screen__heading">
-        {doc.provenance.symbol} · {doc.provenance.strategy_id} {doc.provenance.strategy_version}
+        {doc.provenance.symbol} · {doc.provenance.strategy_id} {doc.provenance.strategy_version}{' '}
+        <SyntheticDemoBadge />
       </h3>
       <p className="sources-hint">
         Computed once when it was created and published unchanged · data source:{' '}

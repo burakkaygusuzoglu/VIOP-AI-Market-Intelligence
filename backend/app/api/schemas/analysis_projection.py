@@ -50,7 +50,7 @@ from app.domain.analysis.evidence import EvidenceItem
 from app.domain.analysis.scenarios import Scenario
 from app.domain.futures.contract import FuturesContract
 from app.domain.futures.policy import FuturesProductPolicy
-from app.domain.risk.sizing import PositionSizing
+from app.domain.risk.sizing import PositionSizing, SizingOutcome
 from app.domain.structure.zones import Zone
 
 CHART_WINDOW_POLICY = "latest-400/v1"
@@ -539,6 +539,24 @@ def _risk(outcome: AnalysisOutcome) -> RiskResponse:
             direction=risk.direction.value if risk.direction is not None else None,
             detail="Position size could not be calculated.",
             unavailable_reasons=risk.unavailable_reasons,
+            contract=contract,
+        )
+
+    # INVALID first. The engine *rejected the request* - an off-grid entry or
+    # stop on a verified tick grid, a wrong stop orientation, a zero distance,
+    # an unusable multiplier. It also leaves `allowed_contracts` as None, so
+    # testing that field first reported a rejection as UNDETERMINED ("we could
+    # not tell"), which is a different answer (WP1 defect fix). The outcome is
+    # read from the engine's own `SizingOutcome`, never inferred.
+    if sizing.outcome is SizingOutcome.INVALID:
+        return RiskResponse(
+            available=False,
+            outcome="INVALID",
+            direction=risk.direction.value if risk.direction is not None else None,
+            detail=sizing.reason,
+            unavailable_reasons=(sizing.reason,),
+            facts=_risk_facts(sizing, outcome),
+            warnings=_feasibility(sizing),
             contract=contract,
         )
 

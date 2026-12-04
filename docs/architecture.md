@@ -3227,10 +3227,13 @@ with the live one, so they are visible as known gaps and cannot fire.
 **Language lives in one layer, and never below it.** *(Phase 5)* Every
 user-facing term comes from one registry in
 `app/application/presentation/terms.py`, which holds an English and a Turkish
-name for each concept. English is the default locale since the English product
-standardisation (Final MVP Preparation, Work Package 1); Turkish remains
-available on request, and the frontend keeps a typed Turkish dictionary
-(`frontend/src/i18n/tr.ts`) beside the English default (`en.ts`). API codes,
+name for each concept. Since the English product standardisation (`43f57ac`; decision D-002 in
+`PROJECT_STATE.md`), English is the default and the only locale a user can
+select. A few hard-coded Turkish remnants remain (a status label and `tr-TR` date
+formatting), tracked for WP3. No UI control, request parameter or setting selects Turkish. The
+Turkish registry column and the typed frontend dictionary
+(`frontend/src/i18n/tr.ts`, beside the English `en.ts`) are retained in code
+but not exposed. API codes,
 enum values and database fields were never localised and did not change. The financial engines stay
 language-free so the same calculation can be presented in any language without
 touching a formula, and a test scans `app/domain` for the registry's own
@@ -3287,3 +3290,27 @@ orchestrator will restart a healthy container on every database blip.
 **One engine, four modes.** Live, replay, backtest and shadow mode must share
 the same deterministic engines behind the market data ports. Separate analysis
 logic per mode is the failure this architecture exists to prevent.
+
+**Trust is a composition decision, never a relabelling.** *(WP1, decision
+WP1-D1)* `VerifiedValue.is_authoritative` still means exactly one thing: a
+verified current fact. Whether a calculation may *consume* a fact is asked of
+the product instead (`ProductPolicy.admits`). That question is answered by the
+immutable `TrustPolicy` carried on `FuturesContract.trust`
+(`app/domain/common/trust.py`).
+
+`PRODUCTION_TRUST` is the default and gives the same answer as
+`is_authoritative`. The only other policy belongs to the isolated Research
+Demo. It admits a `TEST_FIXTURE` fact only when the symbol is an authorised
+`SYNTH-*` symbol and the fact names the research-demo source.
+
+Only the composition root chooses the policy, and only when
+`RESEARCH_DEMO_ENABLED` passes the settings' fail-closed checks: not in
+production, database `viop_demo`, role `viop_demo`, and the normal application
+refuses `viop_demo`. The snapshot codec applies the process's policy on
+restore and never stores one, so a database row cannot select its own trust.
+An import-linter contract keeps `app.adapters.demo` reachable only from the
+root.
+
+Statuses are never changed. A demo contract reports `verified: false`, and
+every fact keeps `TEST_FIXTURE`. Arithmetic is untouched: tests show identical
+`Decimal` results for the same values under either policy.

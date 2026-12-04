@@ -253,7 +253,8 @@ export function formatFact(fact: NumericFact): FormattedFact {
  * A timestamp for display.
  *
  * ISO in, readable out, with the original preserved. Locale is pinned to
- * `tr-TR` because the product is Turkish-first.
+ * `en-GB`: the product is English-first (D-002), and day-month-year order
+ * with a named month cannot be misread the way 03/04 can.
  *
  * ## The zone is always named
  *
@@ -273,7 +274,7 @@ export function formatTimestamp(iso: string | null): string {
   if (!iso) return MISSING_DISPLAY;
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
-  const formatted = new Intl.DateTimeFormat('tr-TR', {
+  const formatted = new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'UTC',

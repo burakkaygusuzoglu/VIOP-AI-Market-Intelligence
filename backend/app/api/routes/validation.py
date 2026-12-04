@@ -41,8 +41,10 @@ from fastapi import (
 )
 from pydantic import ValidationError as SchemaError
 
+from app.api.concurrency import VALIDATION, capability_slot
 from app.api.dependencies import get_clock
 from app.api.routes.backtest import get_backtest_runner
+from app.api.routes.deployment import metadata_available_statement
 from app.api.routes.paper import get_product_resolver
 from app.api.schemas.analysis import AccountBody, RiskSettingsBody
 from app.api.schemas.paper import SimulationBody
@@ -148,6 +150,7 @@ Service = Annotated[StrategyValidationService, Depends(get_validation_service)]
 
 @router.get("/capability", response_model=ValidationCapabilityResponse)
 async def capability(
+    request: Request,
     resolver: Annotated[ProductResolver | None, Depends(get_product_resolver)],
 ) -> ValidationCapabilityResponse:
     """Whether a validation can be computed here, and the fixed research policy."""
@@ -157,7 +160,7 @@ async def capability(
         available=available,
         refusal_code=None if available else "PRODUCT_METADATA_UNAVAILABLE",
         reason=(
-            "Verified contract metadata is composed, so simulated trades can be priced."
+            metadata_available_statement(request)
             if available
             else "No verified contract metadata is composed in this deployment, so no simulated "
             "trade can be priced and no validation can be computed. Nothing is shown in its place."
@@ -192,8 +195,10 @@ async def create(
 ) -> ValidationDetailResponse:
     """Compute and publish one validation, or return the one this key published."""
     validation_request = _request(body, idempotency_key)
-    held = await _call(request.app.state.validation_store.find(idempotency_key.strip()))
-    stored = await _call(service.publish(validation_request))
+    # Slot first, held until the validation (up to MAX_RUNS backtests) ends.
+    async with capability_slot(request, VALIDATION).slot():
+        held = await _call(request.app.state.validation_store.find(idempotency_key.strip()))
+        stored = await _call(service.publish(validation_request))
     if held is not None:
         response.status_code = status.HTTP_200_OK
     return _detail(stored)
@@ -327,7 +332,7 @@ def _window(body: Any) -> Window:
 def _account(body: AccountBody) -> AccountState:
     try:
         return AccountState(equity=Decimal(body.equity), used_margin=Decimal(body.used_margin))
-    except (ArithmeticError, ValueError, RiskInputError):
+    except ArithmeticError, ValueError, RiskInputError:
         raise _fail("ACCOUNT_INVALID", "the account is not valid") from None
 
 
@@ -339,7 +344,7 @@ def _risk(settings: RiskSettingsBody) -> RiskPolicy:
             risk_ratio=None if settings.risk_ratio is None else Decimal(settings.risk_ratio),
             max_contracts=settings.max_contracts,
         )
-    except (ArithmeticError, ValueError, RiskInputError):
+    except ArithmeticError, ValueError, RiskInputError:
         raise _fail("RISK_CONFIGURATION_INVALID", "the risk settings are not valid") from None
 
 
@@ -357,5 +362,5 @@ def _simulation(policy: SimulationBody) -> SimulationPolicy:
                 per_unit=None if policy.fee_per_unit is None else Decimal(policy.fee_per_unit),
             ),
         )
-    except (InvalidOperation, ValueError, SimulationPolicyError):
+    except InvalidOperation, ValueError, SimulationPolicyError:
         raise _fail("SIMULATION_INVALID", "the simulation settings are not valid") from None

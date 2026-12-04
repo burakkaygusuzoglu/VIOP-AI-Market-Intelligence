@@ -112,7 +112,7 @@ class FuturesProductPolicy:
         contract = self.contract
         tick = contract.authoritative_tick_size()
         if tick is None:
-            if contract.tick_size.is_authoritative:
+            if contract.admits(contract.tick_size):
                 return PriceIncrementCheck(TickFeasibility.MISSING, "no tick size is available")
             return PriceIncrementCheck(
                 TickFeasibility.UNVERIFIED,
@@ -134,6 +134,10 @@ class FuturesProductPolicy:
         return PriceIncrementCheck(
             TickFeasibility.ON_GRID, f"entry and stop sit on the {tick} tick grid"
         )
+
+    def admits(self, fact: VerifiedValue[object] | None) -> bool:
+        """Delegated to the contract's own trust policy (production by default)."""
+        return self.contract.admits(fact)
 
     def margin_requirement(self) -> MarginRequirement:
         """Initial margin per contract: MISSING, UNVERIFIED, or KNOWN with a value."""

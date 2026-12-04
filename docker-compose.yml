@@ -1,30 +1,48 @@
-# VIOP AI Market Intelligence - local development stack.
-# Services: frontend, backend, postgres. Nothing else is added until the
-# architecture actually requires it (master spec sections 101 and 106).
+# VIOP Intelligence - normal local stack (frontend :5173, backend :8000, postgres :5432).
 #
 # Every published port is bound to loopback only - 127.0.0.1 and [::1], the
-# latter so `localhost` does not stall on an IPv6 attempt first. This stack has no
-# authentication: publishing on all interfaces would put every API - and the
-# Phase 13 live workspace, which holds a task and memory per session - on the
-# local network. Inside the compose network the services still reach each
-# other by name; only the host-side exposure is loopback.
+# latter so `localhost` does not stall on an IPv6 attempt first. This stack has
+# no authentication: publishing on all interfaces would put every API on the
+# local network. Inside the compose network the services reach each other by
+# name; only the host-side exposure is loopback.
+#
+# Database roles (v1.0.0 least privilege):
+#   owner   POSTGRES_USER (viop)   - owns the schema; used only by the one-off
+#                                    `migrate` service and by backups.
+#   runtime APP_DB_USER (viop_app) - what the backend connects as; rows only,
+#                                    no DDL. Created by docker/postgres/20-runtime-role.sh.
+#
+# First start / after an update (or simply: .\scripts\viop.ps1 start):
+#   docker compose up -d --build
+#   docker compose --profile tools run --rm migrate
+#   docker compose exec -T postgres sh /docker-entrypoint-initdb.d/20-runtime-role.sh
 
 # An explicit project name is required: the directory name VIOP_AI_ would
 # otherwise derive the invalid image tag 'viop_ai_-backend'.
 name: viop-ai
 
+x-database-owner: &database-owner
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  POSTGRES_USER: ${POSTGRES_USER:-viop}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+  POSTGRES_DB: ${POSTGRES_DB:-viop}
+
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17.11-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-viop}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-viop}
+      APP_DB_USER: viop_app
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env (see .env.example)}
     ports:
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
       - '[::1]:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/20-runtime-role.sh:/docker-entrypoint-initdb.d/20-runtime-role.sh:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-viop} -d ${POSTGRES_DB:-viop}']
       interval: 5s
@@ -32,6 +50,7 @@ services:
       retries: 10
 
   backend:
+    image: viop-ai-backend:latest
     build:
       context: ./backend
     environment:
@@ -40,15 +59,22 @@ services:
       LOG_FORMAT: ${LOG_FORMAT:-json}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
-      POSTGRES_USER: ${POSTGRES_USER:-viop}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: viop_app
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env (see .env.example)}
       POSTGRES_DB: ${POSTGRES_DB:-viop}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       # Phase 13. Off unless explicitly enabled, and ignored in production.
       LIVE_SIMULATION_ENABLED: ${LIVE_SIMULATION_ENABLED:-false}
       LIVE_HEARTBEAT_SECONDS: ${LIVE_HEARTBEAT_SECONDS:-15}
-      # Unused in Phase 0; no AI adapter exists yet.
+      # Never true in this stack: the Research Demo runs only from
+      # docker-compose.demo.yml, against its own database.
+      RESEARCH_DEMO_ENABLED: 'false'
+      # Optional AI (Claude Vision and Synthesis). Off unless a key AND a model
+      # (and, for synthesis, a context window) are set in .env.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VISION_MODEL: ${VISION_MODEL:-}
+      SYNTHESIS_MODEL: ${SYNTHESIS_MODEL:-}
+      SYNTHESIS_CONTEXT_WINDOW: ${SYNTHESIS_CONTEXT_WINDOW:-}
     ports:
       - '127.0.0.1:8000:8000'
       - '[::1]:8000:8000'
@@ -56,22 +82,31 @@ services:
       postgres:
         condition: service_healthy
 
+  # One-off schema migration as the owner role. Not started by `up`:
+  #   docker compose --profile tools run --rm migrate
+  migrate:
+    image: viop-ai-backend:latest
+    profiles: ['tools']
+    environment:
+      <<: *database-owner
+      APP_ENV: ${APP_ENV:-development}
+      RESEARCH_DEMO_ENABLED: 'false'
+    command: ['alembic', 'upgrade', 'head']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   frontend:
+    image: viop-ai-frontend:latest
     build:
       context: ./frontend
     ports:
       - '127.0.0.1:5173:80'
       - '[::1]:5173:80'
     # nginx resolves the `backend` upstream once, at start, and exits if the
-    # name does not resolve - which it does not while the backend container is
-    # not running. Reproduced: frontend started with backend stopped exits 1
-    # with `host not found in upstream "backend"` and stays down.
-    # - `service_healthy` orders a `docker compose up`: nginx starts only after
-    #   the backend answers its liveness check.
-    # - `on-failure` covers starts that bypass compose ordering (Docker Desktop
-    #   resuming containers, a plain `docker start`): a failed start is retried
-    #   until the backend is up. It never restarts a container that was stopped
-    #   on purpose.
+    # name does not resolve. `service_healthy` orders `docker compose up`, and
+    # `on-failure` covers starts that bypass compose ordering (Docker Desktop
+    # resuming containers). It never restarts a container stopped on purpose.
     depends_on:
       backend:
         condition: service_healthy

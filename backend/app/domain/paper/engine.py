@@ -169,7 +169,7 @@ def _require_product(product: ProductPolicy, spec: PositionSpec) -> None:
         raise PaperRefusalError(RefusalCode.UNSUPPORTED_ASSET_CLASS, str(error)) from error
     except (UnsupportedQuantitySemanticsError, UnverifiedFinancialFactError, ValueError) as error:
         raise PaperRefusalError(RefusalCode.PRODUCT_NOT_CALCULABLE, str(error)) from error
-    if not product.point_value().is_authoritative:
+    if not product.admits(product.point_value()):
         point = product.point_value()
         raise PaperRefusalError(
             RefusalCode.POINT_VALUE_UNVERIFIED,

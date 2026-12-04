@@ -228,3 +228,62 @@ export function analysisIsAvailable(): boolean {
 export function requiresConfiguration(id: string): boolean {
   return capability(id)?.state === 'REQUIRES_CONFIGURATION';
 }
+
+/**
+ * v1.0.0: the same registry as the Research Demo actually behaves.
+ *
+ * The demo composes disclosed TEST_FIXTURE contract metadata for SYNTH-*
+ * instruments, so paper trading and replay positions work there. Describing
+ * them with the normal application's refusal would be false; describing them
+ * as verified would be worse. Only these entries differ.
+ */
+const RESEARCH_DEMO_OVERRIDES: Readonly<Record<string, Partial<Capability>>> = {
+  'paper-trading': {
+    state: 'AVAILABLE_NOW',
+    detail:
+      'Research Demo: positions on the synthetic SYNTH-* instruments are priced with invented TEST_FIXTURE contract metadata. Every result is a simulation on synthetic data, not market evidence. Real order execution is permanently disabled.',
+  },
+  'market-replay': {
+    detail:
+      "You step candle by candle through immutable historical data. Every number is produced for the session's historical market time; no candle that closes after that moment is read. In the Research Demo, paper positions on SYNTH-* instruments can be opened in a session, priced with invented TEST_FIXTURE metadata.",
+  },
+};
+
+/** Optional capabilities whose availability depends on runtime configuration. */
+export interface RuntimeFlags {
+  readonly live_simulation: boolean;
+  readonly shadow_mode: boolean;
+  readonly vision: boolean;
+  readonly synthesis: boolean;
+}
+
+function runtimeOverrides(runtime: RuntimeFlags | undefined): Record<string, Partial<Capability>> {
+  return {
+    'simulated-live-stream': runtime?.live_simulation
+      ? {}
+      : {
+          state: 'REQUIRES_CONFIGURATION',
+          detail:
+            'Off in this deployment. It runs only in local development with LIVE_SIMULATION_ENABLED=true; Shadow mode depends on it.',
+        },
+    'screenshot-analysis': runtime?.vision ? { state: 'AVAILABLE_NOW' } : {},
+    synthesis: runtime?.synthesis ? { state: 'AVAILABLE_NOW' } : {},
+  };
+}
+
+/**
+ * The registry for this deployment: the demo's honest variant where it
+ * applies, and optional capabilities marked available only when the backend
+ * reports them composed. With no runtime answer they stay unavailable.
+ */
+export function capabilitiesFor(
+  researchDemo: boolean,
+  runtime?: RuntimeFlags,
+): readonly Capability[] {
+  const optional = runtimeOverrides(runtime);
+  return CAPABILITIES.map((item) => ({
+    ...item,
+    ...(researchDemo ? RESEARCH_DEMO_OVERRIDES[item.id] : undefined),
+    ...optional[item.id],
+  }));
+}

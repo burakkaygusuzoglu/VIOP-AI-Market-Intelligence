@@ -834,7 +834,7 @@ class BacktestRunner:
         increment: an unverified grid cannot convict a price.
         """
         increment = product.price_increment()
-        if increment is None or not increment.is_authoritative:
+        if increment is None or not product.admits(increment):
             return
         tick = increment.value
         for candle in driver:
@@ -879,7 +879,7 @@ class BacktestRunner:
         if points is None or points == 0:
             return
         increment = product.price_increment()
-        if increment is None or not increment.is_authoritative:
+        if increment is None or not product.admits(increment):
             return
         if not on_grid(points, increment.value):
             raise BacktestServiceError(
@@ -905,7 +905,7 @@ class BacktestRunner:
         a grid nobody confirmed and presenting the result as executable.
         """
         increment = product.price_increment()
-        if increment is None or not increment.is_authoritative:
+        if increment is None or not product.admits(increment):
             return intent, None
         alignment = align_intent(intent, increment.value)
         return alignment.intent, alignment

@@ -1,0 +1,105 @@
+# VIOP Intelligence - ISOLATED RESEARCH DEMO stack (frontend :5174, backend :8001).
+#
+# A second, separate Compose project that runs the same application images
+# against SYNTHETIC data and disclosed TEST_FIXTURE contract metadata, so the
+# money engines (risk sizing, paper trading, performance, backtesting,
+# strategy validation) can be demonstrated end to end. It never touches the
+# normal stack:
+#
+#   * its own project name  -> its own containers, network and volume
+#   * its own database      -> viop_demo, owner role viop_demo, runtime role
+#                              viop_demo_app, their own passwords
+#   * no published database port; only the frontend and API, on loopback
+#   * RESEARCH_DEMO_ENABLED=true, which the backend refuses to honour unless
+#     the database is viop_demo, the role is one of the demo's and APP_ENV is
+#     not production - and the normal backend refuses viop_demo and its roles.
+#
+# Start, migrate, grant, seed (or simply: .\scripts\viop.ps1 demo):
+#   docker compose -f docker-compose.demo.yml up -d --build
+#   docker compose -f docker-compose.demo.yml --profile tools run --rm migrate
+#   docker compose -f docker-compose.demo.yml exec -T postgres sh /docker-entrypoint-initdb.d/20-runtime-role.sh
+#   docker compose -f docker-compose.demo.yml exec -T backend python -m app.adapters.demo.seed
+# Open http://localhost:5174 . Stop with `down`; `down -v` deletes demo data only.
+
+name: viop-ai-demo
+
+x-demo-owner: &demo-owner
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  POSTGRES_USER: viop_demo
+  POSTGRES_PASSWORD: ${DEMO_POSTGRES_PASSWORD:?set DEMO_POSTGRES_PASSWORD in .env}
+  POSTGRES_DB: viop_demo
+
+services:
+  postgres:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_USER: viop_demo
+      POSTGRES_PASSWORD: ${DEMO_POSTGRES_PASSWORD:?set DEMO_POSTGRES_PASSWORD in .env (a different password from POSTGRES_PASSWORD)}
+      POSTGRES_DB: viop_demo
+      APP_DB_USER: viop_demo_app
+      APP_DB_PASSWORD: ${DEMO_APP_DB_PASSWORD:?set DEMO_APP_DB_PASSWORD in .env (see .env.example)}
+    # No `ports:` on purpose - the demo database is reachable only from the
+    # demo backend, inside this project's private network.
+    volumes:
+      - demo_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/20-runtime-role.sh:/docker-entrypoint-initdb.d/20-runtime-role.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U viop_demo -d viop_demo']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    # The same image the normal stack runs: one codebase, one set of engines.
+    image: viop-ai-backend:latest
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      RESEARCH_DEMO_ENABLED: 'true'
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: viop_demo_app
+      POSTGRES_PASSWORD: ${DEMO_APP_DB_PASSWORD:?set DEMO_APP_DB_PASSWORD in .env}
+      POSTGRES_DB: viop_demo
+      CORS_ORIGINS: http://localhost:5174
+      LIVE_SIMULATION_ENABLED: 'false'
+      # The demo makes no AI call: no key is passed, whatever .env holds.
+      ANTHROPIC_API_KEY: ''
+    ports:
+      - '127.0.0.1:8001:8000'
+      - '[::1]:8001:8000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # One-off schema migration as the demo owner role. Not started by `up`.
+  migrate:
+    image: viop-ai-backend:latest
+    profiles: ['tools']
+    environment:
+      <<: *demo-owner
+      APP_ENV: development
+      RESEARCH_DEMO_ENABLED: 'true'
+    command: ['alembic', 'upgrade', 'head']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: viop-ai-frontend:latest
+    build:
+      context: ./frontend
+    ports:
+      - '127.0.0.1:5174:80'
+      - '[::1]:5174:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: on-failure
+
+volumes:
+  demo_postgres_data:

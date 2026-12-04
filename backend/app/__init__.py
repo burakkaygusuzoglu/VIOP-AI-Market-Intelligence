@@ -1,4 +1,4 @@
-"""VIOP AI Market Intelligence backend.
+"""VIOP Intelligence backend (AI-Assisted Market Intelligence & Strategy Research Platform).
 
 Real-money order execution is disabled. The application produces analysis,
 scenarios, risk calculations and signals only (master spec section 120).

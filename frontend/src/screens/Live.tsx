@@ -77,7 +77,8 @@ import '../components/Live.css';
 
 export interface LiveScreenProps {
   readonly mode: ExperienceMode;
-  readonly onBack: () => void;
+  /** Optional: the shell's primary navigation already offers Dashboard. */
+  readonly onBack?: () => void;
 }
 
 type TabId = 'overview' | 'timeframes' | 'analysis' | 'timeline' | 'alerts';
@@ -411,9 +412,11 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
       <SimulatedBanner />
 
       <div className="live-screen__controls">
-        <button type="button" onClick={onBack}>
-          Back to dashboard
-        </button>
+        {onBack ? (
+          <button type="button" onClick={onBack}>
+            Back to dashboard
+          </button>
+        ) : null}
         {active !== null && (
           <button
             type="button"

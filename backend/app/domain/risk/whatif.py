@@ -25,7 +25,11 @@ from decimal import Decimal
 
 from app.domain.common.arithmetic import as_percent
 from app.domain.common.enums import Direction
-from app.domain.instrument.policy import ProductPolicy, require_product_calculable
+from app.domain.instrument.policy import (
+    ProductPolicy,
+    require_admitted,
+    require_product_calculable,
+)
 from app.domain.risk.pnl import gross_pnl
 
 
@@ -108,8 +112,8 @@ def simulate_for_product(
     on a real fact.
     """
     require_product_calculable(product, "what-if simulation")
-    multiplier = product.point_value().require_authoritative(
-        f"what-if simulation for {product.instrument.symbol}"
+    multiplier = require_admitted(
+        product, product.point_value(), f"what-if simulation for {product.instrument.symbol}"
     )
     return simulate(
         direction, entry_price, multiplier, contracts, account_equity, prices, initial_risk

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAPABILITIES,
+  capabilitiesFor,
   analysisIsAvailable,
   capability,
   isLive,
@@ -117,5 +118,31 @@ describe('nothing later-phase is advertised as working', () => {
     expect(paper?.endpoint).toBe('POST /api/paper/positions');
     expect(paper?.detail).toMatch(/refuses every new paper position/);
     expect(paper?.detail).toMatch(/order execution is permanently disabled/);
+  });
+});
+
+describe('v1.0.0 Research Demo capability variant', () => {
+  it('leaves the normal registry untouched when live simulation is composed', () => {
+    const live = { live_simulation: true, shadow_mode: true, vision: false, synthesis: false };
+    expect(capabilitiesFor(false, live)).toEqual(CAPABILITIES);
+  });
+
+  it('never advertises live simulation or AI that is not composed', () => {
+    const registry = capabilitiesFor(false);
+    expect(registry.find((item) => item.id === 'simulated-live-stream')?.state).toBe(
+      'REQUIRES_CONFIGURATION',
+    );
+    expect(registry.find((item) => item.id === 'screenshot-analysis')?.state).toBe(
+      'REQUIRES_CONFIGURATION',
+    );
+    expect(registry.find((item) => item.id === 'synthesis')?.state).toBe('REQUIRES_CONFIGURATION');
+  });
+
+  it('describes demo paper trading honestly: working, synthetic, never verified', () => {
+    const paper = capabilitiesFor(true).find((item) => item.id === 'paper-trading');
+    expect(paper?.state).toBe('AVAILABLE_NOW');
+    expect(paper?.detail).toMatch(/TEST_FIXTURE/);
+    expect(paper?.detail).not.toMatch(/refuses every new paper position/);
+    expect(paper?.detail).not.toMatch(/\bverified\b/i);
   });
 });

@@ -1,0 +1,504 @@
+# PROJECT_STATE.md — current state, scope decisions and final roadmap
+
+This file is the persistent record of **where the project stands, what has
+been decided, and what remains**. It exists so that the student, the technical
+reviewer or an AI assistant can resume the project without relying on any
+conversation history.
+
+- `docs/viop_master_spec.md` remains the original requirements source and is
+  preserved unchanged. Where a decision below narrows or overrides it, the
+  decision record says so explicitly.
+- `CLAUDE.md` remains the working-rules file for AI assistance.
+- Phase reports in `docs/phase_reports/` are historical records. Their status
+  lines describe the state **at the time each was written** and are not
+  rewritten. Commit status comes from git history; current status comes from
+  this file.
+- Update this file whenever a decision is made or a work package changes
+  status. Record decisions; do not silently rewrite them. A later decision
+  supersedes an earlier one by reference.
+
+Last updated: 2026-12-04 (v1.0.0 release candidate, awaiting human acceptance).
+
+> **Recovery note (2026-12-04).** This file was created during WP0 but was not
+> on disk when WP1 began, and it had never been committed. It was recreated
+> from the WP0 version and then updated for WP1. Please commit it with the WP0
+> and WP1 changes.
+
+---
+
+## 1. Verified baseline
+
+| Item | State |
+| --- | --- |
+| Committed HEAD | `main` @ `43f57ac` "Standardize product language to English", CI green |
+| Uncommitted | WP0 documentation and WP1 implementation (this file, §6, §7) |
+| Local Docker | Normal stack `viop-ai` (frontend :5173, backend :8000, postgres :5432). Research Demo stack `viop-ai-demo` (frontend :5174, backend :8001, postgres not published). All ports are loopback only. |
+| Database | Normal `viop` at `0010_strategy_validation`. Demo `viop_demo` (own volume, own role) at `0010_strategy_validation`. No new migration in WP1. |
+| Completed | Phases 0–14; Phase 15 foundation; Strategy Validation Parts 1–2; English standardization; WP0; WP1 (pending review) |
+| Not started | WP2–WP7, Phase 16 |
+
+Facts that every later decision must respect:
+
+- **No real-market data and no verified contract metadata exist.** The normal
+  application still refuses risk sizing, paper trading, backtests and
+  validations with `PRODUCT_METADATA_UNAVAILABLE`. This is deliberate.
+- **The Research Demo is synthetic.** Its candles come from a seeded generator
+  and its contract specifications are invented `TEST_FIXTURE` facts for
+  `SYNTH-*` symbols. Nothing it shows is market evidence.
+- **No real Anthropic API call has ever been made.** Vision and Synthesis are
+  `NOT_CONFIGURED` (D-006).
+- **No profitability has been measured.** On SYNTH-IDX, the demo validation's
+  holdout contains 12 trades, below the 30-trade minimum, so its scorecard
+  reads `INSUFFICIENT_EVIDENCE`. That is the honest result and it is shown.
+- **Real-money execution is disabled** and is not part of this project
+  (master spec §120).
+
+---
+
+## 2. Decision record
+
+### D-001 — Cloud deployment is out of scope (2026-12-03)
+
+**Decided by:** the student.
+
+**Decision.** The final project is a complete, professional, reliable,
+English-first Computer Engineering graduation project that **runs locally
+through Docker**.
+
+**Out of scope:**
+
+- AWS, Azure or any other cloud deployment
+- public application hosting
+- cloud infrastructure implementation
+- a production or cloud continuous-deployment pipeline
+
+**Supersedes:** every earlier objective about AWS, Azure, public deployment,
+cloud infrastructure, cloud CD and student-led cloud learning.
+
+**Retained:**
+
+- GitHub Actions CI
+- the local Docker environment
+- security engineering and defensive testing, scoped to a local deployment
+- reproducible dependency installation
+
+The recovery audit's HIGH findings that applied only to public deployment
+(no authentication, unthrottled expensive endpoints, AI-cost abuse, missing
+TLS and headers) are not deployment blockers. They are addressed in WP5 to
+the level a local, single-user, loopback-bound application needs.
+
+### D-002 — English-first product interface (2026-12-04, records `43f57ac`)
+
+**Supersedes:** the master specification's Turkish-first requirement and the
+"Turkish-first" summary in `docs/implementation_plan.md`. Both documents are
+preserved unchanged.
+
+**Facts:**
+
+- English is the only locale a user can select.
+- **Not yet complete:** Three hard-coded Turkish remnants are still visible (found in the WP1 review): the 'Sistem durumu' kicker in `FinalActionCard.tsx` and `tr-TR` date formatting in `format/display.ts` and `domain/performance.ts`. Tracked for WP3.
+- Turkish translation data is retained in code but not exposed:
+  - `frontend/src/i18n/tr.ts`, which nothing selects
+  - the Turkish column of `backend/app/application/presentation/terms.py`
+- Machine contracts were never localized.
+
+Whether the unexposed Turkish data is kept is a WP3 question.
+
+### D-003 — Isolated Research Demo approved (2026-12-04; resolves P-1)
+
+Risk, sizing, paper trading, performance, backtesting and strategy validation
+are demonstrated end to end in an isolated Research Demo. It uses disclosed
+synthetic datasets and `TEST_FIXTURE` contract metadata.
+
+- Design, acceptance and as-built record: `docs/wp1_research_demo_plan.md`.
+- **WP1-D1** (the composition-scoped `TrustPolicy`) was conditionally
+  approved with WP1 and has been implemented within those conditions (§6).
+
+### D-004 — Final name and visual identity deferred to WP4 (resolves P-2)
+
+"VIOP AI Market Intelligence" is kept until WP4.
+
+### D-005 — Repository visibility and license unchanged; decision deferred (resolves P-3)
+
+The repository is **public**, `backend/pyproject.toml` declares
+**`Proprietary`**, and there is no `LICENSE` file. So the code is visible, but
+no reuse permission is granted. This is undecided. Nothing is changed until
+the student decides, at release preparation (WP7 at the latest).
+
+### D-006 — Vision and Synthesis retained; real-API verification in WP2 (resolves P-4)
+
+| Level | State |
+| --- | --- |
+| Integration implemented (adapters, prompts, validators, safety scanner) | Yes |
+| Tested with mocked transports | Yes |
+| Real API call made and validated | **No.** Runtime state is `NOT_CONFIGURED`. |
+
+WP2 runs only if the student provides credentials and a budget. The Research
+Demo passes no API key, whatever `.env` holds.
+
+---
+
+## 3. Final MVP scope (FROZEN at WP0)
+
+**Demonstrated:**
+
+1. Multi-timeframe analysis of user-supplied CSV data, with Beginner and Pro
+   modes and the "why" explanations.
+2. Risk and position sizing, inside the Research Demo. Elsewhere the
+   application gives an honest refusal.
+3. Market Replay.
+4. Paper Trading, Journal and Performance, inside the Research Demo.
+5. Backtesting and Strategy Validation (walk-forward, holdout, Monte Carlo,
+   cost and parameter sensitivity, sample sufficiency, scorecard), inside the
+   Research Demo.
+6. Data sources and provenance status.
+7. AI synthesis and vision: live only if WP2 verifies them; otherwise
+   presented as implemented and mock-tested.
+
+**Implemented and preserved, not primary demo features:** Live simulation and
+Shadow mode.
+
+**Out of scope:**
+
+- cloud deployment
+- Phase 16
+- licensed real-time providers
+- open interest, news and breadth integrations
+- order execution
+- new features or screens beyond the Research Demo disclosure
+
+## 4. Final local product acceptance criteria
+
+The finished project must:
+
+1. Run reliably on the student's computer through Docker.
+2. Provide a straightforward installation and startup procedure.
+3. Have a professional, English-first interface.
+4. Demonstrate all approved MVP modules end to end.
+5. Correctly handle missing, invalid and incomplete data.
+6. Preserve numerical correctness and financial safety.
+7. Keep real-money execution disabled.
+8. Keep synthetic evidence clearly disclosed and isolated.
+9. Have reproducible dependencies and appropriate local security controls.
+10. Pass the backend, frontend, architecture and Docker quality gates.
+11. Include reproducible browser tests.
+12. Support comprehensive manual testing by the student and reviewer.
+13. Be understandable and defensible in an English graduation presentation.
+
+Live and Shadow are preserved but not mandatory demo features. No cloud
+deployment is required. GitHub Actions CI remains in scope.
+
+---
+
+## 5. Final roadmap (authoritative numbering)
+
+Each work package ends with validation, a report and a stop for human review.
+
+| WP | Title | Status |
+| --- | --- | --- |
+| WP0 | Final MVP scope freeze and documentation | **COMPLETE**, uncommitted |
+| WP1 | Functional completion and isolated Research Demo | **IMPLEMENTED — awaiting human review**, uncommitted |
+| WP2 | Controlled AI integration verification | NOT STARTED |
+| WP3 | Targeted simplification and dependency reproducibility | NOT STARTED |
+| WP4 | Product renaming and visual identity | NOT STARTED |
+| WP5 | Local security hardening and runtime stability | NOT STARTED |
+| WP6 | Comprehensive student-led final testing | NOT STARTED |
+| WP7 | English thesis, presentation and technical defense | NOT STARTED |
+
+**WP2.** If D-006 conditions are met: one controlled real call each for
+synthesis and vision through the existing adapters. The outcome is recorded
+honestly. Otherwise AI stays `NOT_CONFIGURED`.
+
+**WP3:**
+
+- a backend lock file
+- one Python version for CI (3.12 today), Docker (3.14 today) and local
+- pinned base images
+- simplification only where it brings a stated maintainability or
+  correctness benefit, for example:
+  - stale comments in `.env.example` and `docker-compose.yml`
+  - the duplicated `ANTHROPIC_API_KEY`
+  - the unexposed Turkish data
+
+Broad module splitting and removing the bundle-size warning are not required.
+
+**WP4.** Apply the D-004 name everywhere. Rename the database only with a
+migration plan. Finalise the README.
+
+**WP5:**
+
+- a local threat model
+- loopback binding kept
+- bounded expensive endpoints, extending WP1's limits
+- a least-privilege database role (the normal role `viop` is still a
+  superuser)
+- security headers
+- backup and restore
+- defensive security tests
+- one-command setup
+
+**WP6.** End-to-end functional, security, financial-correctness and UI
+testing by the student and reviewer. Committed, reproducible browser tests
+(no browser-automation dependency exists yet). A rehearsed demo script.
+
+**WP7.** The thesis is written by the student; AI only reviews it. Honest
+results. Presentation and dry runs. The D-005 decision.
+
+The English standardization's historical label "Final MVP Preparation, Work
+Package 1" is unrelated to this roadmap's WP1.
+
+---
+
+## 6. WP1 — what was built (2026-12-04)
+
+**Trust policy (WP1-D1):**
+
+- `app/domain/common/trust.py` defines an immutable `TrustPolicy`.
+- `PRODUCTION_TRUST` is the default everywhere and is identical to
+  `is_authoritative`.
+- The demo policy admits a `TEST_FIXTURE` fact only when all three hold: the
+  symbol is an authorised `SYNTH-*` symbol, and the fact's source is the
+  research-demo source.
+- The policy is carried by `FuturesContract.trust` and asked through
+  `ProductPolicy.admits()`.
+- It is set only by the composition root. It is never read from a request,
+  snapshot or provider data. No status is relabelled.
+
+**Isolation:**
+
+- separate compose project `docker-compose.demo.yml`, with its own database
+  `viop_demo`, role `viop_demo`, password, volume and loopback ports
+- the database port is not published
+- the backend refuses to start, before any data is touched, if the demo is
+  enabled in production, against another database or with another role, or if
+  the normal application targets `viop_demo`
+- the demo contracts are re-checked at startup
+- an import-linter contract allows only the composition root to reach
+  `app.adapters.demo`
+
+**Data:**
+
+- `app/adapters/demo/datasets.py` is a deterministic stdlib generator. The
+  seed `20261204` was fixed once and never re-rolled.
+- The generated files are shipped in `demo/datasets/`, with SHA-256 hashes in
+  `MANIFEST.json`.
+- Data is loaded through the normal replay import API by
+  `python -m app.adapters.demo.seed`, which refuses any non-demo target.
+
+**Disclosure:**
+
+- `GET /api/deployment`
+- a banner on every screen that cannot be dismissed
+- `SYNTHETIC DEMO` badges on every result surface
+- capability messages that say "TEST_FIXTURE", never "verified"
+- the risk card states what its numbers rest on
+
+**Limits:** per-capability, refuse-don't-queue slots (analysis 2, backtest 1,
+validation 1) answering `429 BUSY`. A slot is held until the computation
+ends. There is no fake timeout. Existing input and work bounds are unchanged.
+
+**Defect fixed:** the risk panel now reports the engine's own `INVALID`
+instead of `UNDETERMINED`. The Phase 8 golden baseline is preserved
+byte-for-byte; the one recorded defect is mapped back through the reviewed
+table `tests/unit/multi_asset/phase8_corrections.json`.
+
+**Pre-commit review (2026-12-04)** added:
+
+- corrected disclosure wording for uploaded data
+- an `X-Deployment-Mode` header on every response
+- `MODE UNCONFIRMED` badges when the deployment mode cannot be confirmed
+- `hide_input_in_errors` on `Settings`
+- a `.gitattributes` rule pinning the dataset bytes
+- further negative tests
+
+Details: `docs/wp1_research_demo_plan.md` §13.
+
+## 7. Running the application locally
+
+Normal application:
+
+```bash
+cp .env.example .env              # set POSTGRES_PASSWORD; replace the DEMO_POSTGRES_PASSWORD
+                                  # placeholder (README shows a one-liner that never prints it)
+docker compose up -d --build
+docker compose exec -T backend alembic upgrade head
+# http://localhost:5173        stop: docker compose down
+```
+
+Isolated Research Demo:
+
+```bash
+docker compose -f docker-compose.demo.yml up -d --build
+docker compose -f docker-compose.demo.yml exec -T backend alembic upgrade head
+docker compose -f docker-compose.demo.yml exec -T backend python -m app.adapters.demo.seed
+# http://localhost:5174
+python backend/scripts/research_demo_walkthrough.py --normal-api http://127.0.0.1:8000/api
+# stop: docker compose -f docker-compose.demo.yml down   (add -v to delete demo data only)
+```
+
+---
+
+## 8. Standing rules
+
+- Phase 16 is not authorized.
+- No commit or push without explicit instruction.
+- The deterministic engines own every number. The AI never does.
+- No fabricated market facts, metadata, results, credentials or citations.
+- Synthetic demo results are never presented as market evidence.
+- Real-money execution stays disabled.
+
+---
+
+## 9. v1.0.0 finalization (WP2–WP6), 2026-12-04
+
+**Status: RELEASE CANDIDATE, implementation complete and awaiting human
+acceptance.** Not committed, not tagged, not released. GitHub CI has not run on
+these changes yet.
+
+Implemented, all items done:
+
+- [x] **Identity:** "VIOP Intelligence", subtitle *AI-Assisted Market
+  Intelligence & Strategy Research Platform*, logo and favicon, browser title,
+  version 1.0.0. The repository name and database identifiers are unchanged.
+- [x] **UI:**
+  - persistent primary navigation
+  - a design-system pass (tokens, controls, tables, tabular numerals)
+  - the Backtest help panel contrast, caused by undefined tokens
+  - the dashboard grid
+  - responsive navigation
+  - the demo disclosure: a full banner plus a sticky nav tag
+  - remaining Turkish text removed (status label; `tr-TR` dates and `%`
+    prefixes now English)
+  - deployment-aware capability text, so the demo never claims "no metadata"
+    or "verified"
+  - stale "later phases" copy replaced
+- [x] **Functional:** all MVP workflows verified end to end (API walkthrough
+  and real-browser smoke).
+- [x] **AI:** no key or budget exists, so there was no real call. 849
+  network-free AI tests pass; compose now passes the optional AI settings to
+  the normal backend; the UI explains `NOT_CONFIGURED`.
+- [x] **Reproducibility:**
+  - Python 3.14 in CI, Docker and local
+  - `backend/requirements.lock` (constraints)
+  - pinned images: `python:3.14.7-slim`, `node:24.21.0-alpine`,
+    `nginx:1.27.5-alpine`, `postgres:17.11-alpine`
+  - duplicate and stale entries removed from `.env.example`
+- [x] **Security:**
+  - Host allowlist (DNS rebinding)
+  - API security headers and strict CSP, and an nginx CSP and headers
+  - CORS narrowed
+  - least-privilege runtime roles (`viop_app` / `viop_demo_app`), with
+    migrations through a one-off owner `migrate` service
+  - backup, and restore into a new database
+  - `hide_input_in_errors`
+- [x] **Operations:** `scripts/viop.ps1` (setup, start, demo, status, logs,
+  stop, backup, restore, test), with both stacks left running.
+- [x] **Documentation:** README; `docs/handover/` (technical handover, demo
+  script, question bank); `docs/release/v1.0.0.md`; real screenshots in
+  `docs/screenshots/`.
+- [x] **Tests:** `frontend/scripts/browser-smoke.mjs` (real Chromium, three
+  viewports, no dependency) and new backend and frontend regression tests.
+
+## 10. Verification evidence (2026-12-04, local)
+
+| Gate | Result |
+| --- | --- |
+| Backend pytest (PostgreSQL `viop_test`) | **5,113 passed, 0 failed** (unit + PostgreSQL integration) |
+| ruff check / ruff format --check | clean / 577 files formatted |
+| mypy --platform linux / win32 | no issues (564 files each) |
+| import-linter | 53 contracts kept |
+| Frontend Vitest / tsc / ESLint / Prettier / build | 542 passed / clean / clean / clean / built |
+| Compose config (normal and demo) | valid, also from a fresh `.env.example` |
+| Images | built from pinned bases and the lock |
+| Containers | 6/6 healthy; both APIs ready (200) |
+| Migrations | both databases at `0010_strategy_validation` (head) |
+| Runtime role | not a superuser; CREATE, DROP, CREATE ROLE and the `alembic_version` write are refused; DML works |
+| Fresh initialization | throwaway volume: role created at init; DML default privileges on migrated tables; CREATE refused |
+| Persistence | demo stop and start: 2 datasets / 9 positions / 146 runs / 15 validations unchanged |
+| Isolation | normal database row counts identical to the pre-WP1 snapshot |
+| Backup and restore | `backup -Demo` wrote a dump; `restore` created `viop_demo_restore_<time>` with the data; live database untouched |
+| API walkthrough | 19/19 |
+| Browser smoke | 16/16: 10 screens × 3 viewports, Pro mode, interactions, failure states, normal refusals, no console errors or CSP violations |
+| npm audit (production) | 1 high: `zod` 3.x GHSA-mrhx-c7xc-m3w5. No patched 3.x exists (3.25.76 is the latest and is installed); the fix is a zod 4 major upgrade. Accepted: see §13. |
+| pip-audit (throwaway `python:3.14.7-slim` container) | First run: Pillow 12.3.0 (42 advisories) and certifi (2). Patched to Pillow 13.0.0 and certifi 2026.10.18 (lock updated; 488 image tests and the full suite pass). Re-audit: **no known vulnerabilities** (57 packages). |
+| GitHub CI | **not run**: changes are uncommitted |
+
+### Final presentation pass (2026-12-04)
+
+- **Research Overview dashboard:**
+  - a primary "Start Market Analysis" action
+  - title-case module cards with icons, grouped into Workspace, Research and
+    System
+  - each card's status comes from the backend: "Synthetic demo", "Needs
+    verified metadata", "Available" or "Off in this deployment"
+- **Grouped sidebar:** Workspace, Research and System.
+- **Compact disclosure:** the persistent banner reads "RESEARCH DEMO —
+  Synthetic data, not real market evidence." with the full details
+  expandable. Result-level TEST_FIXTURE badges and MODE UNCONFIRMED are
+  unchanged.
+- **Compact system status:** operational status and a readable English
+  check time; environment, version and database details are expandable.
+  Capabilities and release limitations are also expandable.
+- **Runtime truth:** `/api/deployment` now reports `runtime` (live
+  simulation, shadow mode, vision and synthesis, as composed), so no optional
+  capability is shown as available unless it is configured.
+- **Backtesting:** states its pricing basis when pricing is available, which
+  in the demo names TEST_FIXTURE.
+- **Removed:** the redundant per-screen "Back to dashboard" buttons. The
+  sidebar replaces them, and the buttons still render if a caller passes
+  `onBack`.
+
+## 11. Startup instructions
+
+```powershell
+.\scripts\viop.ps1 setup      # once: .env with random passwords (never printed)
+.\scripts\viop.ps1 demo       # Research Demo -> http://localhost:5174
+.\scripts\viop.ps1 start      # normal app    -> http://localhost:5173
+.\scripts\viop.ps1 status     # health of both
+.\scripts\viop.ps1 stop -Demo # stop (data kept); backups: .\scripts\viop.ps1 backup [-Demo]
+```
+
+The manual equivalents are in the README under "Docker operation".
+
+## 12. Manual acceptance checklist (for the student)
+
+- [ ] `.\scripts\viop.ps1 status` shows both APIs ready.
+- [ ] http://localhost:5174 shows the Research Demo banner and the nav tag on every screen.
+- [ ] Market Analysis with `demo/datasets/SYNTH-IDX_1D.csv` and `_1H.csv`
+  (risk 1000, entry 1077.5, stop 1067.5) gives 10 contracts and the
+  TEST_FIXTURE note.
+- [ ] Stop 1067.3 gives "Risk inputs are invalid".
+- [ ] Beginner and Pro switch views without changing any number.
+- [ ] Paper Trading, Performance & Journal, Replay, Backtesting and Strategy
+  Validation all open, with badges.
+- [ ] Strategy Validation for SYNTH-IDX shows INSUFFICIENT_EVIDENCE.
+- [ ] http://localhost:5173 (normal) has no banner, and Backtesting refuses
+  with PRODUCT_METADATA_UNAVAILABLE.
+- [ ] Narrow the browser to phone width: the navigation scrolls and nothing
+  overflows.
+- [ ] `.\scripts\viop.ps1 backup -Demo` writes a file to `backups\`.
+- [ ] Read the README and `docs/handover/` for accuracy.
+
+## 13. Remaining external limitations and human actions
+
+- **External:**
+  - no licensed market data or verified contract metadata
+  - no Anthropic key or budget, so real AI verification is not done
+  - final human acceptance
+  - GitHub CI on the committed changes
+  - academic approval
+- **Accepted risk:** `zod` 3.x advisory GHSA-mrhx-c7xc-m3w5. Zod validates
+  only bounded loopback responses from this app's own backend; the fix is a
+  breaking zod 4 upgrade, deferred until after v1.0.0.
+- **Human actions:**
+  1. Run the acceptance checklist above.
+  2. Commit WP0–WP6 together (one consistent commit), push, and confirm CI is
+     green.
+  3. Decide the license and visibility (D-005).
+  4. Apply the suggested GitHub description and topics
+     (`docs/release/v1.0.0.md`).
+  5. After acceptance and green CI: tag `v1.0.0` and publish the release
+     notes.
+- **Optional housekeeping:** the restore test left the database
+  `viop_demo_restore_<time>` in the demo cluster (harmless; drop it only if
+  wanted), and `backups/` holds one demo dump (git-ignored).

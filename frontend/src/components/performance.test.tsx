@@ -86,7 +86,7 @@ describe('performance overview', () => {
   it('shows a win rate with its numerator and denominator', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
-    expect(screen.getByText('%33.3333')).toBeInTheDocument();
+    expect(screen.getByText('33.3333%')).toBeInTheDocument();
     expect(screen.getByText('1 / 3 completed trades')).toBeInTheDocument();
   });
 
@@ -108,8 +108,8 @@ describe('performance overview', () => {
     render(<PerformanceOverview dto={emptyPerformanceDto()} mode="BEGINNER" />);
 
     expect(screen.getAllByText(/No completed trades yet/).length).toBeGreaterThan(0);
-    expect(screen.queryByText('%0')).not.toBeInTheDocument();
-    expect(screen.queryByText('%0.0000')).not.toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText('0.0000%')).not.toBeInTheDocument();
   });
 
   it('keeps realized and unrealized apart', () => {
@@ -145,7 +145,7 @@ describe('performance overview', () => {
 
     render(<PerformanceOverview dto={performanceDto()} mode="PRO" />);
 
-    for (const value of ['60.00', '%33.3333', '20.0000', '2.5000', '40.00']) {
+    for (const value of ['60.00', '33.3333%', '20.0000', '2.5000', '40.00']) {
       expect(screen.getAllByText(value).length).toBeGreaterThan(0);
       expect(beginnerText).toContain(value);
     }
@@ -471,7 +471,7 @@ describe('the frontend computes nothing financial', () => {
     const dto = performanceDto();
 
     expect(metricText(dto.realized_gross)).toBe('60.00');
-    expect(percentText(dto.win_rate)).toBe('%33.3333');
+    expect(percentText(dto.win_rate)).toBe('33.3333%');
     expect(metricText(dto.realized_net)).toBe('—');
     expect(timelineRows(dto).map((row) => row.cumulative)).toEqual(['100.00', '60.00', '60.00']);
   });

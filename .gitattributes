@@ -1,0 +1,8 @@
+# The Research Demo's synthetic datasets are pinned by SHA-256 in
+# demo/datasets/MANIFEST.json. Keep their bytes identical on every checkout:
+# without this, core.autocrlf=true on Windows rewrites LF to CRLF and the
+# published hashes no longer match the files on disk.
+demo/datasets/** text eol=lf
+
+# Shell scripts run inside Linux containers; CRLF would break them.
+*.sh text eol=lf

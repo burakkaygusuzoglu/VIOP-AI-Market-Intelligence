@@ -8,8 +8,8 @@
  * as a second dictionary with the same shape (`tr.ts`).
  */
 export const en = {
-  appName: 'VIOP AI Market Intelligence',
-  tagline: 'Analysis, education and risk-management support system',
+  appName: 'VIOP Intelligence',
+  tagline: 'AI-Assisted Market Intelligence & Strategy Research Platform',
   systemStatus: {
     title: 'System Status',
     checking: 'Checking…',

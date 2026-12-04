@@ -1,3 +1,4 @@
+import { SyntheticDemoBadge } from './ResearchDemo';
 import type { RiskSummary, SizingOutcome } from '../domain/models';
 import { NumericFactValue } from './NumericFactValue';
 import './RiskSummaryCard.css';
@@ -57,7 +58,7 @@ export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps)
   return (
     <section className={`risk risk--${OUTCOME_TONE[risk.outcome]}`} aria-labelledby="risk-heading">
       <h3 className="risk__heading" id="risk-heading">
-        Risk
+        Risk <SyntheticDemoBadge />
       </h3>
 
       {/* `role="alert"` only when something actually blocks: an alert role on
@@ -96,7 +97,19 @@ export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps)
       )}
 
       {/* Unverified contract metadata must visibly limit what depends on it. */}
-      {risk.contract && !risk.contract.verified && (
+      {/* WP1. In the isolated Research Demo, TEST_FIXTURE metadata is admitted
+          and the engine does calculate - so "not performed" would be false.
+          Say exactly what the numbers rest on instead. */}
+      {risk.contract &&
+        !risk.contract.verified &&
+        risk.contract.multiplierStatus === 'TEST_FIXTURE' &&
+        risk.facts.length > 0 && (
+          <p className="risk__unverified">
+            Contract metadata is TEST_FIXTURE: invented for the Research Demo, not an exchange
+            specification. The figures below are computed from it and describe no real contract.
+          </p>
+        )}
+      {risk.contract && !risk.contract.verified && risk.facts.length === 0 && (
         <p className="risk__unverified">
           Contract metadata is not verified ({risk.contract.multiplierStatus ?? 'unknown'});
           calculations that depend on the multiplier are not performed.

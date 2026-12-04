@@ -1,3 +1,4 @@
+import { SyntheticDemoBadge } from './ResearchDemo';
 import type { PerformanceDto } from '../api/performance';
 import {
   BASIS_LABEL,
@@ -58,7 +59,9 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
   return (
     <section className="perf-overview" aria-labelledby="perf-overview-heading">
       <div className="perf-overview__header">
-        <h3 id="perf-overview-heading">Simulation performance</h3>
+        <h3 id="perf-overview-heading">
+          Simulation performance <SyntheticDemoBadge />
+        </h3>
         <p className="perf-basis">
           Measurement basis: <strong>{basis}</strong>
         </p>

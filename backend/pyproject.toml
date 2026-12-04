@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "viop-ai-backend"
-version = "0.1.0"
+version = "1.0.0"
 description = "VIOP AI Market Intelligence - analysis and decision-support backend"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 license = { text = "Proprietary" }
 
 # Every dependency below is justified against the master specification.
@@ -64,7 +64,7 @@ packages = ["app"]
 # --------------------------------------------------------------------------
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py314"
 src = ["app", "tests"]
 
 [tool.ruff.lint]
@@ -93,7 +93,7 @@ known-first-party = ["app"]
 # mypy strict - section 100
 # --------------------------------------------------------------------------
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 strict = true
 warn_unreachable = true
 disallow_any_explicit = false
@@ -1249,3 +1249,39 @@ forbidden_modules = [
     "app.operator",
 ]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+# WP1. The isolated Research Demo's synthetic contract metadata is reachable
+# only from the composition root (`app.main`). No route, schema, use case,
+# engine, operator command or other adapter can import it, so no code path
+# other than the root's RESEARCH_DEMO_ENABLED branch can put a synthetic
+# contract or the demo trust policy into a running application.
+name = "Only the composition root can reach the Research Demo fixtures"
+type = "forbidden"
+source_modules = [
+    "app.api",
+    "app.application",
+    "app.domain",
+    "app.core",
+    "app.operator",
+    "app.adapters.contract_metadata",
+    "app.adapters.products",
+    "app.adapters.persistence",
+    "app.adapters.validation",
+    "app.adapters.live",
+    "app.adapters.performance",
+    "app.adapters.market_data",
+    "app.adapters.sourcing",
+    "app.adapters.synthesis",
+    "app.adapters.system",
+    "app.adapters.vision",
+]
+forbidden_modules = ["app.adapters.demo"]
+
+[[tool.importlinter.contracts]]
+# WP1. The demo fixtures build contracts and a provider; they reach no route,
+# no use case and no persistence, so the demo cannot write anything by itself.
+name = "The Research Demo fixtures reach no API, service or persistence"
+type = "forbidden"
+source_modules = ["app.adapters.demo"]
+forbidden_modules = ["app.api", "app.application", "app.adapters.persistence", "app.main"]

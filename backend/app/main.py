@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import timedelta
 
 from fastapi import FastAPI, Request
@@ -15,6 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.adapters.demo.contracts import build_demo_provider, demo_trust
 from app.adapters.live.dataset_playback import ReplayDatasetCatalog
 from app.adapters.market_data.csv_provider import CsvCandleTextParser
 from app.adapters.performance.backtest_source import BacktestRunPerformanceSource
@@ -31,12 +33,18 @@ from app.adapters.persistence.validation_store import (
     SqlAlchemyRegimeEvidenceStore,
     SqlAlchemyValidationStore,
 )
-from app.adapters.products.futures import FuturesSnapshotCodec
+from app.adapters.products.futures import FuturesProductResolver, FuturesSnapshotCodec
 from app.adapters.sourcing.unavailable_calendar import UnavailableSessionCalendar
 from app.adapters.system.clock import SystemClock
 from app.adapters.validation.readers import ReplayDatasetCandles, StoredShadowJournal
+from app.api.concurrency import build_gates
 from app.api.limits import RequestSizeLimitMiddleware, bounded_validation_response
-from app.api.middleware import RequestContextMiddleware
+from app.api.middleware import (
+    DeploymentModeHeaderMiddleware,
+    HostAllowlistMiddleware,
+    RequestContextMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.api.providers import (
     build_screenshot_analyzer,
     build_synthesis_settings,
@@ -44,11 +52,14 @@ from app.api.providers import (
 )
 from app.api.routes.analysis import (
     get_candle_parser,
+    get_contract_metadata,
     get_synthesis_settings,
     get_synthesizer,
 )
 from app.api.routes.analysis import router as analysis_router
 from app.api.routes.backtest import router as backtest_router
+from app.api.routes.deployment import NORMAL_DEPLOYMENT, DeploymentInfo
+from app.api.routes.deployment import router as deployment_router
 from app.api.routes.health import router as health_router
 from app.api.routes.live import local_request_policy
 from app.api.routes.live import router as live_router
@@ -72,9 +83,10 @@ from app.application.validation.regime_tagging import RegimeTagger
 from app.application.vision.decode import configure_image_safety
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging, get_logger
+from app.domain.common.trust import PRODUCTION_TRUST
 
 DISCLAIMER = (
-    "VIOP AI Market Intelligence is an analytical, educational and "
+    "VIOP Intelligence is an analytical, educational and "
     "decision-support tool. It does not guarantee financial outcomes and it "
     "never places real orders. The user enters every real trade manually."
 )
@@ -122,6 +134,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_image_safety()
     logger = get_logger("app.startup")
 
+    # WP1 - the trust policy and the only contract metadata this process will
+    # ever compose, decided here and nowhere else.
+    #
+    # * Normal application: PRODUCTION_TRUST, no contract provider, no product
+    #   resolver. Exactly the behaviour before WP1: every money engine refuses
+    #   PRODUCT_METADATA_UNAVAILABLE.
+    # * Isolated Research Demo (RESEARCH_DEMO_ENABLED, already checked by
+    #   `Settings` against its own database, role and environment): the demo
+    #   policy, which admits only its own disclosed TEST_FIXTURE facts for its
+    #   own SYNTH-* symbols. `build_demo_provider` re-checks every fact and
+    #   raises - stopping startup - on anything else.
+    trust = demo_trust() if settings.research_demo_enabled else PRODUCTION_TRUST
+    demo_provider = build_demo_provider(trust) if settings.research_demo_enabled else None
+    deployment = replace(
+        DeploymentInfo(
+            mode="RESEARCH_DEMO",
+            trust_policy=trust.name,
+            synthetic_symbols=tuple(sorted(trust.fixture_symbols)),
+        )
+        if demo_provider is not None
+        else NORMAL_DEPLOYMENT,
+        # What is actually composed, read from the same settings that decide it.
+        live_simulation=settings.live_simulation_composed,
+        vision=settings.vision_is_configured,
+        synthesis=settings.synthesis_is_configured,
+    )
+
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         database = Database(
@@ -130,13 +169,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         application.state.database = database
         # Phase 9 paper trading. The store and the snapshot codec are always
-        # composed; the product resolver is not. No verified contract metadata
-        # provider exists in this deployment (see `get_contract_metadata`), so
-        # every new paper position is refused with PRODUCT_METADATA_UNAVAILABLE
-        # rather than opened against assumed specifications.
+        # composed; the product resolver only in the Research Demo. The normal
+        # application has no verified contract metadata provider (see
+        # `get_contract_metadata`), so every new paper position is refused
+        # with PRODUCT_METADATA_UNAVAILABLE rather than opened against assumed
+        # specifications. The codec restores stored snapshots under *this
+        # process's* trust policy; a stored row can never choose its own.
         application.state.paper_store = SqlAlchemyPaperStore(database)
-        application.state.product_codec = FuturesSnapshotCodec()
-        application.state.product_resolver = None
+        application.state.product_codec = FuturesSnapshotCodec(trust)
+        application.state.product_resolver = (
+            FuturesProductResolver(demo_provider) if demo_provider is not None else None
+        )
         clock = SystemClock()
         application.state.clock = clock
         # Phase 10 journal and performance. Analytics read the append-only
@@ -288,6 +331,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "version": settings.app_version,
                 "database_target": settings.safe_database_target,
                 "execution_mode": "ANALYSIS_AND_SIGNALS_ONLY",
+                "deployment_mode": deployment.mode,
+                "trust_policy": trust.name,
             },
         )
         try:
@@ -308,6 +353,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description=DISCLAIMER,
         lifespan=lifespan,
     )
+    # Fixed for the life of the process; read by GET /api/deployment and by the
+    # expensive routes. Set here, outside the lifespan, so they exist before the
+    # first request and a test client cannot observe a gap.
+    application.state.deployment = deployment
+    application.state.capability_gates = build_gates()
     # Order matters. Starlette builds the stack with the *last* added
     # middleware outermost, so this reads inside-out:
     #
@@ -327,8 +377,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=list(settings.cors_origins),
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["*"],
+        # Exactly the headers the interface sends, not a wildcard.
+        allow_headers=["Accept", "Content-Type", "Idempotency-Key", "X-Request-ID"],
     )
+    # Outermost, so every response - errors, 413s and CORS preflights included
+    # - names the deployment it came from (WP1).
+    application.add_middleware(DeploymentModeHeaderMiddleware, mode=deployment.mode)
+    # v1.0.0 local hardening, outermost of all so even a refused host or a 413
+    # carries the headers. The host allowlist refuses any Host header that is
+    # not a loopback name: the API is unauthenticated, and a hostile web page
+    # that rebinds its own DNS name to 127.0.0.1 must not be able to talk to it.
+    # Live and shadow keep their own, stricter local-request policy.
+    application.add_middleware(
+        HostAllowlistMiddleware,
+        allowed=settings.allowed_hosts,
+        delegated=(f"{settings.api_prefix}/live", f"{settings.api_prefix}/shadow"),
+    )
+    application.add_middleware(SecurityHeadersMiddleware)
 
     @application.exception_handler(RequestValidationError)
     async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -337,6 +402,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=status, content=payload)
 
     application.include_router(health_router, prefix=settings.api_prefix)
+    application.include_router(deployment_router, prefix=settings.api_prefix)
     application.include_router(screenshots_router, prefix=settings.api_prefix)
     application.include_router(analysis_router, prefix=settings.api_prefix)
     application.include_router(paper_router, prefix=settings.api_prefix)
@@ -358,6 +424,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # fields, which fails on `tzinfo | None`.
     candle_parser = CsvCandleTextParser()
     application.dependency_overrides[get_candle_parser] = lambda: candle_parser
+    if demo_provider is not None:
+        # Research Demo only: the analysis and replay routes read contract
+        # metadata through this seam. In the normal application it is never
+        # filled and `get_contract_metadata` answers None, as before WP1.
+        application.dependency_overrides[get_contract_metadata] = lambda: demo_provider
 
     analyzer = build_screenshot_analyzer(settings)
     if analyzer is not None:

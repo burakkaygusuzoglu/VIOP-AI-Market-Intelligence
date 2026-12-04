@@ -425,7 +425,7 @@ def _account_and_risk(body: LiveAnalysisBody) -> tuple[AccountState | None, Risk
                 max_contracts=body.risk.max_contracts,
             )
         )
-    except (RiskInputError, ValueError, ArithmeticError):
+    except RiskInputError, ValueError, ArithmeticError:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={

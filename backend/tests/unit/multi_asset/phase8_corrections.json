@@ -1,0 +1,13 @@
+{
+  "purpose": "Reviewed corrections of defects the Phase 8 API baseline recorded. The baseline file is never rewritten; the current response is mapped back through these exact-value entries before digesting, so the digest still proves every other byte is unchanged.",
+  "corrections": [
+    {
+      "case": "api/off_grid",
+      "path": ["risk", "outcome"],
+      "phase8": "UNDETERMINED",
+      "current": "INVALID",
+      "decided_in": "WP1 (PROJECT_STATE.md; docs/wp1_research_demo_plan.md section 9)",
+      "reason": "The sizing engine returns SizingOutcome.INVALID for an entry off a verified tick grid (golden domain case size/entry_off_grid records INVALID). The Phase 8 projection tested allowed_contracts is None first and reported it as UNDETERMINED. The projection now reports the engine's own outcome."
+    }
+  ]
+}

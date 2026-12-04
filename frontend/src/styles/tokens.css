@@ -6,19 +6,31 @@
 :root {
   color-scheme: dark;
 
-  --color-bg: #0d1117;
-  --color-surface: #151b23;
-  --color-surface-raised: #1c232c;
-  --color-border: #2a313c;
+  --color-bg: #0b0e14;
+  --color-surface: #131722;
+  --color-surface-raised: #1c2130;
+  --color-border: #2a2f3c;
 
-  --color-text: #e6edf3;
-  --color-text-muted: #9aa7b4;
+  --color-text: #dde1ea;
+  --color-text-muted: #9ba3b4;
 
-  --color-bullish: #3fb950;
-  --color-bearish: #f85149;
+  --color-bullish: #26a69a;
+  --color-bearish: #ef5350;
   --color-waiting: #d29922;
   --color-neutral: #58a6ff;
   --color-inactive: #6e7681;
+
+  /* The one brand accent. Used for identity, navigation and primary actions;
+     never for market direction, which keeps its own semantic colours. */
+  --color-accent: #2962ff;
+  --tint-accent: rgb(41 98 255 / 16%);
+
+  /* Aliases some screens referenced without a definition, which made them
+     fall back to light-theme colours (the unreadable Backtest help panel). */
+  --color-surface-muted: var(--color-surface-raised);
+  --color-danger: var(--color-bearish);
+  --color-warning: var(--color-waiting);
+  --color-success: var(--color-bullish);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -55,8 +67,8 @@
 
   /* Semantic surfaces for status. Each is *always* paired with a text label -
      colour never carries meaning alone (§7, §28). */
-  --tint-bullish: rgb(63 185 80 / 12%);
-  --tint-bearish: rgb(248 81 73 / 12%);
+  --tint-bullish: rgb(38 166 154 / 14%);
+  --tint-bearish: rgb(239 83 80 / 13%);
   --tint-waiting: rgb(210 153 34 / 14%);
   --tint-blocked: rgb(248 81 73 / 18%);
   --tint-system: rgb(88 166 255 / 12%);
@@ -301,4 +313,442 @@ button:hover {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* ------------------------------------------------------------------------
+ * v1.0.0 design system: shell, navigation and base controls.
+ * Base rules use :where() so they carry no specificity and every component's
+ * own stylesheet still wins.
+ * ---------------------------------------------------------------------- */
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+.app__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.app__brand .brand-mark {
+  flex: none;
+}
+
+.app-nav {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  background: rgb(13 17 23 / 92%);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.app-nav__list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex-wrap: wrap;
+}
+
+.app-nav__item {
+  padding: 6px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.app-nav__item:hover {
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.app-nav__item--current {
+  color: var(--color-text);
+  background: var(--tint-accent);
+  border-color: var(--color-accent);
+}
+
+:where(button):disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+:where(button[type='submit']) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+  font-weight: var(--weight-medium);
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  min-height: 34px;
+  max-width: 100%;
+}
+
+:where(input, select, textarea):hover {
+  border-color: var(--color-inactive);
+}
+
+:where(input[type='file']) {
+  font: inherit;
+  color: var(--color-text-muted);
+  max-width: 100%;
+}
+
+:where(table) {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-base);
+}
+
+:where(th) {
+  text-align: left;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-3);
+}
+
+:where(td) {
+  border-bottom: 1px solid rgb(42 49 60 / 60%);
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+}
+
+:where(.num, td.num, th.num) {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 640px) {
+  .app {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .app-nav {
+    margin: 0 calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3);
+  }
+
+  /* Phones: the demo tag on its own line, then one scrollable row of
+     destinations instead of a tall wrapped block. */
+  .app-nav {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .app-nav > .research-demo-navtag {
+    order: -1;
+  }
+
+  .app-nav__list {
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app__title {
+    font-size: 19px;
+  }
+}
+
+/* ------------------------------------------------------------------------
+ * v1.0.0 final polish: workstation shell (TradingView-inspired, not copied).
+ * ---------------------------------------------------------------------- */
+
+:root {
+  --elevation-panel: 0 1px 0 rgb(255 255 255 / 3%) inset, 0 6px 18px rgb(0 0 0 / 28%);
+  --sidebar-width: 216px;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgb(41 98 255 / 7%), transparent 60%), var(--color-bg);
+  background-attachment: fixed;
+}
+
+.app {
+  max-width: 1600px;
+}
+
+.app__header {
+  align-items: center;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app__title {
+  letter-spacing: 0.01em;
+}
+
+.app__mode-chip {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.app--pro .app__mode-chip {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+  background: var(--tint-accent);
+}
+
+.app__workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.app__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.app__content > * {
+  min-width: 0;
+}
+
+/* Panels: one surface hierarchy everywhere (page < panel < raised). */
+.panel,
+.app__content section[class$='-card'],
+.app__content .sources-card {
+  box-shadow: var(--elevation-panel);
+}
+
+.panel {
+  border-radius: 8px;
+}
+
+/* Page headings inside screens: one consistent hierarchy. */
+.app__content h2 {
+  letter-spacing: 0.005em;
+}
+
+.app__content h3 {
+  letter-spacing: 0.01em;
+}
+
+/* Notices and warnings read as product callouts, not raw text. */
+.notice {
+  background: var(--tint-system);
+  border-radius: 0 6px 6px 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+}
+
+.notice--warning {
+  background: var(--tint-waiting);
+}
+
+/* Buttons: quiet by default, accent for the primary action. */
+button {
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+button:hover {
+  border-color: var(--color-accent);
+}
+
+:where(button[type='submit']):hover {
+  background: #1e53e5;
+}
+
+/* Tables: header band and row hover for scanning long ledgers. */
+:where(thead th) {
+  background: var(--color-surface-raised);
+}
+
+:where(tbody tr):hover {
+  background: rgb(255 255 255 / 2.5%);
+}
+
+/* Wide screens: a sidebar workspace, the way trading platforms lay out. */
+@media (min-width: 1100px) {
+  .app__workspace {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  .app-nav {
+    position: sticky;
+    top: var(--space-4);
+    margin: 0;
+    padding: var(--space-3);
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+    box-shadow: var(--elevation-panel);
+    backdrop-filter: none;
+  }
+
+  .app-nav > .research-demo-navtag {
+    order: -1;
+    justify-content: center;
+  }
+
+  .app-nav__list {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+
+  .app-nav__item {
+    width: 100%;
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 13.5px;
+    border-radius: 6px;
+    border-left: 3px solid transparent;
+  }
+
+  .app-nav__item--current {
+    border-color: transparent;
+    border-left-color: var(--color-accent);
+    background: var(--tint-accent);
+  }
+}
+
+/* Pro: compact and technical. Beginner keeps the roomier default rhythm. */
+.app--pro {
+  --space-4: 12px;
+  --space-5: 18px;
+}
+
+.app--pro .app__content {
+  font-size: 13.5px;
+}
+
+@media (min-width: 1100px) {
+  /* The disclosure tag must stay whole inside the sidebar. */
+  .app-nav > .research-demo-navtag {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+  }
+}
+
+/* ---------- Grouped navigation (Workspace / Research / System) ---------- */
+
+.app-nav__group-title {
+  margin: 0;
+  padding: 0 12px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 1100px) {
+  .app-nav__group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .app-nav__group + .app-nav__group {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media (max-width: 1099px) {
+  .app-nav {
+    flex-wrap: wrap;
+  }
+
+  .app-nav__groups,
+  .app-nav__group {
+    display: contents;
+  }
+
+  .app-nav__group-title {
+    display: none;
+  }
+
+  .app-nav__list {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app-nav > .research-demo-navtag {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-bg);
+  }
+
+  .app-nav__list {
+    flex-basis: auto;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Phones: the demo tag on its own line, then one scrollable row per group,
+     so nothing overlaps the first destination. */
+  .app-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 6px;
+  }
+
+  .app-nav > .research-demo-navtag {
+    position: static;
+    flex-basis: 100%;
+    justify-content: center;
+    background: rgb(210 153 34 / 12%);
+  }
+
+  .app-nav__list {
+    flex-basis: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
 }

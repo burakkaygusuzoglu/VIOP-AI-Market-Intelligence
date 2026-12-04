@@ -1,5 +1,5 @@
 # VIOP AI Market Intelligence - frontend image
-FROM node:24-alpine AS build
+FROM node:24.21.0-alpine AS build
 
 WORKDIR /app
 
@@ -10,7 +10,7 @@ COPY tsconfig*.json vite.config.ts index.html ./
 COPY src ./src
 RUN npm run build
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.27.5-alpine AS runtime
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html

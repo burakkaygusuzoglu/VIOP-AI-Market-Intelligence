@@ -51,9 +51,12 @@ export function metricText(metric: MetricDto): string {
   return metric.status === 'AVAILABLE' && metric.value !== null ? metric.value : MISSING;
 }
 
-/** A percentage the server computed, shown with its own units. */
+/**
+ * A percentage the server computed, in English form (33.3333%). The digits are
+ * the server's own: the interface never rounds or recomputes a financial value.
+ */
 export function percentText(metric: MetricDto): string {
-  return metric.status === 'AVAILABLE' && metric.value !== null ? `%${metric.value}` : MISSING;
+  return metric.status === 'AVAILABLE' && metric.value !== null ? `${metric.value}%` : MISSING;
 }
 
 /** Why a metric has no value. Always the server's sentence, never invented here. */
@@ -93,17 +96,17 @@ export function coverageSentence(dto: PerformanceDto): string {
   return `Fees were modelled for ${covered} of ${total} completed trades; the net total is unknown for this selection.`;
 }
 
-/** Turkish for an ISO market timestamp, labelled UTC like the rest of the app. */
+/** An ISO market timestamp in English (en-GB: 16 Apr 2025 09:00), labelled UTC like the rest of the app. */
 export function formatMarketTime(iso: string | null): string {
   if (iso === null) return MISSING;
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
-  return `${parsed.toLocaleDateString('tr-TR', {
+  return `${parsed.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
-  })} ${parsed.toLocaleTimeString('tr-TR', {
+  })} ${parsed.toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: 'UTC',

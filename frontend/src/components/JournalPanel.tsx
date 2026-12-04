@@ -1,3 +1,4 @@
+import { SyntheticDemoBadge } from './ResearchDemo';
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, saveAnnotation, type JournalRowDto } from '../api/performance';
@@ -188,7 +189,9 @@ export interface JournalPanelProps {
 export function JournalPanel({ rows, total }: JournalPanelProps) {
   return (
     <section className="journal-panel" aria-labelledby="journal-heading">
-      <h3 id="journal-heading">Journal</h3>
+      <h3 id="journal-heading">
+        Journal <SyntheticDemoBadge />
+      </h3>
       {rows.length === 0 ? (
         <p className="perf-empty">No position matches these filters.</p>
       ) : (

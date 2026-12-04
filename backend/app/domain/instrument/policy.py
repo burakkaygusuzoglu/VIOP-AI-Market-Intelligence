@@ -44,7 +44,7 @@ from decimal import Decimal
 from enum import StrEnum, unique
 from typing import Protocol, runtime_checkable
 
-from app.domain.common.verification import VerifiedValue
+from app.domain.common.verification import UnverifiedFinancialFactError, VerifiedValue
 from app.domain.instrument.asset_class import require_implemented
 from app.domain.instrument.identity import InstrumentId
 
@@ -213,6 +213,28 @@ class ProductPolicy(Protocol):
         ...
 
     def margin_requirement(self) -> MarginRequirement: ...
+
+    def admits(self, fact: VerifiedValue[object] | None) -> bool:
+        """Whether ``fact`` may feed a calculation for this product (WP1-D1).
+
+        Every money engine asks this instead of reading ``is_authoritative``
+        itself. Under the default production trust policy the two answers are
+        identical; only a product the composition root built for the isolated
+        Research Demo admits its own disclosed ``TEST_FIXTURE`` facts.
+        """
+        ...
+
+
+def require_admitted(product: ProductPolicy, fact: VerifiedValue[Decimal], context: str) -> Decimal:
+    """Return ``fact.value`` if the product admits it, else refuse.
+
+    The trust-policy-aware twin of ``VerifiedValue.require_authoritative``,
+    raising the same ``UnverifiedFinancialFactError`` so every caller's
+    refusal handling is unchanged.
+    """
+    if not product.admits(fact):
+        raise UnverifiedFinancialFactError(context=context, fact=fact)
+    return fact.value
 
 
 class UnsupportedQuantitySemanticsError(ValueError):

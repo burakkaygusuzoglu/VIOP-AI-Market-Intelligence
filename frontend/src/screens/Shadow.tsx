@@ -72,7 +72,8 @@ import '../components/Shadow.css';
 
 export interface ShadowScreenProps {
   readonly mode: ExperienceMode;
-  readonly onBack: () => void;
+  /** Optional: the shell's primary navigation already offers Dashboard. */
+  readonly onBack?: () => void;
 }
 
 type Tab = 'overview' | 'decisions' | 'evidence' | 'outcomes' | 'history';
@@ -306,9 +307,11 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       <ShadowBanner />
 
       <div className="live-screen__controls">
-        <button type="button" onClick={onBack}>
-          Back to dashboard
-        </button>
+        {onBack ? (
+          <button type="button" onClick={onBack}>
+            Back to dashboard
+          </button>
+        ) : null}
         {run !== null && (
           <button type="button" onClick={closeRun}>
             Back to observation list

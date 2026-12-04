@@ -301,7 +301,7 @@ def size_for_product(
         return _invalid(f"account equity must be positive, got {account.equity}")
 
     point = product.point_value()
-    if not point.is_authoritative:
+    if not product.admits(point):
         return _invalid(
             f"{words.point_value} for {symbol} is {point.status.value}; "
             f"position size cannot be computed from an unverified {words.point_value_qualified}"

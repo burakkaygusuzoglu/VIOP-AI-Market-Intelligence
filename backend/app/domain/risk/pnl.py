@@ -30,7 +30,11 @@ from enum import StrEnum, unique
 
 from app.domain.common.arithmetic import as_percent, normalise_zero, safe_ratio
 from app.domain.common.enums import Direction
-from app.domain.instrument.policy import ProductPolicy, require_product_calculable
+from app.domain.instrument.policy import (
+    ProductPolicy,
+    require_admitted,
+    require_product_calculable,
+)
 
 
 class PnLInputError(ValueError):
@@ -261,7 +265,9 @@ def pnl_for_product(
     call fails loudly instead.
     """
     require_product_calculable(product, "P&L calculation")
-    multiplier = product.point_value().require_authoritative(f"P&L for {product.instrument.symbol}")
+    multiplier = require_admitted(
+        product, product.point_value(), f"P&L for {product.instrument.symbol}"
+    )
     return calculate_pnl(direction, entry_price, exit_price, multiplier, contracts, costs)
 
 

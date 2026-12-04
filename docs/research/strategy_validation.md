@@ -4,7 +4,10 @@
 results.** A research workstream parallel to the phased plan. It is **not
 Phase 16**. It proves nothing about profitability: it builds the instruments
 that could, later, show whether the strategy architecture has robust
-out-of-sample value — or that it does not. Uncommitted at the time of writing.
+out-of-sample value — or that it does not. Committed in `0b4b3f1`; CI-green
+from `2a16248` onward. In the final roadmap (`PROJECT_STATE.md`), these
+instruments are demonstrated only inside the isolated Research Demo (WP1), on
+disclosed synthetic data.
 
 Baseline: HEAD `bcf60e6` "Add Phase 15 provider-independent sourcing
 foundation", no licensed provider connected. Part 2 adds migration

@@ -48,6 +48,7 @@ from fastapi import (
     status,
 )
 
+from app.api.concurrency import ANALYSIS, capability_slot
 from app.api.dependencies import get_clock
 from app.api.routes.analysis import (
     get_candle_parser,
@@ -244,6 +245,7 @@ async def analyse_session(
     session_id: SessionId,
     body: ReplayAnalysisBody,
     service: Service,
+    request: Request,
     contracts: Annotated[ContractMetadataProvider | None, Depends(get_contract_metadata)],
     synthesizer: Annotated[MarketSynthesisProvider | None, Depends(get_synthesizer)],
     synthesis_settings: Annotated[SynthesisSettings, Depends(get_synthesis_settings)],
@@ -254,18 +256,19 @@ async def analyse_session(
     and therefore none of them can run a synthesis either.
     """
     account, risk = _account_and_risk(body)
-    session, outcome = await _run(
-        service.analyse(
-            session_id,
-            account=account,
-            risk_policy=risk,
-            entry_price=_decimal(body.entry_price),
-            stop_price=_decimal(body.stop_price),
-            contracts=contracts,
+    async with capability_slot(request, ANALYSIS).slot():
+        session, outcome = await _run(
+            service.analyse(
+                session_id,
+                account=account,
+                risk_policy=risk,
+                entry_price=_decimal(body.entry_price),
+                stop_price=_decimal(body.stop_price),
+                contracts=contracts,
+            )
         )
-    )
-    as_of = session.cursor.as_of
-    synthesis = await synthesise(outcome, synthesizer, synthesis_settings, ReplayClock(as_of))
+        as_of = session.cursor.as_of
+        synthesis = await synthesise(outcome, synthesizer, synthesis_settings, ReplayClock(as_of))
     return ReplayAnalysisResponse(
         session_id=session.session_id,
         replay_as_of=_time(as_of),

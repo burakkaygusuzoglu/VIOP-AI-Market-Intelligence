@@ -188,3 +188,7 @@ class FakeProduct:
 
     def margin_requirement(self) -> MarginRequirement:
         return MarginRequirement(MarginFeasibility.MISSING, None)
+
+    def admits(self, fact: VerifiedValue[object] | None) -> bool:
+        """Production behaviour: only a verified current fact."""
+        return fact is not None and fact.is_authoritative

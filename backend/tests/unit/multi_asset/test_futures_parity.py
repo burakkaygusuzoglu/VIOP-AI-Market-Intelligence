@@ -51,6 +51,29 @@ def test_the_prose_table_changes_wording_only() -> None:
         assert english != turkish
 
 
+def test_the_corrections_table_is_narrow_and_justified() -> None:
+    """WP1. A correction may only replace a recorded defect, never move a value.
+
+    Every entry is one sizing ``outcome`` leaf of one API case, it maps only
+    to the outcome the *domain* baseline already records for the same inputs
+    (so the engine's answer is the evidence, not the new code), and the
+    current API really returns the corrected value - an entry that no longer
+    applies would otherwise silently hide a regression.
+    """
+    current = golden_cases.run_api_cases_raw()
+    for item in golden_cases.phase8_corrections():
+        assert item["case"] in BASELINE["api"], item
+        assert item["path"] == ["risk", "outcome"], item
+        assert item["reason"].strip() and item["decided_in"].strip(), item
+        assert item["current"] in BASELINE_DOMAIN_OUTCOMES, item
+        assert current[item["case"]]["risk"]["outcome"] == item["current"], item
+    off_grid = BASELINE["domain"]["size/entry_off_grid"]["result"]["outcome"]
+    assert off_grid == "INVALID", "the engine recorded INVALID for this input in Phase 8"
+
+
+BASELINE_DOMAIN_OUTCOMES = {"ALLOWED", "NOT_PERMITTED", "UNDETERMINED", "INVALID"}
+
+
 def test_the_baseline_exercises_every_outcome() -> None:
     """A parity test over only the happy path would prove little."""
     outcomes = {

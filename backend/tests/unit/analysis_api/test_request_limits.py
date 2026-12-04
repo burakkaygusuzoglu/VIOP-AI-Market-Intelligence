@@ -573,7 +573,9 @@ class TestTheFastPathThroughTheRealApp:
 
     @staticmethod
     def _scope(content_length: int | None) -> dict[str, Any]:
-        headers = [(b"content-type", b"application/json")]
+        # A real HTTP/1.1 request always names its host; the API refuses one that
+        # does not name a loopback host (v1.0.0 TrustedHostMiddleware).
+        headers = [(b"host", b"127.0.0.1:8000"), (b"content-type", b"application/json")]
         if content_length is not None:
             headers.append((b"content-length", str(content_length).encode()))
         return {

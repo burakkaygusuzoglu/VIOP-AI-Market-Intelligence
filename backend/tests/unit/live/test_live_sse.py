@@ -59,7 +59,7 @@ async def open_stream(
 
 
 async def frame(response: StreamingResponse) -> str:
-    iterator = cast("AsyncGenerator[str | bytes, None]", response.body_iterator)
+    iterator = cast("AsyncGenerator[str | bytes]", response.body_iterator)
     chunk = await asyncio.wait_for(anext(iterator), timeout=2)
     return chunk if isinstance(chunk, str) else bytes(chunk).decode()
 
@@ -77,7 +77,7 @@ def id_of(text: str) -> str | None:
 
 
 async def close(response: StreamingResponse) -> None:
-    await cast("AsyncGenerator[str | bytes, None]", response.body_iterator).aclose()
+    await cast("AsyncGenerator[str | bytes]", response.body_iterator).aclose()
 
 
 class TestTheStream:

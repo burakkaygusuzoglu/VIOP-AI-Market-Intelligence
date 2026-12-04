@@ -1,5 +1,15 @@
 # VİOP AI Market Intelligence — Implementation Plan
 
+> **Historical document.** This is the Phase 0 plan of 2026-08-20, preserved
+> unchanged below this note. It does not describe the current state. Two
+> later decisions supersede parts of it:
+>
+> - the product is English-first, not Turkish-first (D-002)
+> - cloud deployment is out of scope (D-001)
+>
+> Current status, decisions and the final roadmap are in
+> [`PROJECT_STATE.md`](../PROJECT_STATE.md).
+
 Produced at the start of Phase 0, from a complete read of
 `docs/viop_master_spec.md` (5,662 lines) and an inspection of the actual
 repository and development environment. Preserved on disk so the project stays

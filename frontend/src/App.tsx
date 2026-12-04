@@ -3,7 +3,13 @@ import { useMutation } from '@tanstack/react-query';
 import { requestAnalysis, type AnalysisRequestPayload } from './api/analysis';
 import { ApiError } from './api/client';
 import { mapAnalysis } from './api/mapAnalysis';
+import { BrandMark } from './components/BrandMark';
 import { ModeToggle } from './components/ModeToggle';
+import {
+  DeploymentProvider,
+  ResearchDemoBanner,
+  ResearchDemoNavTag,
+} from './components/ResearchDemo';
 import type { AnalysisReadModel } from './domain/models';
 import { AnalysisWorkspace, type ExperienceMode } from './screens/AnalysisWorkspace';
 import { AnalyzeMarket } from './screens/AnalyzeMarket';
@@ -63,6 +69,37 @@ type Screen =
   | 'sources'
   | 'validation';
 
+const NAV_GROUPS: readonly {
+  title: string;
+  items: readonly { screen: Screen; label: string }[];
+}[] = [
+  {
+    title: 'Workspace',
+    items: [
+      { screen: 'dashboard', label: 'Dashboard' },
+      { screen: 'analyze', label: 'Market Analysis' },
+      { screen: 'paper', label: 'Paper Trading' },
+      { screen: 'performance', label: 'Performance & Journal' },
+      { screen: 'replay', label: 'Replay' },
+    ],
+  },
+  {
+    title: 'Research',
+    items: [
+      { screen: 'backtest', label: 'Backtesting' },
+      { screen: 'validation', label: 'Strategy Validation' },
+    ],
+  },
+  {
+    title: 'System',
+    items: [
+      { screen: 'sources', label: 'Data Sources' },
+      { screen: 'live', label: 'Live Simulation' },
+      { screen: 'shadow', label: 'Shadow Mode' },
+    ],
+  },
+];
+
 export function App() {
   const t = useTranslations();
   const [mode, setMode] = useState<ExperienceMode>('BEGINNER');
@@ -115,90 +152,126 @@ export function App() {
         : null;
 
   return (
-    <main className="app">
-      <header className="app__header">
-        <div>
-          <h1 className="app__title">{t.appName}</h1>
-          <p className="app__tagline">{t.tagline}</p>
+    <DeploymentProvider>
+      <main className={`app app--${mode === 'PRO' ? 'pro' : 'beginner'}`}>
+        <ResearchDemoBanner />
+        <header className="app__header">
+          <div className="app__brand">
+            <BrandMark size={40} />
+            <div>
+              <h1 className="app__title">{t.appName}</h1>
+              <p className="app__tagline">{t.tagline}</p>
+            </div>
+          </div>
+          <div className="app__header-controls">
+            <span className="app__mode-chip" aria-hidden="true">
+              {mode === 'PRO' ? 'Pro view · technical detail' : 'Beginner view · guided'}
+            </span>
+            <ModeToggle mode={mode} onChange={setMode} />
+          </div>
+        </header>
+
+        {/* One persistent way to move between screens. The analysis workspace
+            has no entry of its own: it belongs to "Market Analysis". */}
+        <div className="app__workspace">
+          <nav className="app-nav" aria-label="Primary">
+            {NAV_GROUPS.map((group) => (
+              <div className="app-nav__group" key={group.title}>
+                <p className="app-nav__group-title" id={`nav-${group.title}`}>
+                  {group.title}
+                </p>
+                <ul className="app-nav__list" aria-labelledby={`nav-${group.title}`}>
+                  {group.items.map((item) => {
+                    const current =
+                      screen === item.screen ||
+                      (item.screen === 'analyze' && screen === 'workspace');
+                    return (
+                      <li key={item.screen}>
+                        <button
+                          type="button"
+                          className={`app-nav__item${current ? ' app-nav__item--current' : ''}`}
+                          aria-current={current ? 'page' : undefined}
+                          onClick={() => {
+                            if (screen === 'analyze' || screen === 'workspace') cancel();
+                            if (item.screen === 'analyze' && analysis && screen !== 'analyze') {
+                              setScreen('workspace');
+                              return;
+                            }
+                            setScreen(item.screen);
+                          }}
+                        >
+                          {item.label}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+            <ResearchDemoNavTag />
+          </nav>
+          <div className="app__content">
+            {screen === 'dashboard' && (
+              <Dashboard
+                onAnalyse={() => setScreen('analyze')}
+                onPaper={() => setScreen('paper')}
+                onPerformance={() => setScreen('performance')}
+                onReplay={() => setScreen('replay')}
+                onBacktest={() => setScreen('backtest')}
+                onLive={() => setScreen('live')}
+                onShadow={() => setScreen('shadow')}
+                onSources={() => setScreen('sources')}
+                onValidation={() => setScreen('validation')}
+              />
+            )}
+
+            {screen === 'paper' && <PaperTrading mode={mode} />}
+
+            {screen === 'replay' && <ReplayScreen mode={mode} />}
+
+            {screen === 'backtest' && <BacktestScreen mode={mode} />}
+
+            {screen === 'live' && <LiveScreen mode={mode} />}
+
+            {screen === 'shadow' && <ShadowScreen mode={mode} />}
+
+            {screen === 'sources' && <SourcesScreen mode={mode} />}
+
+            {screen === 'validation' && <ValidationScreen mode={mode} />}
+
+            {screen === 'performance' && <PerformanceScreen mode={mode} />}
+
+            {screen === 'analyze' && (
+              <AnalyzeMarket
+                onAnalyse={analyse}
+                onCancel={cancel}
+                busy={mutation.isPending}
+                error={error}
+              />
+            )}
+
+            {screen === 'workspace' && analysis && (
+              <AnalysisWorkspace
+                analysis={analysis}
+                mode={mode}
+                onBack={() => {
+                  setAnalysis(null);
+                  setScreen('analyze');
+                }}
+              />
+            )}
+
+            <section className="panel">
+              <h2 className="panel__title">{t.executionMode.title}</h2>
+              <p className="status-badge status-badge--degraded">
+                <span className="status-badge__dot" aria-hidden="true" />
+                {t.executionMode.value}
+              </p>
+              <p className="notice notice--warning">{t.executionMode.detail}</p>
+            </section>
+          </div>
         </div>
-        <div className="app__header-controls">
-          {screen !== 'dashboard' && (
-            <button
-              type="button"
-              onClick={() => {
-                cancel();
-                setScreen('dashboard');
-              }}
-            >
-              Back to dashboard
-            </button>
-          )}
-          <ModeToggle mode={mode} onChange={setMode} />
-        </div>
-      </header>
-
-      {screen === 'dashboard' && (
-        <Dashboard
-          onAnalyse={() => setScreen('analyze')}
-          onPaper={() => setScreen('paper')}
-          onPerformance={() => setScreen('performance')}
-          onReplay={() => setScreen('replay')}
-          onBacktest={() => setScreen('backtest')}
-          onLive={() => setScreen('live')}
-          onShadow={() => setScreen('shadow')}
-          onSources={() => setScreen('sources')}
-          onValidation={() => setScreen('validation')}
-        />
-      )}
-
-      {screen === 'paper' && <PaperTrading mode={mode} />}
-
-      {screen === 'replay' && <ReplayScreen mode={mode} onBack={() => setScreen('dashboard')} />}
-
-      {screen === 'backtest' && <BacktestScreen mode={mode} />}
-
-      {screen === 'live' && <LiveScreen mode={mode} onBack={() => setScreen('dashboard')} />}
-
-      {screen === 'shadow' && <ShadowScreen mode={mode} onBack={() => setScreen('dashboard')} />}
-
-      {screen === 'sources' && <SourcesScreen mode={mode} onBack={() => setScreen('dashboard')} />}
-
-      {screen === 'validation' && (
-        <ValidationScreen mode={mode} onBack={() => setScreen('dashboard')} />
-      )}
-
-      {screen === 'performance' && (
-        <PerformanceScreen mode={mode} onBack={() => setScreen('dashboard')} />
-      )}
-
-      {screen === 'analyze' && (
-        <AnalyzeMarket
-          onAnalyse={analyse}
-          onCancel={cancel}
-          busy={mutation.isPending}
-          error={error}
-        />
-      )}
-
-      {screen === 'workspace' && analysis && (
-        <AnalysisWorkspace
-          analysis={analysis}
-          mode={mode}
-          onBack={() => {
-            setAnalysis(null);
-            setScreen('analyze');
-          }}
-        />
-      )}
-
-      <section className="panel">
-        <h2 className="panel__title">{t.executionMode.title}</h2>
-        <p className="status-badge status-badge--degraded">
-          <span className="status-badge__dot" aria-hidden="true" />
-          {t.executionMode.value}
-        </p>
-        <p className="notice notice--warning">{t.executionMode.detail}</p>
-      </section>
-    </main>
+      </main>
+    </DeploymentProvider>
   );
 }

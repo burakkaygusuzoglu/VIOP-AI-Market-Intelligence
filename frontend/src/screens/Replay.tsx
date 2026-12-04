@@ -1,3 +1,4 @@
+import { SyntheticDemoBadge } from '../components/ResearchDemo';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import {
@@ -58,7 +59,8 @@ import '../components/Replay.css';
 
 export interface ReplayScreenProps {
   readonly mode: ExperienceMode;
-  readonly onBack: () => void;
+  /** Optional: the shell's primary navigation already offers Dashboard. */
+  readonly onBack?: () => void;
 }
 
 const TIMEFRAMES = ['1D', '1H', '15M', '5M'] as const;
@@ -252,9 +254,11 @@ export function ReplayScreen({ mode, onBack }: ReplayScreenProps) {
       )}
 
       <div className="replay-screen__controls">
-        <button type="button" onClick={onBack}>
-          Back to dashboard
-        </button>
+        {onBack ? (
+          <button type="button" onClick={onBack}>
+            Back to dashboard
+          </button>
+        ) : null}
       </div>
 
       {error !== null && (
@@ -469,7 +473,9 @@ function Workspace(props: WorkspaceProps) {
       )}
 
       <section className="replay-workspace__positions" aria-labelledby="replay-positions-heading">
-        <h3 id="replay-positions-heading">Simulated positions in this session</h3>
+        <h3 id="replay-positions-heading">
+          Simulated positions in this session <SyntheticDemoBadge />
+        </h3>
         {props.positions.length === 0 ? (
           <p>No position has been opened in this session yet.</p>
         ) : (

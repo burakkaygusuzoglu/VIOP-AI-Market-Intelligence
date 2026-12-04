@@ -20,6 +20,7 @@ from typing import Any
 
 from app.application.ports.contract_metadata import ContractMetadataProvider
 from app.application.ports.paper import ProductSnapshotError
+from app.domain.common.trust import PRODUCTION_TRUST, TrustPolicy
 from app.domain.common.verification import VerificationStatus, VerifiedValue
 from app.domain.futures.contract import (
     ContractExpiry,
@@ -47,7 +48,16 @@ class FuturesProductResolver:
 
 
 class FuturesSnapshotCodec:
-    """``ProductSnapshotCodec`` for futures contracts."""
+    """``ProductSnapshotCodec`` for futures contracts.
+
+    ``trust`` is applied to every restored record and is **never** read from
+    the snapshot: a stored row cannot select its own trust policy. It is the
+    production policy unless the composition root composes the isolated
+    Research Demo (WP1-D1).
+    """
+
+    def __init__(self, trust: TrustPolicy = PRODUCTION_TRUST) -> None:
+        self._trust = trust
 
     def snapshot(self, product: ProductPolicy) -> Mapping[str, Any]:
         if not isinstance(product, FuturesProductPolicy):
@@ -113,6 +123,7 @@ class FuturesSnapshotCodec:
                 trading_session=_restore_optional(data["trading_session"], str),
                 valuation=ValuationModel(data["valuation"]),
                 classification=_restore_optional(data["classification"], AssetClass),
+                trust=self._trust,
             )
         except (KeyError, TypeError, ValueError, InvalidOperation) as error:
             raise ProductSnapshotError(f"stored futures snapshot is unreadable: {error}") from error

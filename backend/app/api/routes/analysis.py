@@ -24,8 +24,9 @@ import logging
 from decimal import Decimal, InvalidOperation
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from app.api.concurrency import ANALYSIS, capability_slot
 from app.api.dependencies import get_clock
 from app.api.schemas.analysis import (
     AnalysisRequestBody,
@@ -110,6 +111,7 @@ def get_synthesis_settings() -> SynthesisSettings:
 @router.post("", response_model=AnalysisResponse, status_code=status.HTTP_200_OK)
 async def analyse(
     body: AnalysisRequestBody,
+    request: Request,
     clock: Annotated[ClockPort, Depends(get_clock)],
     parser: Annotated[CandleTextParser, Depends(get_candle_parser)],
     contracts: Annotated[ContractMetadataProvider | None, Depends(get_contract_metadata)],
@@ -117,23 +119,26 @@ async def analyse(
     synthesis_settings: Annotated[SynthesisSettings, Depends(get_synthesis_settings)],
 ) -> AnalysisResponse:
     """Analyse the supplied historical data and return an ephemeral snapshot."""
-    request = _to_domain_request(body)
+    analysis_request = _to_domain_request(body)
 
-    try:
-        outcome = await run_analysis(request, parser=parser, clock=clock, contracts=contracts)
-    except AnalysisInputError as error:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail={"code": error.code, "detail": str(error)},
-        ) from error
-    except InputTooLargeError as error:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail={"code": error.code, "detail": str(error)},
-        ) from error
+    async with capability_slot(request, ANALYSIS).slot():
+        try:
+            outcome = await run_analysis(
+                analysis_request, parser=parser, clock=clock, contracts=contracts
+            )
+        except AnalysisInputError as error:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={"code": error.code, "detail": str(error)},
+            ) from error
+        except InputTooLargeError as error:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail={"code": error.code, "detail": str(error)},
+            ) from error
 
-    synthesis = await synthesise(outcome, synthesizer, synthesis_settings, clock)
-    return project(outcome, synthesis)
+        synthesis = await synthesise(outcome, synthesizer, synthesis_settings, clock)
+        return project(outcome, synthesis)
 
 
 def _to_domain_request(body: AnalysisRequestBody) -> AnalysisRequest:

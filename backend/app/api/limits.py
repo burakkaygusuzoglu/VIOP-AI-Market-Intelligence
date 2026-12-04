@@ -149,7 +149,7 @@ def _declared_length(scope: Scope) -> int | None:
         if name.lower() == b"content-length":
             try:
                 return int(value)
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 return None
     return None
 

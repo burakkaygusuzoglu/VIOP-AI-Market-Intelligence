@@ -126,6 +126,11 @@ class Relabelled:
         self.calls.append("margin_requirement")
         return self.inner.margin_requirement()
 
+    def admits(self, fact: VerifiedValue[object] | None) -> bool:
+        """WP1-D1: the trust decision is also read through the policy."""
+        self.calls.append("admits")
+        return self.inner.admits(fact)
+
 
 ACCOUNT = AccountState(equity=Decimal("100000"))
 BUDGET = RiskPolicy(mode=RiskMode.FIXED, fixed_risk=Decimal("1000"))
@@ -295,6 +300,7 @@ class TestRiskDelegatesToThePolicy:
             "point_value",
             "price_increment_check",
             "margin_requirement",
+            "admits",
         }
 
     def test_margin_pnl_and_whatif_read_the_point_value_through_the_policy(self) -> None:
@@ -303,6 +309,7 @@ class TestRiskDelegatesToThePolicy:
             call()
             assert "point_value" in spy.calls, name
             assert "require_calculable" in spy.calls, name
+            assert "admits" in spy.calls, name
 
     def test_the_unit_noun_comes_from_the_product(self) -> None:
         """Explanations stay precise per product - without implementing one."""

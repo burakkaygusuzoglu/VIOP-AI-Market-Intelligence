@@ -46,7 +46,7 @@ def safe_ratio(numerator: Decimal, denominator: Decimal) -> Decimal | None:
         context.rounding = FINANCIAL_ROUNDING
         try:
             return +(numerator / denominator)
-        except (InvalidOperation, ArithmeticError):
+        except InvalidOperation, ArithmeticError:
             return None
 
 
@@ -72,7 +72,7 @@ def floor_divide(numerator: Decimal, denominator: Decimal) -> int | None:
         context.rounding = ROUND_FLOOR
         try:
             return int((numerator / denominator).to_integral_value(rounding=ROUND_FLOOR))
-        except (InvalidOperation, ArithmeticError):
+        except InvalidOperation, ArithmeticError:
             return None
 
 

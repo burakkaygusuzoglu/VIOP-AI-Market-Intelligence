@@ -138,7 +138,8 @@ function when(iso: string | null): string {
 
 export interface SourcesScreenProps {
   readonly mode: ExperienceMode;
-  readonly onBack: () => void;
+  /** Optional: the shell's primary navigation already offers Dashboard. */
+  readonly onBack?: () => void;
 }
 
 export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
@@ -161,9 +162,11 @@ export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
       </section>
 
       <div className="sources-screen__row">
-        <button type="button" onClick={onBack}>
-          Back to dashboard
-        </button>
+        {onBack ? (
+          <button type="button" onClick={onBack}>
+            Back to dashboard
+          </button>
+        ) : null}
         <h2 className="sources-screen__heading">Data Sources</h2>
       </div>
 

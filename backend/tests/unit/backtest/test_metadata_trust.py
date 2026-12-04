@@ -25,6 +25,13 @@ The danger is not that (B) exists. It is that (B) could be reachable from a
 running deployment through a setting, a request field, a symbol or something
 the frontend sends. These tests assert it is not, and that a production
 deployment with no provider refuses financial backtesting outright.
+
+**WP1 (D-003, WP1-D1).** One deliberate, isolated path now exists: the
+Research Demo composes disclosed ``TEST_FIXTURE`` metadata for ``SYNTH-*``
+symbols, admitted by a composition-scoped trust policy - never relabelled as
+(B). It is reachable only through ``RESEARCH_DEMO_ENABLED`` against the
+``viop_demo`` database, never in production; ``TestProductionNeverComposesAProvider``
+pins that single path.
 """
 
 from __future__ import annotations
@@ -105,45 +112,102 @@ class TestNoShippedModuleBuildsAFixtureProduct:
 
 
 class TestProductionNeverComposesAProvider:
-    def test_the_composition_root_sets_no_product_resolver(self) -> None:
-        """`None` is categorical here, not the false branch of a condition.
+    """Revised for WP1-D1 (PROJECT_STATE.md D-003, approved by the student).
 
-        Asserting that the ``= None`` line *exists* is not enough, and a
-        mutation sweep proved it: appending a second assignment that hands out
-        a real resolver leaves that line untouched and the test green. So what
-        is checked is that ``product_resolver`` is assigned **exactly once**,
-        and that the one assignment is ``None``.
-        """
-        main = (APP_ROOT / "main.py").read_text(encoding="utf-8")
-        assignments = [
-            line.strip()
-            for line in main.splitlines()
-            if "product_resolver" in line and "=" in line and not line.strip().startswith("#")
-        ]
+    Before WP1 these guards asserted that *no* provider and *no* setting
+    existed. WP1 deliberately adds exactly one path: the isolated Research Demo
+    composes disclosed ``TEST_FIXTURE`` metadata for ``SYNTH-*`` symbols. The
+    guards below keep the original intent - production never composes a
+    provider, and nothing else can - and check it more strictly than before:
+    the one path is pinned in source *and* exercised behaviourally.
+    """
 
-        assert assignments == ["application.state.product_resolver = None"]
+    def test_the_composition_root_assigns_the_resolver_once_and_only_from_the_demo_branch(
+        self,
+    ) -> None:
+        main = " ".join((APP_ROOT / "main.py").read_text(encoding="utf-8").split())
+
+        assert main.count("product_resolver =") == 1
+        assert (
+            "application.state.product_resolver = ( FuturesProductResolver(demo_provider) "
+            "if demo_provider is not None else None )"
+        ) in main
+        assert main.count("demo_provider =") == 1
+        assert (
+            "demo_provider = build_demo_provider(trust) if settings.research_demo_enabled else None"
+        ) in main
+        assert main.count("dependency_overrides[get_contract_metadata]") == 1
         assert "ManualContractMetadataProvider" not in main
 
-    def test_no_shipped_module_instantiates_the_manual_provider(self) -> None:
-        """It is defined and exported. Nothing in `app/` ever builds one."""
+    @pytest.mark.parametrize("app_env", ["development", "test", "production"])
+    def test_without_the_demo_flag_no_environment_composes_anything(self, app_env: str) -> None:
+        from fastapi.testclient import TestClient
+        from pydantic import SecretStr
+
+        from app.api.routes.analysis import get_contract_metadata
+        from app.core.config import Settings
+        from app.main import create_app
+
+        settings = Settings(
+            app_env=app_env,  # type: ignore[arg-type]
+            postgres_password=SecretStr("fixture-password"),  # TEST_FIXTURE value
+            postgres_db="viop_test",
+        )
+        app = create_app(settings)
+        with TestClient(app):
+            assert app.state.product_resolver is None
+        assert get_contract_metadata not in app.dependency_overrides
+
+    def test_the_demo_flag_is_refused_in_production(self) -> None:
+        from pydantic import SecretStr, ValidationError
+
+        from app.core.config import Settings
+
+        with pytest.raises(ValidationError):
+            Settings(
+                app_env="production",
+                research_demo_enabled=True,
+                postgres_user="viop_demo",
+                postgres_password=SecretStr("fixture-password"),  # TEST_FIXTURE value
+                postgres_db="viop_demo",
+            )
+
+    def test_only_the_research_demo_module_instantiates_the_manual_provider(self) -> None:
+        """Nothing else in `app/` builds one, and that one builds only checked fixtures."""
         offenders = [
             name
             for name, text in source_of(PRODUCTION_FILES)
             if "ManualContractMetadataProvider(" in text
         ]
-        assert offenders == []
+        assert offenders == ["adapters/demo/contracts.py"]
+        demo = (APP_ROOT / "adapters" / "demo" / "contracts.py").read_text(encoding="utf-8")
+        assert "check_demo_contracts(contracts, trust)" in demo
+        assert "VerificationStatus.VERIFIED_CURRENT_FACT" not in demo  # never minted
 
-    def test_no_setting_can_switch_metadata_composition_on(self) -> None:
-        """There is no flag to find, so there is no flag to set by accident."""
-        config = (APP_ROOT / "core" / "config.py").read_text(encoding="utf-8")
-        for needle in (
+    def test_exactly_one_setting_can_switch_metadata_composition_on(self) -> None:
+        """The one flag is named for what it is, and no other can be found."""
+        from app.core.config import Settings
+
+        suspicious = (
             "fixture",
+            "manual",
+            "contract",
+            "metadata",
+            "resolver",
+            "unverified",
+            "demo",
+            "trust",
+        )
+        flags = [name for name in Settings.model_fields if any(word in name for word in suspicious)]
+        assert flags == ["research_demo_enabled"]
+        config = (APP_ROOT / "core" / "config.py").read_text(encoding="utf-8").lower()
+        for needle in (
             "manual_contract",
             "contract_metadata",
             "product_resolver",
             "allow_unverified",
         ):
-            assert needle not in config.lower()
+            assert needle not in config
 
     def test_the_resolver_dependency_accepts_only_a_real_resolver(self) -> None:
         """A value smuggled onto app state is type-checked before it is used."""

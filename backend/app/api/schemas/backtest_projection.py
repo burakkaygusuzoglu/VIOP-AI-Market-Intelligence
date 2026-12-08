@@ -38,7 +38,7 @@ from app.api.schemas.backtest import (
 )
 from app.application.backtest.ports import LedgerEvent, RunSummary, RunTotals, StoredRun
 from app.application.replay.ports import StoredDataset
-from app.domain.backtest.run import DecisionRecord, RunStatus
+from app.domain.backtest.run import RUNNER_RULES_VERSION, DecisionRecord, RunStatus
 from app.domain.backtest.strategies.ema_crossover import (
     IDENTIFIER as EMA_IDENTIFIER,
 )
@@ -226,7 +226,7 @@ def run_list(
     )
 
 
-def run(stored: StoredRun, totals: RunTotals) -> BacktestRunResponse:
+def run(stored: StoredRun, totals: RunTotals, *, runner_version: str | None) -> BacktestRunResponse:
     """One run's identity, configuration and totals.
 
     ``results_are_final`` is derived from the status and nothing else. A
@@ -238,6 +238,8 @@ def run(stored: StoredRun, totals: RunTotals) -> BacktestRunResponse:
         status=_RUN_STATUS_LABELS[stored.status],
         results_are_final=stored.status is RunStatus.COMPLETED,
         configuration_fingerprint=stored.configuration,
+        runner_version=runner_version,
+        current_runner=runner_version == RUNNER_RULES_VERSION,
         configuration=BacktestConfigurationResponse(
             dataset_id=stored.dataset_id,
             symbol=stored.symbol,

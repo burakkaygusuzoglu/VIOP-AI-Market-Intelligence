@@ -168,7 +168,13 @@ if it actually ran and actually passed.
 - Docker daemon available (server 29.7.2, Linux containers). Both images build;
   the three-service stack runs healthy.
 - PostgreSQL runs via `docker compose up -d postgres`. Integration tests need
-  a `viop_test` database and `POSTGRES_DB=viop_test`.
+  a `viop_test` database and `POSTGRES_DB=viop_test`, **and** that database must
+  carry the disposable-database marker (`python -m tests.db_safety authorize`,
+  or just `scripts/viop.ps1 test`). The harness (`backend/tests/db_safety.py`)
+  refuses to migrate or truncate anything else, including `viop` and
+  `viop_demo`. A direct `alembic downgrade` is refused too, unless the database
+  carries the marker or `VIOP_ALLOW_DOWNGRADE=<its name>` is set on purpose.
+  See `AGENTS.md`.
 
 ## Platform traps already paid for
 

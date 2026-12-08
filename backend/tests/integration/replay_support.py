@@ -34,7 +34,7 @@ from app.application.replay.service import (
 from app.domain.common.enums import Timeframe
 from app.domain.futures.contract import FuturesContract
 from tests.factories_paper import paper_contract
-from tests.factories_replay import BASE, FIXTURE_SYMBOL, dataset
+from tests.factories_replay import BASE, FIXTURE_SYMBOL, GRID_TICK, dataset
 from tests.integration.paper_support import FixedClock
 
 WALL = datetime(2026, 6, 1, tzinfo=UTC)
@@ -87,7 +87,7 @@ def create_command(
     analysis engines real history to read, so a test that finds an indicator
     unavailable has found something rather than simply run out of bars.
     """
-    data = content if content is not None else dataset(288)
+    data = content if content is not None else dataset(288, tick=GRID_TICK)
     return CreateReplaySession(
         idempotency_key=key,
         symbol=symbol,

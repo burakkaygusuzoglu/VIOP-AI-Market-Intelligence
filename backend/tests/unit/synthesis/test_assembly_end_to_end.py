@@ -18,6 +18,8 @@ Every market is TEST_FIXTURE data.
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 
 from app.application.synthesis.canonical import context_digest
@@ -267,10 +269,16 @@ def test_assembly_takes_no_clock_and_derives_the_as_of_from_the_data() -> None:
 
 
 @pytest.mark.unit
-def test_the_as_of_is_the_latest_candle_the_analysis_read() -> None:
+def test_the_as_of_is_when_the_latest_candle_the_analysis_read_closed() -> None:
+    """Coverage end - open time plus one interval - the same instant the
+    analysis response reports. It was the open time until the B2 correction,
+    one bar earlier than the response, which gave one analysis two clocks."""
     analysis = real_analysis()
     latest = max(
-        view.series.candles[-1].open_time for view in analysis.views.views if view.series.candles
+        view.series.candles[-1].open_time
+        + timedelta(minutes=view.series.candles[-1].timeframe.minutes)
+        for view in analysis.views.views
+        if view.series.candles
     )
     assert assembled().analysis_as_of == latest
 

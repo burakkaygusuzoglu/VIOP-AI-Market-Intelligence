@@ -24,10 +24,25 @@ from enum import StrEnum, unique
 
 from app.domain.common.enums import Timeframe
 
-RUNNER_RULES_VERSION = "backtest-runner/v1"
+RUNNER_RULES_VERSION = "backtest-runner/v2"
 """How the runner walks a dataset and orders its work. Part of the semantic
 fingerprint: a change to the causal order is a change to the results, even when
-every engine underneath is untouched."""
+every engine underneath is untouched.
+
+``v2`` (2026-12-06 audit recovery) differs from ``v1`` in how readings reach a
+decision: (1) the strategy's own EMA periods are read - ``v1`` read 9/20 whatever
+the strategy declared, so a non-default period (a sensitivity variant) silently
+reproduced the 9/20 result; (2) data-quality eligibility is judged per prefix -
+``v1`` judged the whole dataset, so a blocking defect in a later candle turned
+every earlier decision into WAIT. Default 9/20 runs on a clean dataset produce
+the same decisions under both. The version is bumped anyway because a ``v1``
+fingerprint cannot say which case it was: a ``v1`` run is never returned as the
+answer to a ``v2`` request (its key now conflicts), and is never rewritten."""
+
+KNOWN_RUNNER_VERSIONS: tuple[str, ...] = ("backtest-runner/v1", RUNNER_RULES_VERSION)
+"""Every runner version that has ever written a run, oldest first. A stored run
+is attributed to one of these by recomputing its fingerprint - see
+``app.application.backtest.provenance``. Append, never edit."""
 
 
 @unique
@@ -198,6 +213,7 @@ class RunPlan:
 
 
 __all__ = [
+    "KNOWN_RUNNER_VERSIONS",
     "RUNNER_RULES_VERSION",
     "BacktestError",
     "DecisionOutcome",

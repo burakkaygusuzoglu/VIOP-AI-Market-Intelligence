@@ -1666,6 +1666,21 @@ completes the remainder rather than advancing the whole request again. Without
 that, retrying `advance(6)` after two committed boundaries left the session
 eight candles on from a request for six.
 
+**A command is bound to the cursor it was issued against.** The session
+remembers only the *last* command key, which is enough to recognise an
+immediate duplicate but not a delayed one: send A, then B, then A again and A
+no longer looks like a retry. So `expected_version` is **required** (the API
+returns 422 without it; the service refuses a keyed step with
+`EXPECTED_VERSION_REQUIRED`). A session that has moved past it refuses the
+command with `VERSION_CONFLICT`, so a delayed duplicate of an earlier command
+cannot advance the cursor or feed a bar to a paper position. The same key
+retried against the same version still returns the cursor it produced, or
+finishes it if it stopped part way; the same key with a different `steps` is
+`IDEMPOTENCY_CONFLICT` (every step moves the version by exactly one, so the
+retry's arithmetic is checkable without storing the request). No table was
+added: the version already lives on the session row. (Changed in the 2026-12-06
+audit recovery; previously `expected_version` was optional.)
+
 **A step is recoverable, not atomic - and says so.** It writes the Phase 9
 ledger one position at a time and then writes the cursor; those are different
 stores behind different ports, and one transaction across them would be exactly

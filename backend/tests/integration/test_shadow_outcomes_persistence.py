@@ -16,6 +16,7 @@ from decimal import Decimal
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
 from app.adapters.persistence.database import Database
 from app.adapters.persistence.shadow_store import SqlAlchemyShadowStore
@@ -123,7 +124,7 @@ class TestPublishedDevelopments:
                 "UPDATE shadow_outcomes SET event = 'STOP_LEVEL_TOUCHED'",
                 "DELETE FROM shadow_outcomes",
             ):
-                with pytest.raises(Exception) as caught:  # noqa: B017, PT011
+                with pytest.raises(DBAPIError) as caught:
                     async with database.engine.begin() as connection:
                         await connection.execute(text(statement))
                 assert "append-only" in str(caught.value)
@@ -138,7 +139,7 @@ class TestPublishedDevelopments:
         await store.create_run(a_run())
         database = Database(migrated.sqlalchemy_url)
         try:
-            with pytest.raises(Exception) as caught:  # noqa: B017, PT011
+            with pytest.raises(DBAPIError) as caught:
                 async with database.engine.begin() as connection:
                     await connection.execute(
                         text(
@@ -160,7 +161,7 @@ class TestPublishedDevelopments:
         await store.create_run(a_run())
         database = Database(migrated.sqlalchemy_url)
         try:
-            with pytest.raises(Exception) as caught:  # noqa: B017, PT011
+            with pytest.raises(DBAPIError) as caught:
                 async with database.engine.begin() as connection:
                     await connection.execute(
                         text(

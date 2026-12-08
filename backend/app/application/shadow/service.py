@@ -60,7 +60,7 @@ from app.application.shadow.ports import (
     ShadowJournalStore,
     StoredShadowRun,
 )
-from app.application.strategy import confirmed_higher, readings_series
+from app.application.strategy import confirmed_higher, ema_periods_of, readings_series
 from app.domain.analysis.evidence import EvidenceDirection
 from app.domain.analysis.scenarios import ScenarioCase
 from app.domain.backtest.policy import DecisionKind, Readings, StrategyContext, StrategyPolicy
@@ -288,6 +288,7 @@ class ShadowRunner:
             risk=risk_facts,
             account=account_facts,
             evidence_rules=_evidence_rules(request.analysis_evidence),
+            required=[tf.value for tf in request.required or (request.driver,)],
         )
         now = self._clock.now()
         run = StoredShadowRun(
@@ -333,6 +334,7 @@ class ShadowRunner:
             risk=_risk_facts(request.risk),
             account=_account_facts(request.account),
             evidence_rules=_evidence_rules(request.analysis_evidence),
+            required=[tf.value for tf in request.required or (request.driver,)],
         )
 
     def discard(self, run_id: str) -> None:
@@ -1207,6 +1209,7 @@ def _with_provenance(
         risk=run.risk,
         account=run.account,
         evidence_rules=evidence_rules,
+        required=[tf.value for tf in run.required_timeframes],
     )
     return StoredShadowRun(
         run_id=run.run_id,
@@ -1284,14 +1287,16 @@ def _context_for(
     driver = state.request.driver
     boundary = capture.boundary
     driver_candles = capture.prefixes.get(driver, ())
-    driver_readings = readings_series(driver_candles)
+    periods = ema_periods_of(state.request.strategy)
+    driver_readings = readings_series(driver_candles, ema_periods=periods)
     higher_candles = {
         timeframe: capture.prefixes.get(timeframe, ())
         for timeframe in state.run.timeframes
         if timeframe is not driver
     }
     higher_readings = {
-        timeframe: readings_series(candles) for timeframe, candles in higher_candles.items()
+        timeframe: readings_series(candles, ema_periods=periods)
+        for timeframe, candles in higher_candles.items()
     }
     higher = confirmed_higher(higher_candles, higher_readings, boundary)
     index = len(driver_candles) - 1

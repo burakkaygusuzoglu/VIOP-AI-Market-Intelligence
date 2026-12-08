@@ -303,6 +303,7 @@ async def synthesise(
             entry_quality=scenario.entry,
             scenario_set=analysis.scenarios,
             sizing=outcome.risk.sizing,
+            analysis_as_of=outcome.identity.analysis_as_of,
         )
     except (ValueError, TypeError, KeyError) as error:
         logger.warning(

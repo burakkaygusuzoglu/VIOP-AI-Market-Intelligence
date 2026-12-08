@@ -109,6 +109,10 @@ export const runSchema = z.object({
   status: runStatusSchema,
   results_are_final: z.boolean(),
   configuration_fingerprint: z.string(),
+  /** The runner that produced the run, attributed from its fingerprint; null when none matches. */
+  runner_version: z.string().nullable(),
+  /** True only when the run came from the runner this build executes. */
+  current_runner: z.boolean(),
   configuration: z.object({
     dataset_id: z.string(),
     symbol: z.string(),

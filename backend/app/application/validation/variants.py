@@ -22,7 +22,7 @@ from app.domain.backtest.strategies.ema_crossover import (
     EmaCrossoverStrategy,
 )
 
-__all__ = ["PERTURBABLE", "VariantError", "variant_of"]
+__all__ = ["PERTURBABLE", "VariantError", "require_declared_base", "variant_of"]
 
 
 class VariantError(ValueError):
@@ -55,6 +55,40 @@ PERTURBABLE: dict[str, Callable[[str], object]] = {
 }
 """Parameter name -> parser of its stated value. The reference strategy's
 explicitly configurable rule parameters, and nothing else."""
+
+
+def require_declared_base(strategy: StrategyPolicy, parameter: str, declared: str) -> None:
+    """Refuse a stated base that is not the value the strategy actually has.
+
+    A sensitivity table is "the base, and the two values either side of it".
+    Neighbours stated around a base the strategy does not have (an ``adx_minimum``
+    of 30 declared on a strategy running 20) are not neighbours of anything the
+    run tested, and presenting them as such would misdescribe the result. The
+    comparison is numeric, so ``"9"`` and ``"9"`` match but ``"20"`` and
+    ``"20.0"`` also do.
+    """
+    if not isinstance(strategy, EmaCrossoverStrategy):
+        return  # variant_of states why this strategy cannot be perturbed
+    parser = PERTURBABLE.get(parameter)
+    if parser is None:
+        return  # variant_of states why this name cannot be perturbed
+    actual = getattr(strategy.settings, parameter)
+    try:
+        stated = Decimal(str(parser(declared)))
+        matches = actual is not None and stated == Decimal(str(actual))
+    except ValueError, InvalidOperation:
+        raise VariantError(
+            "PARAMETER_VALUE_INVALID", f"{parameter}: base {declared!r} is not valid"
+        ) from None
+    if not matches:
+        raise VariantError(
+            "PARAMETER_BASE_MISMATCH",
+            (
+                f"{parameter}: the stated base is {declared}, but the strategy under "
+                f"validation uses {actual}; neighbours are only meaningful around the "
+                "value that was actually tested"
+            ),
+        )
 
 
 def variant_of(strategy: StrategyPolicy, parameter: str, value: str) -> StrategyPolicy:

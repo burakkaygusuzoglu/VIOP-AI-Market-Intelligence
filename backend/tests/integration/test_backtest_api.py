@@ -25,6 +25,7 @@ from app.adapters.contract_metadata.manual_provider import ManualContractMetadat
 from app.adapters.persistence.database import Database
 from app.adapters.products.futures import FuturesProductResolver
 from app.core.config import Settings
+from app.domain.backtest.run import RUNNER_RULES_VERSION
 from app.main import create_app
 from tests.factories_paper import paper_contract
 from tests.factories_replay import BASE
@@ -422,6 +423,33 @@ class TestCreationAndIdempotency:
         assert first["run_id"] != second["run_id"]
         assert first["configuration_fingerprint"] == second["configuration_fingerprint"]
         assert first["totals"]["result_digest"] == second["totals"]["result_digest"]
+
+    def test_a_stored_run_names_the_runner_that_produced_it(
+        self, api: TestClient, dataset_id: str
+    ) -> None:
+        """Attributed after a database round trip, so a snapshot value whose
+        spelling changed on the way through the store would show up here."""
+        run_id = create(api, dataset_id, "api-runner-000000001").json()["run_id"]
+
+        stored = api.get(f"/api/backtest/runs/{run_id}").json()
+
+        assert stored["runner_version"] == RUNNER_RULES_VERSION
+        assert stored["current_runner"] is True
+
+    def test_a_run_from_an_earlier_runner_is_labelled_not_passed_off(
+        self, api: TestClient, dataset_id: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """B3 / EMA periods. A ``v1`` row is kept as written and read as ``v1``."""
+        from app.application.backtest import service
+
+        monkeypatch.setattr(service, "RUNNER_RULES_VERSION", "backtest-runner/v1")
+        run_id = create(api, dataset_id, "api-runner-000000002").json()["run_id"]
+        monkeypatch.undo()
+
+        stored = api.get(f"/api/backtest/runs/{run_id}").json()
+
+        assert stored["runner_version"] == "backtest-runner/v1"
+        assert stored["current_runner"] is False
 
     def test_the_run_list_is_bounded_and_states_its_total(
         self, api: TestClient, dataset_id: str

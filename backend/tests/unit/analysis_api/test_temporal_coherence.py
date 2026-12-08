@@ -411,6 +411,61 @@ class TestThroughTheApi:
         assert leaky["evidence"] == without["evidence"]
         assert leaky["identity"]["analysis_as_of"] == without["identity"]["analysis_as_of"]
 
+    # -- the decision-time numbers themselves (regression: _facts leaked) ----
+
+    def _omitted_body(self) -> dict[str, Any]:
+        return {
+            "symbol": "TEST_FIXTURE_FUT",
+            "datasets": [
+                {
+                    "timeframe": label,
+                    "content": series_ending(tf, count=250, ends_at=SNAPSHOT),
+                    "source_name": label,
+                }
+                for label, tf in CODES.items()
+                if label != "1D"
+            ],
+        }
+
+    def test_an_excluded_timeframe_emits_no_numeric_fact(self, client: TestClient) -> None:
+        """Its snapshot is computed before the temporal check, so its latest RSI
+        exists in memory. It describes a moment that had not happened yet and
+        must not appear among the decision-time facts."""
+        leaky = client.post("/api/analysis", json=self._body(leak=True)).json()
+        ids = {fact["id"] for fact in leaky["facts"]}
+
+        assert "FACT-RSI-1D" not in ids
+
+    def test_every_usable_timeframe_still_has_its_fact(self, client: TestClient) -> None:
+        clean = client.post("/api/analysis", json=self._body(leak=False)).json()
+        leaky = client.post("/api/analysis", json=self._body(leak=True)).json()
+
+        assert {fact["id"] for fact in clean["facts"]} == {
+            "FACT-RSI-1D",
+            "FACT-RSI-1H",
+            "FACT-RSI-15M",
+            "FACT-RSI-5M",
+        }
+        assert {fact["id"] for fact in leaky["facts"]} == {
+            "FACT-RSI-1H",
+            "FACT-RSI-15M",
+            "FACT-RSI-5M",
+        }
+
+    def test_the_whole_decision_time_surface_equals_the_omitted_run(
+        self, client: TestClient
+    ) -> None:
+        """Not just scenarios and evidence: facts, technical panels, chart and
+        the why-engine too. An excluded timeframe must influence the response
+        exactly as much as one never supplied."""
+        without = client.post("/api/analysis", json=self._omitted_body()).json()
+        leaky = client.post("/api/analysis", json=self._body(leak=True)).json()
+
+        assert leaky["facts"] == without["facts"]
+        assert leaky["technical"] == without["technical"]
+        assert leaky["chart"] == without["chart"]
+        assert leaky["why"] == without["why"]
+
 
 class TestStalenessIsReported:
     """The mirror of the exclusion rule, found by an adversarial probe (§15.3).

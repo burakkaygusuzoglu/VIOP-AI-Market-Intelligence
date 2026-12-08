@@ -132,6 +132,11 @@ class EmaCrossoverStrategy:
         return self._settings
 
     @property
+    def ema_periods(self) -> tuple[int, int]:
+        """The (fast, slow) EMA lengths the rule reads - its configured ones."""
+        return (self._settings.fast_period, self._settings.slow_period)
+
+    @property
     def warm_up_bars(self) -> int:
         """One more than the slow period, because the rule compares two bars."""
         return self._settings.slow_period + 1

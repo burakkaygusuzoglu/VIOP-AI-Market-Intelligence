@@ -264,6 +264,13 @@ class BacktestRunResponse(BaseModel):
     off rather than guessing from a number being present."""
 
     configuration_fingerprint: str
+    runner_version: str | None
+    """The runner that produced this run, attributed by recomputing its
+    fingerprint (``app.application.backtest.provenance``). A run from an earlier
+    runner is labelled as such, never presented as a current result; ``None``
+    means no known runner reproduces the fingerprint."""
+    current_runner: bool
+    """True only when ``runner_version`` is the runner this build executes."""
     configuration: BacktestConfigurationResponse
     totals: BacktestTotalsResponse
     failure_code: str | None

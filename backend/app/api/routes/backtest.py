@@ -260,7 +260,7 @@ async def create_run(
     if before is not None:
         response.status_code = status.HTTP_200_OK
     found, totals = await _run(runner.head(stored.run_id))
-    return run(found, totals)
+    return run(found, totals, runner_version=runner.runner_version_of(found))
 
 
 @router.get("/runs", response_model=BacktestRunListResponse)
@@ -275,7 +275,7 @@ async def list_runs(
 async def get_run(run_id: RunId, runner: Runner) -> BacktestRunResponse:
     """Identity, configuration, status and totals. No trace, no ledgers."""
     stored, totals = await _run(runner.head(run_id))
-    return run(stored, totals)
+    return run(stored, totals, runner_version=runner.runner_version_of(stored))
 
 
 @router.post("/runs/{run_id}/abandon", response_model=BacktestRunResponse)
@@ -288,7 +288,7 @@ async def abandon_run(run_id: RunId, runner: Runner) -> BacktestRunResponse:
     """
     await _run(runner.abandon(run_id))
     stored, totals = await _run(runner.head(run_id))
-    return run(stored, totals)
+    return run(stored, totals, runner_version=runner.runner_version_of(stored))
 
 
 # ----------------------------------------------------------------------

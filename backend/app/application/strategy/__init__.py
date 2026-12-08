@@ -9,6 +9,18 @@ Nothing here computes an indicator. It calls the Phase 1 engine and reads the
 values out at one index.
 """
 
-from app.application.strategy.context import confirmed_higher, readings_at, readings_series
+from app.application.strategy.context import (
+    DEFAULT_EMA_PERIODS,
+    confirmed_higher,
+    ema_periods_of,
+    readings_at,
+    readings_series,
+)
 
-__all__ = ["confirmed_higher", "readings_at", "readings_series"]
+__all__ = [
+    "DEFAULT_EMA_PERIODS",
+    "confirmed_higher",
+    "ema_periods_of",
+    "readings_at",
+    "readings_series",
+]

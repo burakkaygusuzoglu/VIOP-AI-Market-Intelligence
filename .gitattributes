@@ -1,8 +1,16 @@
+# Repository text is LF everywhere. Prettier and Ruff expect LF, CI runs on
+# Linux, and the index is already LF. Without this, core.autocrlf=true on
+# Windows checks files out as CRLF and `prettier --check .` / `ruff format
+# --check` then disagree with CI on a clean checkout.
+* text=auto eol=lf
+
 # The Research Demo's synthetic datasets are pinned by SHA-256 in
-# demo/datasets/MANIFEST.json. Keep their bytes identical on every checkout:
-# without this, core.autocrlf=true on Windows rewrites LF to CRLF and the
-# published hashes no longer match the files on disk.
+# demo/datasets/MANIFEST.json; their bytes must be identical on every checkout.
 demo/datasets/** text eol=lf
 
 # Shell scripts run inside Linux containers; CRLF would break them.
 *.sh text eol=lf
+
+# Binary assets: never touched by line-ending conversion.
+*.png binary
+*.dump binary

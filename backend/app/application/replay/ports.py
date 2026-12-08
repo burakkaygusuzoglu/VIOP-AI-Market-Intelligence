@@ -35,6 +35,15 @@ class DuplicateSessionError(RuntimeError):
     """Two creates raced on one idempotency key; the loser re-reads the winner."""
 
 
+class PositionLinkConflictError(RuntimeError):
+    """The position is already linked - to a different session.
+
+    A position belongs to exactly one session. Linking it again to the *same*
+    session is not an error (the store answers it quietly); this is raised only
+    when another session owns it.
+    """
+
+
 class SessionConflictError(RuntimeError):
     """The session moved on while this command was being applied."""
 
@@ -190,7 +199,11 @@ class ReplayStore(Protocol):
         """
 
     async def link_position(self, session_id: str, position_id: str, now: datetime) -> None:
-        """Record that this paper position belongs to this replay session."""
+        """Record that this paper position belongs to this replay session.
+
+        Idempotent for the same session. Raises ``PositionLinkConflictError``
+        when a different session already owns the position.
+        """
 
     async def linked_positions(self, session_id: str) -> tuple[str, ...]:
         """Every paper position id this session opened, in creation order."""

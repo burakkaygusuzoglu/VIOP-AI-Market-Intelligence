@@ -32,7 +32,7 @@ from app.application.replay.service import ReplayClock
 from app.domain.common.enums import Direction, Timeframe
 from app.domain.paper import SimulationPolicy, TargetSpec
 from app.domain.risk.sizing import AccountState, RiskMode, RiskPolicy
-from tests.factories_replay import BASE, dataset
+from tests.factories_replay import BASE, GRID_TICK, dataset
 from tests.integration.paper_support import FixedClock
 from tests.integration.paper_support import service as paper_service
 from tests.integration.replay_support import WALL, create_command, replay_service
@@ -63,7 +63,7 @@ class TestAnalysisIsThePhase8Analysis:
     async def test_replay_analysis_equals_a_direct_analysis_of_the_same_prefix(
         self, database: Database
     ) -> None:
-        content = dataset(288)
+        content = dataset(288, tick=GRID_TICK)
         service = replay_service(database)
         session, _ = await service.create(
             create_command(
@@ -98,7 +98,7 @@ class TestAnalysisIsThePhase8Analysis:
 
     async def test_the_two_paths_disagree_when_the_prefix_differs(self, database: Database) -> None:
         """The control. Without it, two identically broken paths would pass."""
-        content = dataset(288)
+        content = dataset(288, tick=GRID_TICK)
         service = replay_service(database)
         session, _ = await service.create(
             create_command(
@@ -153,7 +153,7 @@ class TestPaperTradingIsThePhase9Engine:
         self, database: Database
     ) -> None:
         """Same spec, same bars, same order - so the ledgers must agree."""
-        content = dataset(288)
+        content = dataset(288, tick=GRID_TICK)
         service = replay_service(database)
         session, _ = await service.create(
             create_command(
@@ -213,7 +213,7 @@ class TestPaperTradingIsThePhase9Engine:
 
     async def test_an_advance_delivers_every_intermediate_bar(self, database: Database) -> None:
         """One advance of twelve must equal twelve advances of one."""
-        content = dataset(288)
+        content = dataset(288, tick=GRID_TICK)
         service = replay_service(database)
         together, _ = await service.create(
             create_command(

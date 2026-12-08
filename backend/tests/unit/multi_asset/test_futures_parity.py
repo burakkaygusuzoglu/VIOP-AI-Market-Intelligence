@@ -63,12 +63,51 @@ def test_the_corrections_table_is_narrow_and_justified() -> None:
     current = golden_cases.run_api_cases_raw()
     for item in golden_cases.phase8_corrections():
         assert item["case"] in BASELINE["api"], item
-        assert item["path"] == ["risk", "outcome"], item
+        assert item["path"] in (["risk", "outcome"], CONTEXT_DIGEST), item
         assert item["reason"].strip() and item["decided_in"].strip(), item
+        if item["path"] == CONTEXT_DIGEST:
+            continue  # evidenced by the test below
         assert item["current"] in BASELINE_DOMAIN_OUTCOMES, item
         assert current[item["case"]]["risk"]["outcome"] == item["current"], item
     off_grid = BASELINE["domain"]["size/entry_off_grid"]["result"]["outcome"]
     assert off_grid == "INVALID", "the engine recorded INVALID for this input in Phase 8"
+
+
+CONTEXT_DIGEST = ["synthesis", "context_digest"]
+
+
+def test_a_context_digest_correction_moves_only_the_analysis_moment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """B2. The synthesis context used to state the newest candle *open* time.
+
+    Each ``context_digest`` entry is evidenced, not asserted: the current API
+    returns exactly the corrected digest, and putting the old open-time value
+    back into an otherwise unchanged context reproduces the Phase 8 digest
+    byte for byte - so ``analysis_as_of`` is the only thing that moved.
+    """
+    entries = [item for item in golden_cases.phase8_corrections() if item["path"] == CONTEXT_DIGEST]
+    assert {item["case"] for item in entries} == set(BASELINE["api"])
+
+    current = golden_cases.run_api_cases_raw()
+    for item in entries:
+        assert current[item["case"]]["synthesis"]["context_digest"] == item["current"], item
+
+    from app.api.routes import analysis as route
+    from app.application.synthesis.context import build_synthesis_context as real
+
+    def with_open_time(analysis: Any, *args: Any, **kwargs: Any) -> Any:
+        kwargs["analysis_as_of"] = max(
+            view.series.candles[-1].open_time
+            for view in analysis.views.views
+            if view.series.candles
+        )
+        return real(analysis, *args, **kwargs)
+
+    monkeypatch.setattr(route, "build_synthesis_context", with_open_time)
+    previous = golden_cases.run_api_cases_raw()
+    for item in entries:
+        assert previous[item["case"]]["synthesis"]["context_digest"] == item["phase8"], item
 
 
 BASELINE_DOMAIN_OUTCOMES = {"ALLOWED", "NOT_PERMITTED", "UNDETERMINED", "INVALID"}

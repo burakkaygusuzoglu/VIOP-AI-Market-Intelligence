@@ -16,7 +16,8 @@ carried `generated_at`, which meant the same deterministic analysis hashed
 differently merely because it was run twice — an identifier that changes when
 nothing about the market changed identifies nothing. So:
 
-* `analysis_as_of` — the open time of the newest candle read — is a *semantic
+* `analysis_as_of` — when the newest surviving candle closed (its coverage
+  end, computed in `temporal.py`) — is a *semantic
   input* and part of the identity.
 * `generated_at` — when the run happened — is metadata *about* the run and is
   deliberately outside it.
@@ -82,8 +83,9 @@ class AnalysisIdentity:
     datasets: tuple[DatasetIdentity, ...]
 
     analysis_as_of: datetime | None
-    """Open time of the newest candle across every usable timeframe — when the
-    market data *ends*. A semantic input, part of the id."""
+    """Coverage end (open time + one interval) of the newest candle across the
+    surviving timeframes — when the market data *ends*. Computed by
+    ``temporal.assess``. A semantic input, part of the id."""
 
     generated_at: datetime
     """When this run executed. Metadata about the attempt; deliberately **not**

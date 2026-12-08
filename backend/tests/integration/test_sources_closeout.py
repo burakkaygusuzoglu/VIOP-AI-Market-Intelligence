@@ -23,6 +23,7 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
 from app.adapters.persistence.database import Database
 from app.adapters.persistence.fact_store import SqlAlchemyFactVerificationStore
@@ -486,7 +487,7 @@ class TestDatabasePrivilegeFacts:
                         )
                     )
                 ).scalar_one()
-            with pytest.raises(Exception, match="append-only"):
+            with pytest.raises(DBAPIError, match="append-only"):
                 async with database.engine.begin() as connection:
                     await connection.execute(text("UPDATE fact_submissions SET value_decimal = 99"))
         finally:

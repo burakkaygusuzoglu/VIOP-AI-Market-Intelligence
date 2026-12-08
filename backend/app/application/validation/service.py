@@ -63,9 +63,13 @@ from app.application.validation.ports import (
     ValidationSummary,
 )
 from app.application.validation.regime_tagging import DEFAULT_REGIME_TIMEFRAME, RegimeTagger
-from app.application.validation.variants import VariantError, variant_of
+from app.application.validation.variants import (
+    VariantError,
+    require_declared_base,
+    variant_of,
+)
 from app.domain.backtest.policy import StrategyPolicy
-from app.domain.backtest.run import RUNNER_RULES_VERSION, RunInterval
+from app.domain.backtest.run import RUNNER_RULES_VERSION, RunInterval, RunStatus
 from app.domain.common.enums import Timeframe
 from app.domain.paper.rules import SimulationPolicy
 from app.domain.risk.sizing import AccountState, RiskPolicy
@@ -413,9 +417,24 @@ class StrategyValidationService:
 
     async def _run(self, request: RunRequest) -> StoredRun:
         try:
-            return await self._runner.run(request)
+            stored = await self._runner.run(request)
         except BacktestServiceError as error:
             raise ValidationError(error.code, error.detail) from None
+        # The runner answers an attempt key it has seen before with the run it
+        # already holds - including one that is still PENDING/RUNNING (an
+        # earlier validation was interrupted) or FAILED. Such a run has no
+        # trades to read, and reading none would publish "zero trades" metrics
+        # for a segment that was simply never evaluated.
+        if stored.status is not RunStatus.COMPLETED or stored.result is None:
+            raise ValidationError(
+                "SUB_RUN_NOT_COMPLETED",
+                (
+                    f"run {stored.run_id} ({stored.attempt_key}) is {stored.status.value}"
+                    + (f" - {stored.failure_code}" if stored.failure_code else "")
+                    + "; a validation reads completed runs only"
+                ),
+            )
+        return stored
 
     async def _trades(
         self, run_id: str, regimes: Mapping[str, DecisionRegime]
@@ -485,6 +504,10 @@ class StrategyValidationService:
 
         rows = [SensitivityRow(None, VariantRole.BASE, None, sealed(development_trades))]
         for spec in request.parameters:
+            try:
+                require_declared_base(request.strategy, spec.name, spec.base)
+            except VariantError as error:
+                raise ValidationError(error.code, error.reason) from None
             for role, value in ((VariantRole.LOWER, spec.lower), (VariantRole.UPPER, spec.upper)):
                 try:
                     strategy = variant_of(request.strategy, spec.name, value)
@@ -650,6 +673,19 @@ def _digest(request: ValidationRequest) -> str:
             request.rules.minimum_group_trades,
         ],
     }
+    # The runner that produces every sub-run. A document made by an earlier
+    # runner is a different result and must never answer this request.
+    canonical["runner"] = RUNNER_RULES_VERSION
+    # Inputs that also change the result, added to the identity **only when they
+    # are not the defaults**: a validation published before they were counted
+    # was named without them, and a default request must keep that name. (The
+    # HTTP route cannot set them, so only programmatic callers ever differ.)
+    if request.rolling_window is not None:
+        canonical["rolling_window"] = str(request.rolling_window)
+    if request.scorecard_rules != RESEARCH_SCORECARD_RULES:
+        canonical["scorecard_rules"] = repr(request.scorecard_rules)
+    if request.rules.policy != RESEARCH_SAMPLE_RULES.policy:
+        canonical["rules_policy"] = request.rules.policy
     text = json.dumps(canonical, sort_keys=True, default=str)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 

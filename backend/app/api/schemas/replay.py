@@ -92,9 +92,14 @@ class AdvanceReplayBody(BaseModel):
     model_config = _PUBLIC
 
     steps: StrictInt = Field(default=1, ge=1, le=50)
-    expected_version: StrictInt | None = Field(default=None, ge=1)
-    """The version the client last read. When supplied, a session that has moved
-    on refuses the step instead of advancing past a cursor nobody has seen."""
+    expected_version: StrictInt = Field(ge=1)
+    """The session version this command was issued against. **Required.**
+
+    A session that has moved on refuses the step (``VERSION_CONFLICT``) instead
+    of advancing past a cursor nobody has seen. It is also what makes a retry
+    safe: the server remembers only the most recent ``Idempotency-Key``, so a
+    delayed duplicate of an *earlier* command can only be told apart from a new
+    one by the version it was issued against."""
 
 
 class ReplayAnalysisBody(BaseModel):

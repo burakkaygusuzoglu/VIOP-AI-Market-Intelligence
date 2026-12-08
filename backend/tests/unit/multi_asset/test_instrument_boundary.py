@@ -25,7 +25,11 @@ from pathlib import Path
 import pytest
 
 from app.domain.common.enums import Direction
-from app.domain.common.verification import VerificationStatus, VerifiedValue
+from app.domain.common.verification import (
+    UnverifiedFinancialFactError,
+    VerificationStatus,
+    VerifiedValue,
+)
 from app.domain.futures.contract import FuturesContract
 from app.domain.futures.policy import FUTURES_CAPABILITIES, FuturesProductPolicy
 from app.domain.instrument import (
@@ -209,7 +213,7 @@ class TestIdentityCarriesProvenance:
         """Even FUTURES, typed by a user, is not a basis for arithmetic."""
         declared = InstrumentId.user_declared("TEST_FIXTURE_FUT", AssetClass.FUTURES)
 
-        with pytest.raises(Exception) as caught:
+        with pytest.raises(UnverifiedFinancialFactError) as caught:
             declared.asset_class.require_authoritative("sizing")
         assert "UNVERIFIED" in str(caught.value)
 

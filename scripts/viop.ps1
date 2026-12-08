@@ -151,12 +151,36 @@ function Invoke-Restore([bool]$ForDemo, [string]$DumpFile) {
 }
 
 function Invoke-Tests {
+  # Integration tests TRUNCATE their database, so they will only touch a
+  # disposable, explicitly authorized test database (backend/tests/db_safety.py).
+  # State the target here instead of inheriting whatever the shell holds.
+  if (-not (Test-Path .env)) { throw '.env is missing: run .\scripts\viop.ps1 setup first' }
+  $password = ((Get-Content .env) | Where-Object { $_ -match '^POSTGRES_PASSWORD=' } | Select-Object -First 1) -replace '^POSTGRES_PASSWORD=', ''
+  if (-not $password) { throw 'POSTGRES_PASSWORD is not set in .env' }
+  # The normal stack publishes PostgreSQL on loopback :5432 and must be running.
+  $saved = @{}
+  foreach ($name in 'DATABASE_URL', 'POSTGRES_HOST', 'POSTGRES_PORT', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB', 'APP_ENV', 'RESEARCH_DEMO_ENABLED') {
+    $saved[$name] = [Environment]::GetEnvironmentVariable($name)
+  }
   Push-Location backend
   try {
-    $env:POSTGRES_DB = 'viop_test'; $env:APP_ENV = 'test'
+    $env:DATABASE_URL = $null
+    $env:POSTGRES_HOST = 'localhost'; $env:POSTGRES_PORT = '5432'; $env:POSTGRES_USER = 'viop'
+    $env:POSTGRES_PASSWORD = $password; $env:POSTGRES_DB = 'viop_test'
+    $env:APP_ENV = 'test'; $env:RESEARCH_DEMO_ENABLED = 'false'
+    # Create the disposable database if it does not exist yet (never touches `viop`).
+    $exists = & docker compose -f ..\docker-compose.yml exec -T postgres psql -U viop -d postgres -At -c "select 1 from pg_database where datname='viop_test'"
+    if (-not $exists) {
+      Invoke-Docker @('compose', '-f', '..\docker-compose.yml', 'exec', '-T', 'postgres', 'createdb', '-U', 'viop', 'viop_test')
+    }
+    & .\.venv\Scripts\python.exe -m tests.db_safety authorize
+    if ($LASTEXITCODE -ne 0) { throw 'could not authorize the test database' }
     & .\.venv\Scripts\python.exe -m pytest -q
     if ($LASTEXITCODE -ne 0) { throw 'backend tests failed' }
-  } finally { Pop-Location }
+  } finally {
+    Pop-Location
+    foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
+  }
   Push-Location frontend
   try { & npm test; if ($LASTEXITCODE -ne 0) { throw 'frontend tests failed' } } finally { Pop-Location }
 }

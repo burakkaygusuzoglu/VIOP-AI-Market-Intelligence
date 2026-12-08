@@ -96,7 +96,7 @@ export const shadowRunSchema = z
     market_currency: currency,
     strategy_id: z.string(),
     strategy_version: z.string(),
-    strategy_parameters: z.record(z.string()),
+    strategy_parameters: z.record(z.string(), z.string()),
     driver: timeframe,
     timeframes: z.array(timeframe),
     required_timeframes: z.array(timeframe),

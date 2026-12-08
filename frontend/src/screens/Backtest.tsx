@@ -694,6 +694,19 @@ function Results({
         <p>{run.provenance}</p>
       </header>
 
+      {run.current_runner ? null : (
+        <div className="backtest__banner backtest__banner--pending" role="status">
+          <strong>Produced by an earlier backtest runner.</strong>
+          <p>
+            {run.runner_version === null
+              ? 'No known runner version reproduces this run.'
+              : `This run came from ${run.runner_version}.`}{' '}
+            Its decisions can differ from what this version computes. It is kept as it was recorded
+            and is not comparable with current runs.
+          </p>
+        </div>
+      )}
+
       {run.status === 'FAILED' ? (
         <div className="backtest__banner backtest__banner--failed" role="status">
           <strong>This run did not complete.</strong>
@@ -737,6 +750,10 @@ function Results({
             <dt>Dataset</dt>
             <dd>
               <code>{run.configuration.dataset_id}</code>
+            </dd>
+            <dt>Runner</dt>
+            <dd>
+              <code>{run.runner_version ?? 'unattributed'}</code>
             </dd>
             <dt>Configuration fingerprint</dt>
             <dd>

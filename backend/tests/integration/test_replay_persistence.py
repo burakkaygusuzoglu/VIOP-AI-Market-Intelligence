@@ -38,7 +38,7 @@ from app.domain.common.enums import Direction, Timeframe
 from app.domain.paper import SimulationPolicy, TargetSpec
 from app.domain.replay import ReplayStatus, advance
 from app.domain.risk.sizing import AccountState, RiskMode, RiskPolicy
-from tests.factories_replay import BASE, aggregate, csv_of, dataset, five_minute
+from tests.factories_replay import BASE, GRID_TICK, aggregate, csv_of, dataset, five_minute
 from tests.integration.replay_support import create_command, replay_service
 
 pytestmark = pytest.mark.integration
@@ -59,7 +59,7 @@ class TestDatasetIsWrittenOnceAndNeverAgain:
         service = replay_service(database)
         first, _ = await service.create(create_command("persist-diff-data-0001"))
 
-        rows = five_minute(288)
+        rows = five_minute(288, tick=GRID_TICK)
         rows[100] = type(rows[100])(
             open_time=rows[100].open_time,
             open=rows[100].open,
@@ -115,7 +115,7 @@ class TestValuesSurviveTheRoundTrip:
         session, _ = await service.create(create_command("persist-decimal-0001"))
         store = SqlAlchemyReplayStore(database)
         candles = await store.candles(session.dataset.dataset_id, Timeframe.M5, limit=5)
-        expected = five_minute(288)[:5]
+        expected = five_minute(288, tick=GRID_TICK)[:5]
         assert [candle.close for candle in candles] == [row.close for row in expected]
         assert all(isinstance(candle.close, Decimal) for candle in candles)
 
@@ -225,11 +225,12 @@ class TestCommandsAreIdempotentAndOrdered:
     ) -> None:
         service = replay_service(database)
         session, _ = await service.create(create_command("persist-steprety-001"))
+        read = (await service.get(session.session_id)).session.cursor.version
         first = await service.step(
-            session.session_id, command_key="step-command-key-001", expected_version=None
+            session.session_id, command_key="step-command-key-001", expected_version=read
         )
         again = await service.step(
-            session.session_id, command_key="step-command-key-001", expected_version=None
+            session.session_id, command_key="step-command-key-001", expected_version=read
         )
         assert again.replayed is True
         assert again.view.session.cursor == first.view.session.cursor
@@ -238,11 +239,14 @@ class TestCommandsAreIdempotentAndOrdered:
     async def test_a_new_command_key_does_advance(self, database: Database) -> None:
         service = replay_service(database)
         session, _ = await service.create(create_command("persist-steprety-002"))
+        read = (await service.get(session.session_id)).session.cursor.version
         first = await service.step(
-            session.session_id, command_key="step-command-key-002", expected_version=None
+            session.session_id, command_key="step-command-key-002", expected_version=read
         )
         second = await service.step(
-            session.session_id, command_key="step-command-key-003", expected_version=None
+            session.session_id,
+            command_key="step-command-key-003",
+            expected_version=first.view.session.cursor.version,
         )
         assert second.view.session.cursor.as_of > first.view.session.cursor.as_of
         assert second.view.session.cursor.version == first.view.session.cursor.version + 1

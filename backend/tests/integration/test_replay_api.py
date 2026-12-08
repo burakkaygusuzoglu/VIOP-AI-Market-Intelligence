@@ -30,6 +30,7 @@ from app.main import create_app
 from tests.factories_paper import paper_contract
 from tests.factories_replay import (
     BASE,
+    GRID_TICK,
     aggregate,
     csv_of,
     dataset,
@@ -81,8 +82,35 @@ def headers(key: str) -> dict[str, str]:
     return {"Idempotency-Key": key}
 
 
+def version_of(api: TestClient, session_id: str) -> int:
+    """The session version a client would have just read."""
+    return int(api.get(f"{SESSIONS}/{session_id}").json()["cursor"]["version"])
+
+
+def advance(
+    api: TestClient,
+    session_id: str,
+    steps: int,
+    *,
+    key: str | None = None,
+    version: int | None = None,
+) -> Any:
+    """POST an advance the way a correct client does: against the version it read.
+
+    ``expected_version`` is required by the API, so the default reads the
+    current one first. Pass ``version`` to send a specific (for example stale)
+    one.
+    """
+    expected = version if version is not None else version_of(api, session_id)
+    return api.post(
+        f"{SESSIONS}/{session_id}/advance",
+        json={"steps": steps, "expected_version": expected},
+        headers=headers(key) if key is not None else None,
+    )
+
+
 def create(api: TestClient, key: str, **changes: Any) -> Any:
-    body = upload_payload(dataset(288), replay_start=START)
+    body = upload_payload(dataset(288, tick=GRID_TICK), replay_start=START)
     body.update(changes)
     return api.post(SESSIONS, json=body, headers=headers(key))
 
@@ -122,7 +150,7 @@ class TestTheWholeLifecycle:
         assert session["cursor"]["revealed_driver_candles"] == 96
         assert session["cursor"]["driver_total_candles"] == 288
 
-        stepped = api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 1})
+        stepped = advance(api, session_id, 1)
         assert stepped.status_code == 200, stepped.text
         body = stepped.json()
         assert body["revealed_boundaries"] == [(START + timedelta(minutes=5)).isoformat()]
@@ -147,7 +175,7 @@ class TestTheWholeLifecycle:
         assert position["state"] == "PENDING_ENTRY"
         assert position["decision_time"] == body["session"]["cursor"]["replay_as_of"]
 
-        advanced = api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 12})
+        advanced = advance(api, session_id, 12)
         assert advanced.status_code == 200, advanced.text
         assert len(advanced.json()["revealed_boundaries"]) == 12
         assert advanced.json()["observed_positions"] == 1
@@ -179,7 +207,7 @@ class TestTheWholeLifecycle:
     ) -> None:
         created = create(api, "api-lifecycle-000002")
         session_id = created.json()["id"]
-        api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 5})
+        advance(api, session_id, 5)
         expected = api.get(f"{SESSIONS}/{session_id}").json()["cursor"]
 
         other = client_for(clean)
@@ -206,7 +234,7 @@ class TestTheBrowserNeverReceivesTheFuture:
             created,
             api.get(f"{SESSIONS}/{session_id}"),
             api.get(f"{SESSIONS}/{session_id}?chart=1H"),
-            api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 3}),
+            advance(api, session_id, 3),
             api.post(f"{SESSIONS}/{session_id}/analysis", json={}),
             api.get(SESSIONS),
         ):
@@ -281,21 +309,53 @@ class TestRetriesAndConcurrency:
 
     async def test_a_retried_advance_does_not_step_twice(self, api: TestClient) -> None:
         session_id = create(api, "api-retry-00000003").json()["id"]
-        key = headers("api-advance-key-0001")
-        first = api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 1}, headers=key)
-        again = api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 1}, headers=key)
+        read = version_of(api, session_id)
+        first = advance(api, session_id, 1, key="api-advance-key-0001", version=read)
+        again = advance(api, session_id, 1, key="api-advance-key-0001", version=read)
         assert first.json()["session"]["cursor"] == again.json()["session"]["cursor"]
         assert again.json()["idempotent_replay"] is True
         assert again.json()["revealed_boundaries"] == []
 
     async def test_a_stale_version_is_a_409(self, api: TestClient) -> None:
         session_id = create(api, "api-retry-00000004").json()["id"]
-        api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 1})
-        stale = api.post(
-            f"{SESSIONS}/{session_id}/advance", json={"steps": 1, "expected_version": 1}
-        )
+        advance(api, session_id, 1)
+        stale = advance(api, session_id, 1, version=1)
         assert stale.status_code == 409
         assert stale.json()["detail"]["code"] == "VERSION_CONFLICT"
+
+    async def test_an_advance_without_a_version_is_a_422(self, api: TestClient) -> None:
+        session_id = create(api, "api-retry-00000006").json()["id"]
+        before = api.get(f"{SESSIONS}/{session_id}").json()["cursor"]
+        for headers_ in (None, headers("api-noversion-key-01")):
+            refused = api.post(
+                f"{SESSIONS}/{session_id}/advance", json={"steps": 1}, headers=headers_
+            )
+            assert refused.status_code == 422, refused.text
+        assert api.get(f"{SESSIONS}/{session_id}").json()["cursor"] == before
+
+    async def test_a_delayed_retry_of_an_earlier_command_cannot_advance_again(
+        self, api: TestClient
+    ) -> None:
+        """A, then B, then A again: the third request is a 409, not a step."""
+        session_id = create(api, "api-retry-00000007").json()["id"]
+        v0 = version_of(api, session_id)
+        first = advance(api, session_id, 1, key="api-delayed-key-A001", version=v0)
+        second = advance(api, session_id, 1, key="api-delayed-key-B001", version=v0 + 1)
+        assert first.status_code == second.status_code == 200
+        settled = api.get(f"{SESSIONS}/{session_id}").json()["cursor"]
+
+        delayed = advance(api, session_id, 1, key="api-delayed-key-A001", version=v0)
+        assert delayed.status_code == 409, delayed.text
+        assert delayed.json()["detail"]["code"] == "VERSION_CONFLICT"
+        assert api.get(f"{SESSIONS}/{session_id}").json()["cursor"] == settled
+
+    async def test_the_same_key_with_a_different_step_count_is_a_409(self, api: TestClient) -> None:
+        session_id = create(api, "api-retry-00000008").json()["id"]
+        v0 = version_of(api, session_id)
+        assert advance(api, session_id, 2, key="api-reuse-key-00001", version=v0).status_code == 200
+        reused = advance(api, session_id, 5, key="api-reuse-key-00001", version=v0)
+        assert reused.status_code == 409, reused.text
+        assert reused.json()["detail"]["code"] == "IDEMPOTENCY_CONFLICT"
 
     async def test_the_current_version_is_accepted(self, api: TestClient) -> None:
         session_id = create(api, "api-retry-00000005").json()["id"]
@@ -321,11 +381,11 @@ class TestTypedRefusals:
         )
         created = api.post(SESSIONS, json=body, headers=headers("api-end-000000001"))
         session_id = created.json()["id"]
-        api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 2})
+        advance(api, session_id, 2)
         detail = api.get(f"{SESSIONS}/{session_id}").json()
         assert detail["cursor"]["state"] == "END_OF_DATASET"
 
-        refused = api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 1})
+        refused = advance(api, session_id, 1)
         assert refused.status_code == 422
         assert refused.json()["detail"]["code"] == "REPLAY_END"
 
@@ -343,7 +403,7 @@ class TestTypedRefusals:
         assert response.json()["detail"]["code"] == "REPLAY_START_AFTER_DATA"
 
     async def test_a_driver_with_no_data_is_a_typed_refusal(self, api: TestClient) -> None:
-        body = upload_payload(dataset(288, timeframes=(Timeframe.M5,)), driver="1H")
+        body = upload_payload(dataset(288, timeframes=(Timeframe.M5,), tick=GRID_TICK), driver="1H")
         response = api.post(SESSIONS, json=body, headers=headers("api-refuse-0000003"))
         assert response.status_code == 422
         assert response.json()["detail"]["code"] == "DRIVER_TIMEFRAME_MISSING"
@@ -477,7 +537,7 @@ class TestTestComposedPaperLifecycleReachesRealFills:
         assert position["risk"]["outcome"] == "ALLOWED"
         assert position["provenance"]["fills"] == "SIMULATED"
 
-        advanced = api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 20})
+        advanced = advance(api, session_id, 20)
         assert advanced.status_code == 200, advanced.text
         assert advanced.json()["observed_positions"] == 1
 
@@ -522,13 +582,13 @@ class TestTestComposedPaperLifecycleReachesRealFills:
             headers=headers("api-fills-position-2"),
         )
         position_id = opened.json()["id"]
-        api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 10})
+        advance(api, session_id, 10)
 
         asked = api.post(f"{SESSIONS}/{session_id}/positions/{position_id}/close")
         assert asked.status_code == 200, asked.text
         assert asked.json()["close_pending"] is True
 
-        api.post(f"{SESSIONS}/{session_id}/advance", json={"steps": 2})
+        advance(api, session_id, 2)
         closed = api.get(f"{SESSIONS}/{session_id}/positions").json()[0]
         assert closed["state"] == "CLOSED"
         assert closed["remaining"] == 0
@@ -582,22 +642,15 @@ class TestAPartialAdvanceOverHttp:
 
         monkeypatch.setattr(ReplayService, "_paper_for", failing)
 
-        failed = api.post(
-            f"{SESSIONS}/{session_id}/advance",
-            json={"steps": 10},
-            headers=headers("api-overshoot-cmd-1"),
-        )
+        read = start["version"]
+        failed = advance(api, session_id, 10, key="api-overshoot-cmd-1", version=read)
         assert failed.status_code == 503, failed.text
         assert "completed 4 of 10 steps" in failed.json()["detail"]["detail"]
 
         partial = api.get(f"{SESSIONS}/{session_id}").json()["cursor"]
         assert partial["revealed_driver_candles"] == start["revealed_driver_candles"] + 4
 
-        resumed = api.post(
-            f"{SESSIONS}/{session_id}/advance",
-            json={"steps": 10},
-            headers=headers("api-overshoot-cmd-1"),
-        )
+        resumed = advance(api, session_id, 10, key="api-overshoot-cmd-1", version=read)
         assert resumed.status_code == 200, resumed.text
         body = resumed.json()
         assert body["session"]["cursor"]["revealed_driver_candles"] == intended, (
@@ -605,11 +658,7 @@ class TestAPartialAdvanceOverHttp:
         )
         assert len(body["revealed_boundaries"]) == 6
 
-        again = api.post(
-            f"{SESSIONS}/{session_id}/advance",
-            json={"steps": 10},
-            headers=headers("api-overshoot-cmd-1"),
-        )
+        again = advance(api, session_id, 10, key="api-overshoot-cmd-1", version=read)
         assert again.json()["idempotent_replay"] is True
         assert again.json()["session"]["cursor"]["revealed_driver_candles"] == intended
 

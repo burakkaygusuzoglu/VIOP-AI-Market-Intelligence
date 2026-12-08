@@ -49,6 +49,7 @@ from tests.integration.paper_support import (
     STOP_ON_REST,
     TARGET_ONE,
     FixedClock,
+    authorized_settings,
     bars_csv,
     create_command,
     service,
@@ -326,9 +327,8 @@ class TestConcurrency:
         Each request uses its own connection pool, so the row lock - not the
         event loop - is what serialises them.
         """
-        from app.core.config import Settings
 
-        settings = Settings()
+        settings = authorized_settings()
         setup = Database(settings.sqlalchemy_url)
         from tests.integration.paper_support import truncate
 
@@ -364,10 +364,9 @@ class TestConcurrency:
             assert isinstance(failure, PaperServiceError)
 
     async def test_the_same_bar_racing_itself_applies_once(self, migrated: object) -> None:
-        from app.core.config import Settings
         from tests.integration.paper_support import truncate
 
-        settings = Settings()
+        settings = authorized_settings()
         setup = Database(settings.sqlalchemy_url)
         await truncate(setup)
         paper = service(setup)
@@ -432,10 +431,9 @@ class TestIdempotency:
         assert error.value.code == "IDEMPOTENCY_KEY_REUSED"
 
     async def test_concurrent_identical_creates_make_one_position(self, migrated: object) -> None:
-        from app.core.config import Settings
         from tests.integration.paper_support import truncate
 
-        settings = Settings()
+        settings = authorized_settings()
         pools = [Database(settings.sqlalchemy_url) for _ in range(4)]
         await truncate(pools[0])
         try:

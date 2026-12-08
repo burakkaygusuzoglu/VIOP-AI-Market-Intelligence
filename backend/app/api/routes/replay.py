@@ -224,9 +224,16 @@ async def advance_session(
     """Reveal the next ``steps`` driver candles, in order.
 
     An advance of N is exactly N single steps: each boundary it crosses is fed
-    to this session's open paper positions before the next one is. Retrying the
-    same ``Idempotency-Key`` returns the cursor that command already produced
-    rather than stepping again.
+    to this session's open paper positions before the next one is.
+
+    ``expected_version`` is required: it is the session version the command was
+    issued against, and a session that has moved on answers ``409
+    VERSION_CONFLICT`` rather than advancing. Retrying the same
+    ``Idempotency-Key`` (with the same ``steps`` and ``expected_version``)
+    returns the cursor that command already produced, or finishes it if it
+    stopped part way; the same key with a different ``steps`` is ``409
+    IDEMPOTENCY_CONFLICT``. A delayed retry of an *earlier* command, after the
+    session has moved on, is a ``VERSION_CONFLICT`` - it never advances again.
     """
     result = await _run(
         service.step(

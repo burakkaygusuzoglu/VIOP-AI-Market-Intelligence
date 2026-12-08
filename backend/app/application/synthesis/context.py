@@ -37,7 +37,7 @@ output says against what the context recorded.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum, unique
 
@@ -236,8 +236,9 @@ class SynthesisContext:
     no_trade_state: bool | None = None
 
     analysis_as_of: datetime | None = None
-    """When the market data this analysis read ended - the open time of the
-    latest candle.
+    """When the market data this analysis read ended - the coverage end (close)
+    of the latest surviving candle, the same instant the analysis response
+    reports as ``analysis_as_of``.
 
     A **semantic input**, and therefore part of the digest: the same symbol
     analysed over a later candle is a different situation and must hash
@@ -672,20 +673,26 @@ def _latest(series: object) -> float | int | None:
 
 
 def _analysis_as_of(analysis: MultiTimeframeAnalysis) -> datetime | None:
-    """When the market data this analysis read ends.
+    """When the market data this analysis read ends: the latest **coverage end**.
 
-    The latest candle open time across every timeframe view. A semantic
-    property of the inputs, so it belongs in the digest: the same instrument
-    analysed one candle later is a different situation.
+    The same definition as ``AnalysisIdentity.analysis_as_of`` (the response's
+    ``analysis_as_of``): the moment the newest surviving candle *closed*, i.e.
+    its open time plus one interval. It used to be the newest *open* time, one
+    bar earlier than the instant the response states - two clocks for one
+    analysis. Only the views the analysis kept are read, so a timeframe excluded
+    for extending past the analysis moment cannot move it.
+
+    Callers that hold the identity pass it explicitly; this is the fallback.
     """
     latest: datetime | None = None
     for view in analysis.views.views:
         candles = getattr(view.series, "candles", ())
         if not candles:
             continue
-        opened = candles[-1].open_time
-        if latest is None or opened > latest:
-            latest = opened
+        last = candles[-1]
+        ended = last.open_time + timedelta(minutes=last.timeframe.minutes)
+        if latest is None or ended > latest:
+            latest = ended
     return latest
 
 
@@ -789,6 +796,7 @@ def build_synthesis_context(
     sizing: PositionSizing | None = None,
     data_quality: DataQualityReport | None = None,
     vision: VisionExtraction | None = None,
+    analysis_as_of: datetime | None = None,
 ) -> SynthesisContext:
     """Assemble a context from finished results.
 
@@ -852,5 +860,5 @@ def build_synthesis_context(
         data_quality_verdict=data_quality.verdict if data_quality else None,
         sizing_outcome=sizing.outcome if sizing else None,
         no_trade_state=assessment.no_trade,
-        analysis_as_of=_analysis_as_of(analysis),
+        analysis_as_of=analysis_as_of if analysis_as_of is not None else _analysis_as_of(analysis),
     )

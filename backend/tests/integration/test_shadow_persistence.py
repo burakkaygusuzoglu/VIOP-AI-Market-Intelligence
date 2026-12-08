@@ -13,6 +13,7 @@ from decimal import Decimal
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
 from app.adapters.persistence.database import Database
 from app.adapters.persistence.shadow_store import SqlAlchemyShadowStore
@@ -188,7 +189,7 @@ class TestTheJournalKeepsWhatWasWritten:
                 "DELETE FROM shadow_journal",
             ):
                 # A refusal aborts its transaction, so each attempt gets its own.
-                with pytest.raises(Exception) as caught:  # noqa: B017, PT011
+                with pytest.raises(DBAPIError) as caught:
                     async with database.engine.begin() as connection:
                         await connection.execute(text(statement))
                 assert "append-only" in str(caught.value)
@@ -205,7 +206,7 @@ class TestTheJournalKeepsWhatWasWritten:
         database = Database(migrated.sqlalchemy_url)
         try:
             async with database.engine.begin() as connection:
-                with pytest.raises(Exception) as caught:  # noqa: B017, PT011
+                with pytest.raises(DBAPIError) as caught:
                     await connection.execute(
                         text("UPDATE shadow_runs SET status = 'ENDED' WHERE id = :id"),
                         {"id": FIRST},

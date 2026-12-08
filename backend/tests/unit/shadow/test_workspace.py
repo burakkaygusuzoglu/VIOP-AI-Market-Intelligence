@@ -214,6 +214,48 @@ class TestCreationIsIdempotent:
         assert caught.value.code == "SHADOW_ATTEMPT_CONFLICT"
         assert caught.value.kind is WorkspaceErrorKind.CONFLICT
 
+    async def test_the_same_key_with_other_required_timeframes_is_a_conflict(self) -> None:
+        """``required`` gates decisions, so it is part of the question being asked."""
+        space, store, live, _ = shadow()
+        session_id = await create(live)
+        arguments = {
+            "session_id": session_id,
+            "strategy_id": IDENTIFIER,
+            "strategy_version": VERSION,
+            "driver": M5,
+            "timeframes": (M5, Timeframe.H1),
+            "analysis_evidence": False,
+            "attempt_key": "attempt-0003",
+        }
+        await space.create(**arguments)  # type: ignore[arg-type]
+
+        with pytest.raises(ShadowWorkspaceError) as caught:
+            await space.create(**arguments, required=(M5, Timeframe.H1))  # type: ignore[arg-type]
+
+        assert caught.value.code == "SHADOW_ATTEMPT_CONFLICT"
+
+    async def test_the_default_required_set_keeps_the_fingerprint_it_always_had(self) -> None:
+        """A run stored before ``required`` joined the digest must still be recognised."""
+        from app.domain.shadow.identity import configuration_fingerprint
+
+        common = {
+            "source_id": "s",
+            "instrument_label": "i",
+            "provenance": "p",
+            "strategy_id": "x",
+            "strategy_version": "1",
+            "strategy_parameters": {"a": "1"},
+            "driver": "5M",
+            "timeframes": ["5M"],
+            "risk": {},
+            "account": {},
+            "evidence_rules": "e",
+        }
+        legacy = configuration_fingerprint(**common)  # type: ignore[arg-type]
+        assert configuration_fingerprint(**common, required=["5M"]) == legacy  # type: ignore[arg-type]
+        assert configuration_fingerprint(**common, required=[]) == legacy  # type: ignore[arg-type]
+        assert configuration_fingerprint(**common, required=["5M", "1H"]) != legacy  # type: ignore[arg-type]
+
     async def test_a_key_that_lost_the_race_holds_no_capacity(self) -> None:
         space, store, live, _ = shadow(max_runs=2)
         session_id = await create(live)

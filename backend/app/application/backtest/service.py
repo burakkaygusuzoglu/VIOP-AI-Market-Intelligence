@@ -69,6 +69,7 @@ from app.application.backtest.ports import (
     StoredRun,
     TerminalRunError,
 )
+from app.application.backtest.provenance import runner_version_of
 from app.application.ports.paper import ProductResolver, ProductSnapshotCodec
 from app.application.ports.system import ClockPort
 from app.application.replay.ports import (
@@ -76,7 +77,7 @@ from app.application.replay.ports import (
     ReplayStoreUnavailableError,
     StoredDataset,
 )
-from app.application.strategy import confirmed_higher, readings_series
+from app.application.strategy import confirmed_higher, ema_periods_of, readings_series
 from app.domain.backtest.fingerprint import (
     canonical_decimal,
     canonical_time,
@@ -214,6 +215,14 @@ class BacktestRunner:
     @property
     def bounds(self) -> RunBounds:
         return self._bounds
+
+    def runner_version_of(self, run: StoredRun) -> str | None:
+        """The runner that produced ``run``, attributed from its fingerprint.
+
+        ``None`` when no known runner reproduces it. See
+        ``app.application.backtest.provenance``.
+        """
+        return runner_version_of(run, self._codec)
 
     # ------------------------------------------------------------------
 
@@ -475,9 +484,12 @@ class BacktestRunner:
                 f"a strategy may require at most {self._bounds.max_warm_up_bars} warm-up candles",
             )
 
-        driver_readings = readings_series(driver)
+        # The strategy's own EMA lengths, for the driver and every higher timeframe.
+        periods = ema_periods_of(request.strategy)
+        driver_readings = readings_series(driver, ema_periods=periods)
         higher_readings = {
-            timeframe: readings_series(candles) for timeframe, candles in higher.items()
+            timeframe: readings_series(candles, ema_periods=periods)
+            for timeframe, candles in higher.items()
         }
 
         decisions: list[DecisionRecord] = []

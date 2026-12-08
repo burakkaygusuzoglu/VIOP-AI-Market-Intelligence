@@ -3,11 +3,124 @@
   "corrections": [
     {
       "case": "api/off_grid",
-      "path": ["risk", "outcome"],
+      "path": [
+        "risk",
+        "outcome"
+      ],
       "phase8": "UNDETERMINED",
       "current": "INVALID",
       "decided_in": "WP1 (PROJECT_STATE.md; docs/wp1_research_demo_plan.md section 9)",
       "reason": "The sizing engine returns SizingOutcome.INVALID for an entry off a verified tick grid (golden domain case size/entry_off_grid records INVALID). The Phase 8 projection tested allowed_contracts is None first and reported it as UNDETERMINED. The projection now reports the engine's own outcome."
+    },
+    {
+      "case": "api/no_contract_no_risk",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "a679515e3bde8cefa394005bbc67378210a9b3bcf9a17be5f7c507da130a8ddd",
+      "current": "a276d87f7e0581dbbe0c338b8cc6f65a4a6faf57a6fe1f3151476d7c630fd30c",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
+    },
+    {
+      "case": "api/no_contract_with_risk",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "a679515e3bde8cefa394005bbc67378210a9b3bcf9a17be5f7c507da130a8ddd",
+      "current": "a276d87f7e0581dbbe0c338b8cc6f65a4a6faf57a6fe1f3151476d7c630fd30c",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
+    },
+    {
+      "case": "api/verified_allowed",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "ae1034eaaf7b4517b6cadd9c256d839974540abbd32747d5bed75450c6c15bd5",
+      "current": "1b5ca985ccedd351854ed622189890c18475b01daeb427f16b5acb1ddf21426b",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
+    },
+    {
+      "case": "api/verified_allowed_with_currency_and_cap",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "500f5d16d77dbe17cdd9f8de75e4f5065aed5936860c84cf5c2c1c9351377936",
+      "current": "96c754278ad1a24415e92b125e63cd0f054128431d3ff08362a7af9e2f9d2f7e",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
+    },
+    {
+      "case": "api/verified_short",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "5d850b2fb34fdeb2fccd5a75f7999783ae4f32401283269f0595631ca96830b1",
+      "current": "536668445e69f4a058e4940080d277e6b1cfb8ed6663b8cf73c2cb0b6d3fd129",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
+    },
+    {
+      "case": "api/verified_margin_missing",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "0622c1c7c8491a29ea684449683d662f93c6e5653e8e0fc3b9cd949d21fdb360",
+      "current": "fedba91f679c7f0b7dffff3609a97f7824d594f96f73a818479906407427be07",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
+    },
+    {
+      "case": "api/unverified_contract",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "a679515e3bde8cefa394005bbc67378210a9b3bcf9a17be5f7c507da130a8ddd",
+      "current": "a276d87f7e0581dbbe0c338b8cc6f65a4a6faf57a6fe1f3151476d7c630fd30c",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
+    },
+    {
+      "case": "api/tick_unverified",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "a679515e3bde8cefa394005bbc67378210a9b3bcf9a17be5f7c507da130a8ddd",
+      "current": "a276d87f7e0581dbbe0c338b8cc6f65a4a6faf57a6fe1f3151476d7c630fd30c",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
+    },
+    {
+      "case": "api/off_grid",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "f6fefdb3975e31955e7138c2e8f81ec33294643271fff495a41164991179cf3f",
+      "current": "70f9023cee6cbcaa300fc0c7a1c0b59cb6e474d859419179d2b6a90e0e4d2467",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
+    },
+    {
+      "case": "api/section_42_not_permitted",
+      "path": [
+        "synthesis",
+        "context_digest"
+      ],
+      "phase8": "52d58833f9efed5ecaf1d4beb2b9420ce97b70cd4c877e4ddb2d71b958193a70",
+      "current": "b75b1ea66c9052560a1c35946fe63067ea13a398eab6afae5b995b7ad52aef55",
+      "decided_in": "Independent final acceptance, B2 (PROJECT_STATE.md section 15)",
+      "reason": "The synthesis context stated analysis_as_of as the newest candle OPEN time, one bar earlier than the analysis response's analysis_as_of (coverage end). The context now carries the response's own value. analysis_as_of is a field of the canonical context, so its digest moves; no other context field changed (tests/unit/analysis_api/test_synthesis_as_of.py)."
     }
   ]
 }

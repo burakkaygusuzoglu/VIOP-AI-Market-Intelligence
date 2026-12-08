@@ -669,7 +669,12 @@ def _facts(outcome: AnalysisOutcome) -> tuple[NumericFactResponse, ...]:
     """
     facts: list[NumericFactResponse] = []
     for item in outcome.timeframes:
-        if item.technicals is None:
+        # `usable` is the one eligibility predicate every projection shares. A
+        # timeframe excluded because its data extends beyond the decision time
+        # still carries a computed snapshot (it is computed before the temporal
+        # check), and its latest RSI describes a moment that had not happened
+        # yet. Skipping on `technicals is None` alone leaked exactly that.
+        if not item.usable or item.technicals is None:
             continue
         rsi = item.technicals.rsi
         latest = rsi[-1] if len(rsi) else None

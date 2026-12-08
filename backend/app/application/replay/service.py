@@ -40,6 +40,7 @@ from app.application.paper.service import (
     PaperServiceError,
     PaperTradingService,
     PositionView,
+    position_id_for_key,
 )
 from app.application.performance.ports import OutcomeFilters
 from app.application.performance.service import (
@@ -59,6 +60,7 @@ from app.application.ports.system import ClockPort
 from app.application.replay.ports import (
     DatasetIdentityConflictError,
     DuplicateSessionError,
+    PositionLinkConflictError,
     ReplayStore,
     ReplayStoreUnavailableError,
     SessionConflictError,
@@ -470,12 +472,34 @@ class ReplayService:
                 "RESOURCE_LIMIT",
                 f"an advance may cover at most {self._limits.max_advance_steps} steps",
             )
+        if command_key is not None and expected_version is None:
+            # A key alone is not a safe retry contract: the session remembers
+            # only the *last* key, so once another command has run, a delayed
+            # duplicate of an earlier one is indistinguishable from a new
+            # command and would advance the cursor again. The version is what
+            # makes a command a statement about one particular cursor.
+            raise ReplayServiceError(
+                ReplayErrorKind.INVALID,
+                "EXPECTED_VERSION_REQUIRED",
+                (
+                    "a keyed advance must say which session version it was issued against "
+                    "(expected_version); without it a delayed retry could advance the "
+                    "session a second time"
+                ),
+            )
         session = await self._load(session_id)
 
         remaining = steps
         if command_key is not None and session.last_command_key == command_key:
+            assert expected_version is not None  # noqa: S101 - refused above
             target = session.command_target_revealed
-            if target is None or session.cursor.revealed_driver_candles >= target:
+            outstanding = (
+                0
+                if target is None or session.cursor.revealed_driver_candles >= target
+                else target - session.cursor.revealed_driver_candles
+            )
+            self._require_same_command(session.cursor.version, expected_version, steps, outstanding)
+            if outstanding == 0:
                 # The same command, sent twice, and it finished. The cursor it
                 # produced is the answer.
                 return StepResult(
@@ -487,8 +511,8 @@ class ReplayService:
             # It stopped part way. Finish it - the *remainder*, not the whole
             # request again. Advancing `steps` more from here would leave the
             # session past the cursor the original command was going to reach.
-            remaining = target - session.cursor.revealed_driver_candles
-        if expected_version is not None and expected_version != session.cursor.version:
+            remaining = outstanding
+        elif expected_version is not None and expected_version != session.cursor.version:
             raise ReplayServiceError(
                 ReplayErrorKind.CONFLICT,
                 "VERSION_CONFLICT",
@@ -567,6 +591,47 @@ class ReplayService:
             revealed=boundaries,
             observed_positions=len(observed),
         )
+
+    @staticmethod
+    def _require_same_command(
+        current_version: int, expected_version: int, steps: int, outstanding: int
+    ) -> None:
+        """Refuse a retry whose key matches but whose request does not.
+
+        Every step moves the cursor version by exactly one, so a command issued
+        against ``expected_version`` that has completed ``done`` steps leaves
+        the session at ``expected_version + done``. Together with what is still
+        outstanding that must add up to the ``steps`` this request asks for;
+        if it does not, the key is being reused for a different command and
+        answering it as a retry would report a result nobody asked for.
+
+        A client that has already re-read the session and sends the *current*
+        version (``done == 0``) can no longer be checked this way. That is
+        safe: a finished command then only returns the cursor, and a
+        part-finished one can only be asked to finish what the key already
+        committed to.
+        """
+        done = current_version - expected_version
+        if done < 0:
+            raise ReplayServiceError(
+                ReplayErrorKind.CONFLICT,
+                "VERSION_CONFLICT",
+                (
+                    f"this session is at version {current_version}, which is older than "
+                    f"{expected_version}; re-read it before stepping again"
+                ),
+            )
+        if done == 0 and outstanding == 0:
+            return
+        if done + outstanding != steps:
+            raise ReplayServiceError(
+                ReplayErrorKind.CONFLICT,
+                "IDEMPOTENCY_CONFLICT",
+                (
+                    "this Idempotency-Key was already used for an advance of a different "
+                    "size; use a new key for a new command"
+                ),
+            )
 
     async def _feed_positions(
         self, session: StoredSession, links: Sequence[str], boundary: datetime
@@ -715,7 +780,15 @@ class ReplayService:
         """
         session = await self._load(session_id)
         existing = await self._store.linked_positions(session_id)
-        if len(existing) >= self._limits.max_session_positions:
+        # A retry of a position this session already opened is answered from
+        # that position, *before* the capacity check and with the decision time
+        # it was opened at. Using the cursor's current time instead would make
+        # every retry that arrives after a step a different request (and a 409),
+        # and counting it against the cap would refuse a retry at the cap.
+        # Whether the retry matches is still decided by the paper service's own
+        # fingerprint; this only supplies the time the original was made at.
+        opened_at = await self._decision_time_of_known(existing, idempotency_key)
+        if opened_at is None and len(existing) >= self._limits.max_session_positions:
             raise ReplayServiceError(
                 ReplayErrorKind.TOO_LARGE,
                 "RESOURCE_LIMIT",
@@ -735,7 +808,7 @@ class ReplayService:
             stop=stop,
             targets=targets,
             timeframe=session.plan.driver,
-            decision_time=session.cursor.as_of,
+            decision_time=opened_at if opened_at is not None else session.cursor.as_of,
             account=account,
             risk=risk,
             policy=policy,
@@ -745,8 +818,30 @@ class ReplayService:
             view = await paper.create(command)
         except PaperServiceError as error:
             raise ReplayServiceError(_paper_kind(error.kind), error.code, error.detail) from error
-        await self._store.link_position(session_id, view.stored.position_id, self._clock.now())
+        if view.stored.position_id in existing:
+            return session, view.stored  # a retry: already linked, nothing to write
+        try:
+            await self._store.link_position(session_id, view.stored.position_id, self._clock.now())
+        except PositionLinkConflictError as error:
+            raise ReplayServiceError(
+                ReplayErrorKind.CONFLICT,
+                "IDEMPOTENCY_KEY_REUSED",
+                "this idempotency key already opened a position in a different replay session",
+            ) from error
         return session, view.stored
+
+    async def _decision_time_of_known(
+        self, linked: Sequence[str], idempotency_key: str
+    ) -> datetime | None:
+        """The decision time of the position this key already opened here, if any."""
+        try:
+            position_id = position_id_for_key(idempotency_key)
+        except PaperServiceError:
+            return None  # an invalid key: the paper service will say so
+        if position_id not in linked:
+            return None
+        stored = await self._paper_store.get(position_id)
+        return None if stored is None else stored.spec.decision_time
 
     async def positions(self, session_id: str) -> tuple[StoredPosition, ...]:
         """Every paper position this session opened, read at replay time."""

@@ -173,14 +173,14 @@ export const liveSessionSchema = z.object({
     total_events: z.number().int(),
     market_window_start: z.string(),
     market_window_end: z.string(),
-    candles_per_timeframe: z.record(z.number().int()),
+    candles_per_timeframe: z.record(z.string(), z.number().int()),
     forming_candles_published: z.literal(false),
   }),
   timeframes: z.array(timeframeSchema),
   alerts: z.array(
     z.object({ kind: z.string(), timeframe: z.string().nullable(), detail: z.string() }),
   ),
-  rejection_counts: z.record(z.number().int()),
+  rejection_counts: z.record(z.string(), z.number().int()),
   recent_rejections: z.array(
     z.object({
       timeframe: z.string().nullable(),

@@ -81,6 +81,12 @@ jobs:
       - name: Architecture contracts
         run: lint-imports
 
+      - name: Authorize the disposable test database
+        # Integration tests TRUNCATE their database, so they refuse any target
+        # that is not an explicitly authorized disposable one. This service
+        # database exists only for this job; mark it once, deliberately.
+        run: python -m tests.db_safety authorize
+
       - name: Tests
         # Integration tests run against the postgres service above; they skip
         # themselves only when no database is reachable, never silently.
@@ -135,10 +141,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Validate compose configuration
+      # `config` only interpolates and validates; it starts nothing. The
+      # runtime files still REQUIRE these passwords (`${VAR:?...}`), so the
+      # dummies exist only to satisfy that requirement in a clean checkout. They
+      # are not credentials and are never used by a running service.
+      - name: Validate compose configuration (normal stack)
         env:
           POSTGRES_PASSWORD: ci-validation-only
-        run: docker compose config
+          APP_DB_PASSWORD: ci-validation-only-runtime
+        run: docker compose config -q
+
+      - name: Validate compose configuration (Research Demo stack)
+        env:
+          DEMO_POSTGRES_PASSWORD: ci-validation-only-demo
+          DEMO_APP_DB_PASSWORD: ci-validation-only-demo-runtime
+        run: docker compose -f docker-compose.demo.yml config -q
 
       - name: Build backend image
         run: docker build -t viop-ai-backend:ci backend

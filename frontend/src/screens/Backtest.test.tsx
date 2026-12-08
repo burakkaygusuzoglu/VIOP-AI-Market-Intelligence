@@ -75,6 +75,8 @@ function runPayload(overrides: Record<string, unknown> = {}) {
     status: 'COMPLETED',
     results_are_final: true,
     configuration_fingerprint: 'BC-' + 'b'.repeat(32),
+    runner_version: 'backtest-runner/v2',
+    current_runner: true,
     configuration: {
       dataset_id: DATASET_ID,
       symbol: 'XU030',
@@ -422,6 +424,41 @@ describe('run status presentation', () => {
     expect(await screen.findByText(/run did not complete/i)).toBeInTheDocument();
     expect(screen.getByText(/they are not zero/i)).toBeInTheDocument();
     expect(screen.getByText('INTERRUPTED')).toBeInTheDocument();
+  });
+});
+
+describe('runner provenance', () => {
+  it('labels a run from an earlier runner instead of passing it off as current', async () => {
+    await show('PRO', {
+      ...HAPPY,
+      run: runPayload({ runner_version: 'backtest-runner/v1', current_runner: false }),
+    });
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+
+    expect(await screen.findByText(/earlier backtest runner/i)).toBeInTheDocument();
+    expect(screen.getByText(/came from backtest-runner\/v1/)).toBeInTheDocument();
+    expect(screen.getByText(/not comparable with current runs/i)).toBeInTheDocument();
+  });
+
+  it('says so when no known runner reproduces a run', async () => {
+    await show('BEGINNER', {
+      ...HAPPY,
+      run: runPayload({ runner_version: null, current_runner: false }),
+    });
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+
+    expect(await screen.findByText(/No known runner version reproduces/)).toBeInTheDocument();
+  });
+
+  it('adds no notice to a current run', async () => {
+    await show('PRO', HAPPY);
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+
+    expect(await screen.findByText('backtest-runner/v2')).toBeInTheDocument();
+    expect(screen.queryByText(/earlier backtest runner/i)).not.toBeInTheDocument();
   });
 });
 

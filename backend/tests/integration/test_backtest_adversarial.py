@@ -21,6 +21,7 @@ import pytest
 
 from app.adapters.persistence.database import Database
 from app.application.backtest.service import BacktestErrorKind, BacktestServiceError
+from app.domain.backtest.policy import StrategyInputError
 from app.domain.backtest.registry import SUPPORTED_STRATEGIES, require_supported_rules
 from app.domain.backtest.run import BacktestError, RunInterval
 from app.domain.backtest.strategies.ema_crossover import EmaCrossoverSettings
@@ -33,7 +34,7 @@ from app.domain.paper.rules import (
     SlippageMode,
     SlippagePolicy,
 )
-from app.domain.risk.sizing import AccountState, RiskMode, RiskPolicy
+from app.domain.risk.sizing import AccountState, RiskInputError, RiskMode, RiskPolicy
 from tests.factories_replay import BASE
 from tests.integration.backtest_support import (
     ScriptedStrategy,
@@ -112,10 +113,8 @@ class TestInvalidConfigurationCannotBeConstructed:
         ],
     )
     def test_invalid_strategy_parameters_are_refused(self, field: str, value: object) -> None:
-        with pytest.raises(Exception) as raised:
+        with pytest.raises(StrategyInputError):
             EmaCrossoverSettings(**{field: value})  # type: ignore[arg-type]
-
-        assert raised.type is not AssertionError
 
     def test_an_unsupported_simulation_rules_version_cannot_exist(self) -> None:
         with pytest.raises(SimulationPolicyError, match="not supported"):
@@ -161,16 +160,12 @@ class TestInvalidConfigurationCannotBeConstructed:
 
     @pytest.mark.parametrize("equity", ["NaN", "Infinity"])
     def test_a_non_finite_equity_is_refused_outright(self, equity: str) -> None:
-        with pytest.raises(Exception) as raised:
+        with pytest.raises(RiskInputError):
             AccountState(equity=Decimal(equity))
 
-        assert raised.type is not AssertionError
-
     def test_an_invalid_risk_configuration_is_refused(self) -> None:
-        with pytest.raises(Exception) as raised:
+        with pytest.raises(RiskInputError):
             RiskPolicy(mode=RiskMode.FIXED, fixed_risk=Decimal("-100"))
-
-        assert raised.type is not AssertionError
 
     def test_a_backwards_interval_is_refused(self) -> None:
         with pytest.raises(BacktestError) as raised:

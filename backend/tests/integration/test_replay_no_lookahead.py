@@ -25,6 +25,7 @@ from app.domain.common.enums import Timeframe
 from app.domain.market.candle import Candle
 from tests.factories_replay import (
     BASE,
+    GRID_TICK,
     aggregate,
     csv_of,
     dataset,
@@ -42,7 +43,7 @@ START = BASE + timedelta(hours=1)
 
 def absurd_dataset(index: int = 200) -> dict[Timeframe, str]:
     """An aligned dataset whose ``index``-th 5M candle is unmistakable."""
-    rows = with_absurd_future_candle(five_minute(288), index)
+    rows = with_absurd_future_candle(five_minute(288, tick=GRID_TICK), index)
     return {
         Timeframe.M5: csv_of(rows),
         Timeframe.M15: csv_of(aggregate(rows, Timeframe.M15)),
@@ -101,7 +102,7 @@ class TestTheChartWindow:
     async def test_a_bounded_window_says_it_is_bounded(self, database: Database) -> None:
         """Displayed N of revealed M, never a quiet truncation."""
         service = replay_service(database)
-        long_history = {Timeframe.M5: csv_of(five_minute(1000))}
+        long_history = {Timeframe.M5: csv_of(five_minute(1000, tick=GRID_TICK))}
         session, _ = await service.create(
             create_command(
                 "leak-chart-0000002",

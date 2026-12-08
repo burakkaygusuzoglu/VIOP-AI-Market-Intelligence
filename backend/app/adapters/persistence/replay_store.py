@@ -34,6 +34,7 @@ from app.adapters.persistence.replay_models import (
 from app.application.replay.ports import (
     DatasetIdentityConflictError,
     DuplicateSessionError,
+    PositionLinkConflictError,
     ReplayStoreUnavailableError,
     SessionConflictError,
     SessionSummary,
@@ -364,10 +365,20 @@ class SqlAlchemyReplayStore:
             try:
                 await session.commit()
             except IntegrityError:
-                # A position belongs to at most one session; a repeat of the same
-                # link is harmless, a different session is refused by the key.
+                # A position belongs to at most one session. The same session
+                # linking it again (a retry) is answered quietly; a different
+                # session claiming it is a typed conflict, not a database error.
                 await session.rollback()
-                raise
+                owner = await session.scalar(
+                    select(ReplayPositionLinkRow.session_id).where(
+                        ReplayPositionLinkRow.position_id == position_id
+                    )
+                )
+                if owner == session_id:
+                    return
+                raise PositionLinkConflictError(
+                    f"position {position_id} already belongs to another replay session"
+                ) from None
 
     async def linked_positions(self, session_id: str) -> tuple[str, ...]:
         async with _reachable(), self._database.session() as session:

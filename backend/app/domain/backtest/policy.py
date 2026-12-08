@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum, unique
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from app.domain.common.enums import Direction, Timeframe
 from app.domain.market.candle import Candle
@@ -186,6 +186,21 @@ class StrategyContext:
             raise StrategyInputError("as_of must be timezone-aware")
         if not self.bar.is_closed:
             raise StrategyInputError("a strategy only ever sees closed candles")
+
+
+@runtime_checkable
+class UsesEmaPeriods(Protocol):
+    """A strategy whose rule reads a fast and a slow EMA of configurable length.
+
+    The shared strategy-context builder computes exactly these two series, so
+    the periods a strategy was *configured* with are the periods its rule
+    *reads*. Without this, a perturbed period changed the run's fingerprint and
+    warm-up length while the decision kept reading EMA 9 and EMA 20.
+    """
+
+    @property
+    def ema_periods(self) -> tuple[int, int]:
+        """(fast, slow)."""
 
 
 class StrategyPolicy(Protocol):

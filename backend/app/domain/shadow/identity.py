@@ -63,28 +63,37 @@ def configuration_fingerprint(
     risk: Mapping[str, str],
     account: Mapping[str, str],
     evidence_rules: str,
+    required: Sequence[str] = (),
 ) -> str:
-    """Identity of *what would be evaluated*, never of when it ran."""
-    return CONFIGURATION_PREFIX + _digest(
-        {
-            "source_id": source_id,
-            "instrument_label": instrument_label,
-            "provenance": provenance,
-            "strategy": {
-                "id": strategy_id,
-                "version": strategy_version,
-                "parameters": dict(sorted(strategy_parameters.items())),
-            },
-            "driver": driver,
-            "timeframes": sorted(timeframes),
-            "risk": dict(sorted(risk.items())),
-            "account": dict(sorted(account.items())),
-            # What the run records, not only what it decides: two runs that
-            # keep different evidence are not one configuration observed twice.
-            "evidence_rules": evidence_rules,
-            "rules": "shadow/v1",
-        }
-    )
+    """Identity of *what would be evaluated*, never of when it ran.
+
+    ``required`` is the set of timeframes the rules need before a decision is
+    made - it gates decisions, so two runs differing only in it are different
+    questions. It joins the digest **only when it is not the default** (the
+    driver alone): a run stored before this field existed was fingerprinted
+    without it, and a default run must keep the digest it was stamped with.
+    """
+    identity: dict[str, object] = {
+        "source_id": source_id,
+        "instrument_label": instrument_label,
+        "provenance": provenance,
+        "strategy": {
+            "id": strategy_id,
+            "version": strategy_version,
+            "parameters": dict(sorted(strategy_parameters.items())),
+        },
+        "driver": driver,
+        "timeframes": sorted(timeframes),
+        "risk": dict(sorted(risk.items())),
+        "account": dict(sorted(account.items())),
+        # What the run records, not only what it decides: two runs that
+        # keep different evidence are not one configuration observed twice.
+        "evidence_rules": evidence_rules,
+        "rules": "shadow/v1",
+    }
+    if sorted(required) not in ([], [driver]):
+        identity["required"] = sorted(required)
+    return CONFIGURATION_PREFIX + _digest(identity)
 
 
 def inputs_fingerprint(

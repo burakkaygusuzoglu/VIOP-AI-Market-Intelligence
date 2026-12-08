@@ -237,7 +237,7 @@ tool.
 
 | Suite | Command | Result at v1.0.0 RC |
 | --- | --- | --- |
-| Backend (unit + PostgreSQL integration) | `cd backend; $env:POSTGRES_DB='viop_test'; .\.venv\Scripts\python.exe -m pytest` | see [PROJECT_STATE.md](PROJECT_STATE.md) §10 |
+| Backend (unit + PostgreSQL integration) | `.\scripts\viop.ps1 test` (creates and authorises the disposable `viop_test` database, then runs pytest) | see [PROJECT_STATE.md](PROJECT_STATE.md) §10 and §14 |
 | Lint, format, types | `ruff check .`, `ruff format --check .`, `mypy --platform linux`, `mypy --platform win32` | clean |
 | Architecture | `lint-imports` | 53 contracts kept |
 | Frontend | `cd frontend; npm test; npm run typecheck; npm run lint; npm run build` | all green |
@@ -251,6 +251,13 @@ cd backend
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -c requirements.lock -e ".[dev]"
 ```
+
+**Integration tests only run against a disposable database.** They truncate and
+migrate, so the harness refuses any target that is not named `viop_test` (or
+`viop_test_<suffix>`), is not on loopback, uses an application/owner role of
+the real stacks, or lacks the out-of-band marker set by
+`python -m tests.db_safety authorize` (run by CI and by `viop.ps1 test`). Your
+`viop` and `viop_demo` databases are never touched.
 
 [GitHub Actions](.github/workflows/ci.yml) runs the same gates on Python 3.14
 and Node 24.21: backend, frontend (including the production build), a

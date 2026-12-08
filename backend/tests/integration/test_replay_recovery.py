@@ -361,7 +361,7 @@ class TestAdvanceFailureSemantics:
                 session.session_id,
                 steps=6,
                 command_key="recovery-advance-key-01",
-                expected_version=None,
+                expected_version=before.version,
             )
         stalled = (await service.get(session.session_id)).session.cursor
         assert stalled.version > before.version
@@ -371,7 +371,7 @@ class TestAdvanceFailureSemantics:
             session.session_id,
             steps=6,
             command_key="recovery-advance-key-01",
-            expected_version=None,
+            expected_version=before.version,
         )
         assert resumed.replayed is False, "a partial advance must not report itself complete"
         assert cursor_of(resumed.view).revealed_driver_candles == intended, (
@@ -383,7 +383,7 @@ class TestAdvanceFailureSemantics:
             session.session_id,
             steps=6,
             command_key="recovery-advance-key-01",
-            expected_version=None,
+            expected_version=before.version,
         )
         assert again.replayed is True
         assert cursor_of(again.view) == cursor_of(resumed.view)
@@ -407,7 +407,7 @@ class TestAdvanceFailureSemantics:
                 session.session_id,
                 steps=requested,
                 command_key=f"recovery-key-{requested:03d}{fail_after:03d}",
-                expected_version=None,
+                expected_version=before.version,
             )
         partial = (await service.get(session.session_id)).session.cursor
         assert partial.revealed_driver_candles == before.revealed_driver_candles + fail_after
@@ -416,7 +416,7 @@ class TestAdvanceFailureSemantics:
             session.session_id,
             steps=requested,
             command_key=f"recovery-key-{requested:03d}{fail_after:03d}",
-            expected_version=None,
+            expected_version=before.version,
         )
         assert cursor_of(result.view).revealed_driver_candles == intended
         assert len(result.revealed) == requested - fail_after
@@ -444,7 +444,7 @@ class TestAdvanceFailureSemantics:
                 session.session_id,
                 steps=8,
                 command_key="recovery-partial-key-1",
-                expected_version=None,
+                expected_version=before.version,
             )
         partial = (await service.get(session.session_id)).session.cursor
 
@@ -452,7 +452,7 @@ class TestAdvanceFailureSemantics:
             session.session_id,
             steps=2,
             command_key="recovery-fresh-key-001",
-            expected_version=None,
+            expected_version=partial.version,
         )
         assert cursor_of(fresh.view).revealed_driver_candles == partial.revealed_driver_candles + 2
         assert before.revealed_driver_candles < partial.revealed_driver_candles
@@ -472,14 +472,20 @@ class TestStepIdempotencyAfterFailure:
         arm_paper_failure(service, after=1)
         with pytest.raises(ReplayServiceError):
             await service.step(
-                session.session_id, command_key="recovery-step-key-001", expected_version=None
+                session.session_id,
+                command_key="recovery-step-key-001",
+                expected_version=before.version,
             )
 
         first = await service.step(
-            session.session_id, command_key="recovery-step-key-001", expected_version=None
+            session.session_id,
+            command_key="recovery-step-key-001",
+            expected_version=before.version,
         )
         second = await service.step(
-            session.session_id, command_key="recovery-step-key-001", expected_version=None
+            session.session_id,
+            command_key="recovery-step-key-001",
+            expected_version=before.version,
         )
 
         assert cursor_of(first.view).version == before.version + 1

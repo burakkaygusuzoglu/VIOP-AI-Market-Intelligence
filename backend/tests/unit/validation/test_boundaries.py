@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from app.application.validation.variants import PERTURBABLE, VariantError, variant_of
+from app.application.validation.variants import (
+    PERTURBABLE,
+    VariantError,
+    require_declared_base,
+    variant_of,
+)
 from app.domain.backtest.strategies.ema_crossover import EmaCrossoverStrategy
 
 pytestmark = pytest.mark.unit
@@ -137,3 +142,46 @@ def test_the_only_randomness_is_one_seeded_local_generator() -> None:
         "random.sample(",
     ):
         assert shared not in code
+
+
+class TestAStatedBaseMustBeTheRealOne:
+    """Neighbours only mean something around the value that was actually tested."""
+
+    @pytest.mark.parametrize(
+        ("parameter", "declared"),
+        [
+            ("fast_period", "9"),
+            ("slow_period", "20"),
+            ("atr_stop_multiple", "1.5"),
+            ("atr_stop_multiple", "1.50"),
+            ("atr_target_multiple", "3"),
+            ("adx_minimum", "20"),
+            ("adx_minimum", "20.0"),
+        ],
+    )
+    def test_the_real_base_is_accepted(self, parameter: str, declared: str) -> None:
+        require_declared_base(EmaCrossoverStrategy(), parameter, declared)
+
+    @pytest.mark.parametrize(
+        ("parameter", "declared"),
+        [("adx_minimum", "30"), ("fast_period", "8"), ("atr_stop_multiple", "2")],
+    )
+    def test_a_base_the_strategy_does_not_have_is_refused(
+        self, parameter: str, declared: str
+    ) -> None:
+        with pytest.raises(VariantError) as refused:
+            require_declared_base(EmaCrossoverStrategy(), parameter, declared)
+        assert refused.value.code == "PARAMETER_BASE_MISMATCH"
+
+    def test_an_unreadable_base_is_a_value_error_not_a_crash(self) -> None:
+        with pytest.raises(VariantError) as refused:
+            require_declared_base(EmaCrossoverStrategy(), "fast_period", "nine")
+        assert refused.value.code == "PARAMETER_VALUE_INVALID"
+
+    def test_a_disabled_filter_has_no_base_to_match(self) -> None:
+        from app.domain.backtest.strategies.ema_crossover import EmaCrossoverSettings
+
+        strategy = EmaCrossoverStrategy(EmaCrossoverSettings(adx_minimum=None))
+        with pytest.raises(VariantError) as refused:
+            require_declared_base(strategy, "adx_minimum", "20")
+        assert refused.value.code == "PARAMETER_BASE_MISMATCH"

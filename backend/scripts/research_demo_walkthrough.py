@@ -219,7 +219,13 @@ def main() -> int:  # noqa: PLR0915 - a linear script reads best as one sequence
     # 4. Replay ---------------------------------------------------------
     _, sessions = call("GET", f"{api}/replay/sessions")
     session = next(s for s in sessions["items"] if s["symbol"] == "SYNTH-IDX")
-    status, stepped = call("POST", f"{api}/replay/sessions/{session['id']}/advance", {"steps": 10})
+    # expected_version is required: the command says which cursor it was issued against.
+    _, current = call("GET", f"{api}/replay/sessions/{session['id']}")
+    status, stepped = call(
+        "POST",
+        f"{api}/replay/sessions/{session['id']}/advance",
+        {"steps": 10, "expected_version": current["cursor"]["version"]},
+    )
     check("replay advanced", status == 200, f"as_of={stepped.get('cursor', stepped)!s:.120}")
     status, replay_analysis = call(
         "POST",

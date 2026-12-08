@@ -26,6 +26,9 @@ BASE = datetime(2026, 3, 2, 9, 0, tzinfo=UTC)
 
 FIXTURE_SYMBOL = "TEST_FIXTURE_FUT"
 
+GRID_TICK = Decimal("0.25")
+"""The price increment of the paper-trading fixture contract (``paper_contract``)."""
+
 HEADER = "open_time,open,high,low,close,volume"
 
 FACTOR = {Timeframe.M5: 1, Timeframe.M15: 3, Timeframe.H1: 12, Timeframe.D1: 288}
@@ -56,24 +59,38 @@ class Row:
         )
 
 
-def five_minute(count: int, *, start: datetime = BASE, base: str = "100") -> list[Row]:
+def five_minute(
+    count: int,
+    *,
+    start: datetime = BASE,
+    base: str = "100",
+    tick: Decimal | None = None,
+) -> list[Row]:
     """A deterministic 5M walk of ``count`` candles.
 
     The step cycles through a fixed pattern rather than drifting one way, so a
     long series stays in a plausible range and indicators have something to say.
+
+    By default every price moves in tenths, which a 0.25-tick contract cannot
+    quote. That is fine for tests that only read the bars, and wrong for any
+    test that feeds them to a paper position - the paper trader (rightly)
+    refuses a price off the product's tick grid. Pass ``tick`` to get the same
+    walk with every step and wick a whole number of ticks.
     """
     rows: list[Row] = []
     close = Decimal(base)
+    step = tick if tick is not None else Decimal("0.1")
+    wick = tick if tick is not None else Decimal("0.20")
     for index in range(count):
         opened = close
-        move = (Decimal((index * 7) % 13) - Decimal(6)) / Decimal(10)
+        move = (Decimal((index * 7) % 13) - Decimal(6)) * step
         close = opened + move
         rows.append(
             Row(
                 open_time=start + timedelta(minutes=5 * index),
                 open=opened,
-                high=max(opened, close) + Decimal("0.20"),
-                low=min(opened, close) - Decimal("0.20"),
+                high=max(opened, close) + wick,
+                low=min(opened, close) - wick,
                 close=close,
                 volume=Decimal(1000 + index),
             )
@@ -115,9 +132,10 @@ def dataset(
     timeframes: Sequence[Timeframe] = (Timeframe.M5, Timeframe.M15, Timeframe.H1),
     start: datetime = BASE,
     base: str = "100",
+    tick: Decimal | None = None,
 ) -> dict[Timeframe, str]:
     """One aligned multi-timeframe dataset as uploadable CSV text."""
-    rows = five_minute(count, start=start, base=base)
+    rows = five_minute(count, start=start, base=base, tick=tick)
     return {
         timeframe: csv_of(rows if timeframe is Timeframe.M5 else aggregate(rows, timeframe))
         for timeframe in timeframes

@@ -20,12 +20,13 @@ from sqlalchemy import text
 from app.adapters.persistence.database import Database
 from app.adapters.persistence.health import SqlAlchemyDatabaseHealth
 from app.core.config import Settings
+from tests.integration.paper_support import authorized_settings
 
 
 @pytest.fixture
 def integration_settings() -> Settings:
     """Settings built from the ambient environment."""
-    return Settings()
+    return authorized_settings()
 
 
 @pytest.fixture

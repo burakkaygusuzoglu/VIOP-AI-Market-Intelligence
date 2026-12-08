@@ -36,6 +36,7 @@ from app.domain.common.enums import Direction, Timeframe
 from app.domain.futures.contract import FuturesContract
 from app.domain.paper import SimulationPolicy, TargetSpec
 from app.domain.risk.sizing import AccountState, RiskMode, RiskPolicy
+from tests.db_safety import assert_disposable, check_settings
 from tests.factories_futures import FIXTURE_SYMBOL
 from tests.factories_paper import paper_contract
 
@@ -54,20 +55,46 @@ class FixedClock:
 
 
 async def require_database(settings: Settings) -> None:
+    """Skip when nothing is reachable; otherwise require an authorized database.
+
+    The marker check runs here, before the session migrates, because an
+    ``alembic upgrade`` rewrites the schema of whatever it is pointed at.
+    """
+    check_settings(settings)
     database = Database(settings.sqlalchemy_url)
     try:
         result = await SqlAlchemyDatabaseHealth(database, settings.safe_database_target).check()
+        if result.reachable:
+            await assert_disposable(database)
     finally:
         await database.dispose()
     if not result.reachable:
         pytest.skip(f"no PostgreSQL reachable at {settings.safe_database_target}")
 
 
-def migrate_to_head() -> None:
+def authorized_settings() -> Settings:
+    """``Settings()`` whose effective target passed the disposable-database checks.
+
+    Every integration test that needs settings takes them from here, never from
+    a bare ``Settings()``.
+    """
+    settings = Settings()
+    check_settings(settings)
+    return settings
+
+
+def migrate_to_head(settings: Settings) -> None:
+    """Migrate exactly the validated target - not whatever alembic would resolve.
+
+    Alembic's ``env.py`` reads settings itself, from its own working directory
+    and ``.env``, which can differ from this process. The validated URL is passed
+    explicitly so the two can never disagree.
+    """
+    check_settings(settings)
     completed = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],
         cwd=BACKEND,
-        env=dict(os.environ),
+        env={**os.environ, "DATABASE_URL": settings.sqlalchemy_url},
         capture_output=True,
         text=True,
         check=False,
@@ -85,7 +112,13 @@ async def truncate(database: Database) -> None:
     reason: a backtest run references the replay dataset it read, so leaving
     them out would make every test that truncates a dataset fail once any run
     exists.
+
+    **Refuses unless the engine really points at an authorized disposable test
+    database** (see ``tests/db_safety.py``). The check lives here, not in the
+    fixtures, so every caller - fixtures and the many tests that build their own
+    ``Database`` - is covered, and it runs before the statement is sent.
     """
+    await assert_disposable(database)
     async with database.engine.begin() as connection:
         await connection.execute(
             text(
@@ -168,11 +201,11 @@ STOP_ON_REST = (2, "103", "103.50", "97.50", "98")
 
 @pytest.fixture(scope="session")
 def migrated() -> Iterator[Settings]:
-    settings = Settings()
+    settings = authorized_settings()
     import asyncio
 
     asyncio.run(require_database(settings))
-    migrate_to_head()
+    migrate_to_head(settings)
     yield settings
 
 

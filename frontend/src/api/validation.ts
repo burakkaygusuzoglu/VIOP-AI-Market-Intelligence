@@ -134,17 +134,17 @@ export const documentSchema = z.object({
     data_end: z.string(),
     strategy_id: z.string(),
     strategy_version: z.string(),
-    strategy_parameters: z.record(z.string()),
-    simulation: z.record(z.string()),
-    risk: z.record(z.string()),
+    strategy_parameters: z.record(z.string(), z.string()),
+    simulation: z.record(z.string(), z.string()),
+    risk: z.record(z.string(), z.string()),
     plan: z.object({
       development: window,
       validation: window.nullable(),
       holdout: window,
     }),
-    run_fingerprints: z.record(z.string()),
-    run_ids: z.record(z.string()),
-    financial_metadata: z.record(z.string()),
+    run_fingerprints: z.record(z.string(), z.string()),
+    run_ids: z.record(z.string(), z.string()),
+    financial_metadata: z.record(z.string(), z.string()),
     evaluated_at: z.string(),
     runner_version: z.string(),
     rules_version: z.string(),
@@ -241,9 +241,17 @@ export const documentSchema = z.object({
   ),
   costs: z
     .object({
-      baseline: z.object({ name: z.string(), assumptions: z.record(z.string()), metrics: segment }),
+      baseline: z.object({
+        name: z.string(),
+        assumptions: z.record(z.string(), z.string()),
+        metrics: segment,
+      }),
       scenarios: z.array(
-        z.object({ name: z.string(), assumptions: z.record(z.string()), metrics: segment }),
+        z.object({
+          name: z.string(),
+          assumptions: z.record(z.string(), z.string()),
+          metrics: segment,
+        }),
       ),
       expectancy_change: z.array(z.tuple([z.string(), metric])),
       survives: z.array(z.tuple([z.string(), z.boolean().nullable()])),

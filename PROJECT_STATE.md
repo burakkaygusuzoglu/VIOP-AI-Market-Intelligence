@@ -17,7 +17,9 @@ conversation history.
   status. Record decisions; do not silently rewrite them. A later decision
   supersedes an earlier one by reference.
 
-Last updated: 2026-12-04 (v1.0.0 release candidate, awaiting human acceptance).
+Last updated: 2026-12-07 (independent-audit recovery §14 plus independent final
+acceptance §15, on top of the v1.0.0 release candidate `07c4885`; awaiting human
+review, nothing committed).
 
 > **Recovery note (2026-12-04).** This file was created during WP0 but was not
 > on disk when WP1 began, and it had never been committed. It was recreated
@@ -487,9 +489,9 @@ The manual equivalents are in the README under "Docker operation".
   - final human acceptance
   - GitHub CI on the committed changes
   - academic approval
-- **Accepted risk:** `zod` 3.x advisory GHSA-mrhx-c7xc-m3w5. Zod validates
-  only bounded loopback responses from this app's own backend; the fix is a
-  breaking zod 4 upgrade, deferred until after v1.0.0.
+- **Resolved 2026-12-06 (§14):** the `zod` advisory GHSA-mrhx-c7xc-m3w5 was fixed
+  by migrating to zod 4.6.7. Six dev-tooling advisories remain (vite/vitest
+  chain); they need breaking upgrades and are not in the production bundle.
 - **Human actions:**
   1. Run the acceptance checklist above.
   2. Commit WP0–WP6 together (one consistent commit), push, and confirm CI is
@@ -502,3 +504,125 @@ The manual equivalents are in the README under "Docker operation".
 - **Optional housekeeping:** the restore test left the database
   `viop_demo_restore_<time>` in the demo cluster (harmless; drop it only if
   wanted), and `backups/` holds one demo dump (git-ignored).
+
+---
+
+## 14. Independent-audit recovery (2026-12-06)
+
+Full record: [docs/audit_recovery_2026-12-06.md](docs/audit_recovery_2026-12-06.md)
+(defects, QA investigation, capability matrix, multi-asset boundaries, dependency
+audit). Everything below is **uncommitted** on top of `07c4885`.
+
+**Starting baseline.** `07c4885` "Finalize VIOP Intelligence v1.0.0". Remote CI at
+that commit: backend green (5,112 passed, 1 skipped), frontend red (Prettier on
+`frontend/index.html`), Docker red (`APP_DB_PASSWORD` unset in compose validation).
+An external (Codex) audit report was treated as evidence, not truth; each finding was
+re-checked against the code.
+
+**Fixed (all with regression tests, mutation-checked where marked in the record).**
+P0 disposable-database guard for integration tests; EMA periods honoured end to end;
+temporal RSI leak in `_facts`; off-grid simulated fills (admission of new inputs, no
+new rules version, stored ledgers unchanged); replay delayed-retry idempotency
+(`expected_version` now required); validation masking an unfinished sub-run; replay
+position-open retry (500 / 409 / cap); stated parameter base never compared; shadow
+fingerprint missing `required`; validation digest missing inputs; CI (Prettier,
+compose validation). Zod 3 → 4.6.7.
+
+**Verification (2026-12-06, local, Windows, Python 3.14.3 / Node 24.13.1).**
+
+| Gate | Result |
+| --- | --- |
+| Backend pytest (disposable tmpfs PostgreSQL 17, marker authorised) | **5258 passed, 0 failed, 0 skipped** (two full runs) |
+| ruff check / format --check | clean / 588 files formatted |
+| mypy `--platform linux` and `win32` | no issues, 575 files each |
+| import-linter | 53 contracts kept, 0 broken (run via `python -m importlinter.cli`; the venv's `lint-imports.exe` launcher is stale, points at a moved path and exits 1 silently) |
+| Frontend: prettier `format:check`, tsc, eslint, vitest, build | clean; **542 tests passed** |
+| Docker | both stacks rebuilt and healthy; no migration |
+| API walkthrough (demo + normal) | 19/19 |
+| Headless-Chromium smoke (3 viewports) | 16/16 |
+| `pip-audit requirements.lock` | no known vulnerabilities |
+| `npm audit --omit=dev` | 0 vulnerabilities (6 dev-tooling findings remain: vite/vitest chain) |
+
+One transient failure, `test_live_api.py::TestAnalysis::test_confirmed_analysis_is_historical_reused_and_trades_nothing`, occurred once while another job was
+loading the machine; it passed alone and in both full runs. Cause not identified; watch for it.
+
+**Not verified.** Remote CI on these changes (nothing is committed). The Linux
+`mypy`/pytest on a Linux runner. The remote CI's single skip is
+`test_windows_gets_a_selector_policy` (skips off Windows by design); on Windows nothing skips.
+
+**API contract change.** `POST /api/replay/sessions/{id}/advance` requires
+`expected_version`. New refusal codes: `EXPECTED_VERSION_REQUIRED`,
+`IDEMPOTENCY_CONFLICT` (advance), `SLIPPAGE_OFF_GRID`, `BAR_OFF_GRID`,
+`SUB_RUN_NOT_COMPLETED`, `PARAMETER_BASE_MISMATCH`. No migration. No existing database was
+modified; the throwaway test database (tmpfs, 127.0.0.1:55432) was the only target of
+destructive tests.
+
+**Human actions needed.**
+1. Review, then commit (one commit; suggested message in the final report) and push; confirm remote CI.
+2. To run integration tests on your own local `viop_test`, authorise it once on purpose:
+   `.\scripts\viop.ps1 test` (does this) or `python -m tests.db_safety authorize`.
+   Until then those tests **fail closed** by design. It has not been done for you.
+3. Decide on the remaining dev-tooling advisories (vite 8 / vitest 5 upgrades).
+
+**Resume point.** Superseded by §15.
+
+---
+
+## 15. Independent final technical acceptance (2026-12-07)
+
+Full record: [docs/audit_recovery_2026-12-06.md §8](docs/audit_recovery_2026-12-06.md).
+Still **uncommitted**, on top of `07c4885` together with §14.
+
+**Corrected in this pass (each with discriminating, mutation-checked tests).**
+- **G1 direct `alembic downgrade` guard.** `backend/alembic/env.py` refuses any
+  downgrade step inside the migration transaction unless the database carries the
+  disposable-test marker or `VIOP_ALLOW_DOWNGRADE=<its name>` is set deliberately.
+- **B3 future data quality changed past decisions.** Readings use the longest clean
+  prefix; earlier decisions are now independent of later defects. O(1–2) assessments.
+- **B2 AI context timestamp.** The synthesis context carries the response's own
+  `analysis_as_of` (coverage end). Phase 8 baseline untouched; the moved
+  `synthesis.context_digest` values are exact-value entries in
+  `phase8_corrections.json`, proven to be the only change.
+- **H1 historical results.** Runner `backtest-runner/v2`; validation digest includes the
+  runner; a run's runner is derived from its fingerprint at read time
+  (`runner_version`, `current_runner` on the run API; the Backtest screen labels an
+  earlier-runner run). No migration; no stored row changed.
+- **T1** broad `pytest.raises(Exception)` replaced by exact types where they guard
+  money or append-only guarantees.
+
+**Re-verified, no change needed.** P0 guard paths; P1-a…d; D1; D2/D3; A1–A3 (A3's
+"default digest unchanged" is superseded on purpose by H1); CI Prettier and compose
+gates; Zod 4 runtime behaviour; replay idempotency suites; paper admission on every
+new execution path (rebuilds use the original engine; demo ledgers all on grid,
+normal has no positions).
+
+**Gates (local, Windows).**
+
+| Gate | Result |
+| --- | --- |
+| Backend pytest on a throwaway marked PostgreSQL (127.0.0.1:55433) | **5281 passed, 0 failed, 0 skipped** |
+| ruff check / format | clean / 591 files |
+| mypy linux / win32 | no issues, 578 files each |
+| import-linter | 53 kept, 0 broken |
+| Phase 8 goldens | 192 passed; baseline file unmodified |
+| Frontend `npm ci`, prettier, tsc, eslint, vitest, build | all clean; **545 tests** |
+| Compose config, both stacks, CI env without `.env` | valid; refuses without secrets |
+| Images | both stacks rebuilt; all 6 services healthy; volumes preserved |
+| Migrations | `viop` and `viop_demo` at head `0010_strategy_validation`; none added |
+| Runtime roles | `viop_app`/`viop_demo_app`: no superuser/CREATE/ownership, no `alembic_version` write |
+| Isolation | demo backend resolves only its own DB; normal DB unreachable from it |
+| Walkthrough / browser smoke | 19/19 / 16/16 (on the final build) |
+| `npm audit --omit=dev` / `pip-audit` | 0 / no known vulnerabilities |
+
+**Not verified.** Remote CI (nothing committed). Linux-runner execution.
+
+**Residual risks.** Six dev-only advisories (vite 5 / vitest 2 chain) with no
+compatible fix; they reach developers running `npm run dev`, not the shipped nginx
+image, and localhost binding does not remove that. The walkthrough appended new
+synthetic records to the demo database (by design). No real-market profitability
+is demonstrated; Vision/Synthesis remain unverified against a real API.
+
+**Human actions.** Review; commit and push; confirm remote CI; decide on the
+vite 8 / vitest 5 upgrade as a separate change; the §13 actions still apply.
+
+**Resume point.** Human review of this change set only. Do not start a new work package.

@@ -27,7 +27,7 @@ from app.application.replay.service import ReplayService, ReplayServiceError
 from app.domain.common.enums import Direction, Timeframe
 from app.domain.paper import SimulationPolicy, TargetSpec
 from app.domain.risk.sizing import AccountState, RiskMode, RiskPolicy
-from tests.factories_replay import BASE, dataset, five_minute
+from tests.factories_replay import BASE, GRID_TICK, dataset, five_minute
 from tests.integration.paper_support import BASE_COMMAND
 from tests.integration.paper_support import create_command as paper_command
 from tests.integration.paper_support import service as paper_service
@@ -448,7 +448,7 @@ class TestAnalysisPrefixIdentity:
 
         monkeypatch.setattr(replay_module, "run_analysis", capturing)
 
-        content = dataset(288)
+        content = dataset(288, tick=GRID_TICK)
         service = replay_service(database)
         session, _ = await service.create(
             create_command("own-prefix-0000001", content=content, replay_start=START)
@@ -485,8 +485,8 @@ class TestAnalysisPrefixIdentity:
         monkeypatch.setattr(replay_module, "run_analysis", capturing)
 
         service = replay_service(database)
-        plain = dataset(288)
-        rows = five_minute(288)
+        plain = dataset(288, tick=GRID_TICK)
+        rows = five_minute(288, tick=GRID_TICK)
         rows[250] = type(rows[250])(
             open_time=rows[250].open_time,
             open=rows[250].open,
@@ -529,7 +529,7 @@ class TestAnalysisPrefixIdentity:
         from tests.factories_replay import aggregate, csv_of
 
         service = replay_service(database)
-        rows = five_minute(288)
+        rows = five_minute(288, tick=GRID_TICK)
         rows[10] = type(rows[10])(
             open_time=rows[10].open_time,
             open=rows[10].open,
@@ -543,7 +543,7 @@ class TestAnalysisPrefixIdentity:
             Timeframe.M15: csv_of(aggregate(rows, Timeframe.M15)),
             Timeframe.H1: csv_of(aggregate(rows, Timeframe.H1)),
         }
-        for index, content in enumerate((dataset(288), altered)):
+        for index, content in enumerate((dataset(288, tick=GRID_TICK), altered)):
             session, _ = await service.create(
                 create_command(f"own-prefix-000200{index}", content=content, replay_start=START)
             )

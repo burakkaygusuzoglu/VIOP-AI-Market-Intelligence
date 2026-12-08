@@ -59,6 +59,7 @@ from app.application.validation.service import (
     ValidationRequest,
 )
 from app.core.config import Settings
+from app.domain.backtest.run import RunStatus
 from app.domain.backtest.strategies.ema_crossover import (
     IDENTIFIER,
     VERSION,
@@ -701,3 +702,43 @@ class TestTheProductionComposition:
                 assert await scalar(db, count) == 0
         finally:
             await db.dispose()
+
+
+class _ReturnsAnUnfinishedRun:
+    """The runner as it behaves when an attempt key already holds an unfinished run.
+
+    ``BacktestRunner.run`` answers a known attempt key with the run it already
+    stores, whatever its status. This reproduces that answer on a real, completed
+    run so that nothing else about the composition changes.
+    """
+
+    def __init__(self, inner: BacktestRunner, status: RunStatus) -> None:
+        self._inner = inner
+        self._status = status
+
+    async def run(self, request: Any) -> Any:
+        stored = await self._inner.run(request)
+        failed = self._status is RunStatus.FAILED
+        return replace(
+            stored,
+            status=self._status,
+            result=None,
+            failure_code="SIMULATED_INTERRUPTION" if failed else None,
+            failure_reason="an earlier attempt stopped" if failed else None,
+        )
+
+
+class TestASubRunThatNeverFinishedIsNotZeroTrades:
+    @pytest.mark.parametrize("status", [RunStatus.PENDING, RunStatus.RUNNING, RunStatus.FAILED])
+    async def test_validation_refuses_instead_of_reporting_an_empty_segment(
+        self, database: Database, status: RunStatus
+    ) -> None:
+        dataset_id = await seeded(database)
+        unfinished = _ReturnsAnUnfinishedRun(runner(database), status)
+
+        with pytest.raises(ValidationError) as refused:
+            await service(database, unfinished).publish(request(dataset_id))  # type: ignore[arg-type]
+
+        assert refused.value.code == "SUB_RUN_NOT_COMPLETED"
+        assert status.value in refused.value.detail
+        assert await scalar(database, COUNT_RESULTS) == 0, "nothing may be published"

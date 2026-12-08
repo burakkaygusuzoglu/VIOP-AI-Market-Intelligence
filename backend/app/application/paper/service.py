@@ -63,14 +63,13 @@ from app.domain.paper import (
     SimulationPolicy,
     SimulationPolicyError,
     TargetSpec,
-    apply_observation,
     cancel,
     move_stop_to_breakeven,
-    open_position,
     rebuild,
     request_close,
     unrealized_gross,
 )
+from app.domain.paper.admission import apply_new_observation, open_new_position
 from app.domain.risk.sizing import (
     AccountState,
     PositionSizing,
@@ -188,7 +187,7 @@ class PaperTradingService:
     async def create(self, command: CreatePaperPosition) -> PositionView:
         key = _validated_key(command.idempotency_key)
         fingerprint = _fingerprint(command)
-        position_id = "PP-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
+        position_id = position_id_for_key(key)
 
         async with self._store.unit_of_work() as work:
             existing = await work.find_by_idempotency_key(key)
@@ -207,7 +206,7 @@ class PaperTradingService:
             sizing = self._size(command, product)
             spec = self._spec(command, position_id)
             try:
-                position = open_position(spec, RiskApproval.from_sizing(sizing), product)
+                position = open_new_position(spec, RiskApproval.from_sizing(sizing), product)
             except PaperRefusalError as error:
                 raise PaperServiceError(
                     PaperErrorKind.REFUSED, error.code.value, error.reason
@@ -489,7 +488,7 @@ class PaperTradingService:
 
 def _observation(bar: Candle, product: ProductPolicy) -> Callable[[PaperPosition], PaperPosition]:
     def apply(position: PaperPosition) -> PaperPosition:
-        return apply_observation(position, bar, product)
+        return apply_new_observation(position, bar, product)
 
     return apply
 
@@ -516,6 +515,15 @@ def _project(position: PaperPosition, product: ProductPolicy) -> PositionProject
         rules_version=position.spec.policy.rules_version,
         event_count=len(position.events),
     )
+
+
+def position_id_for_key(key: str) -> str:
+    """The id a position created under ``key`` has - a pure function of the key.
+
+    Public so that a caller holding a retry can ask "is this key already a
+    position?" without re-deriving the scheme. The key is validated first.
+    """
+    return "PP-" + hashlib.sha256(_validated_key(key).encode("utf-8")).hexdigest()[:24]
 
 
 def _validated_key(key: str) -> str:

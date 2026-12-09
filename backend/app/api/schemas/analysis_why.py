@@ -42,10 +42,15 @@ from app.api.schemas.analysis import (
     WhyReasonResponse,
 )
 from app.application.analysis.orchestrator import AnalysisOutcome
+from app.application.presentation.terms import Locale
 from app.application.presentation.why import (
+    UNTRANSLATED,
     Explanation,
     Reason,
     WhyTopic,
+    rendering_locale,
+    say,
+    untranslated,
     why_contradiction,
     why_direction,
     why_entry_quality,
@@ -145,19 +150,61 @@ def _bounded_reasons(reasons: tuple[Reason, ...]) -> tuple[Reason, ...]:
 
 def build_why(outcome: AnalysisOutcome) -> tuple[WhyExplanationResponse, ...]:
     """Explain every conclusion this analysis actually reached."""
+    return tuple(_render(item) for item in _explanations(outcome))
+
+
+def build_why_translations(outcome: AnalysisOutcome) -> dict[str, str]:
+    """English Why sentence -> its Turkish rendering, for this analysis only.
+
+    The same finished outcome is explained a second time under the Turkish
+    rendering locale, and the two renderings are paired position by position:
+    the engine walks the same breakdown in the same order whichever language it
+    writes, so the n-th sentence of one is the n-th sentence of the other. A
+    sentence carrying domain prose (marked `UNTRANSLATED`) is left out, so the
+    reader sees it whole in English rather than half-translated.
+
+    The English response is not touched: this table is additive, and nothing
+    that hashes or identifies the analysis ever reads it.
+    """
+    english = _explanations(outcome)
+    with rendering_locale(Locale.TR):
+        turkish = _explanations(outcome)
+
+    table: dict[str, str] = {}
+    if [item.topic for item in english] != [item.topic for item in turkish]:
+        return table  # pragma: no cover - both renderings walk one breakdown
+
+    def pair(source: str, target: str) -> None:
+        if source and target and source != target and UNTRANSLATED not in target:
+            table.setdefault(source, target)
+
+    for en, tr in zip(english, turkish, strict=True):
+        pair(en.subject, tr.subject)
+        pair(en.unavailable_reason, tr.unavailable_reason)
+        for en_reason, tr_reason in zip(
+            _bounded_reasons(en.reasons), _bounded_reasons(tr.reasons), strict=True
+        ):
+            pair(en_reason.beginner, tr_reason.beginner)
+            pair(en_reason.pro, tr_reason.pro)
+    return table
+
+
+def _explanations(outcome: AnalysisOutcome) -> list[Explanation]:
+    """Every explanation of this outcome, in the active rendering locale."""
     analysis = outcome.analysis
     explanations: list[Explanation] = []
 
     if analysis is None:
-        return (
-            _render(
-                Explanation.unavailable(
-                    WhyTopic.SCENARIO_STATE,
-                    "Analysis",
+        return [
+            Explanation.unavailable(
+                WhyTopic.SCENARIO_STATE,
+                say("Analysis", "Analiz"),
+                say(
                     "No timeframe passed validation, so there is no result to explain.",
-                )
-            ),
-        )
+                    "Hiçbir zaman dilimi doğrulamadan geçmedi; açıklanacak bir sonuç yok.",
+                ),
+            )
+        ]
 
     # Directional evidence, both ways. Explaining only the "leading" case would
     # be the presentation layer picking a side.
@@ -187,7 +234,7 @@ def build_why(outcome: AnalysisOutcome) -> tuple[WhyExplanationResponse, ...]:
             explanations.append(why_no_trade_block(assessment))
             break
 
-    return tuple(_render(item) for item in _deduplicate(explanations))
+    return _deduplicate(explanations)
 
 
 def _zone_explanations(outcome: AnalysisOutcome) -> list[Explanation]:
@@ -226,8 +273,14 @@ def _sizing_explanation(outcome: AnalysisOutcome) -> Explanation:
         return why_position_size(sizing)
 
     reasons = outcome.risk.unavailable_reasons
-    detail = " ".join(reasons) if reasons else "Position size was not calculated."
-    return Explanation.unavailable(WhyTopic.POSITION_SIZE, "Position size", detail)
+    detail = (
+        untranslated(" ".join(reasons))
+        if reasons
+        else say("Position size was not calculated.", "Pozisyon büyüklüğü hesaplanmadı.")
+    )
+    return Explanation.unavailable(
+        WhyTopic.POSITION_SIZE, say("Position size", "Pozisyon büyüklüğü"), detail
+    )
 
 
 def _deduplicate(explanations: list[Explanation]) -> list[Explanation]:
@@ -240,7 +293,7 @@ def _deduplicate(explanations: list[Explanation]) -> list[Explanation]:
     seen: set[tuple[str, str]] = set()
     unique: list[Explanation] = []
     for item in explanations:
-        key = (item.topic.value, item.subject)
+        key = (item.topic.value, item.subject.replace(UNTRANSLATED, ""))
         if key in seen:
             continue
         seen.add(key)

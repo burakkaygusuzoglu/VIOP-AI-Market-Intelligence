@@ -6,6 +6,9 @@ import { delayForSpeed, isNewerThan, toChartSeries, windowOf } from '../domain/r
 import { ReplayScreen } from '../screens/Replay';
 import { candle, listDto, replayDto, stepDto, steppedDto } from '../test/replayDto';
 import { ReplayControls } from './ReplayControls';
+import { DeploymentContext } from './deploymentContext';
+import { setActiveLocale } from '../i18n/locale';
+import { englishLeftovers, renderTr } from '../test/i18n';
 
 /**
  * The replay UI (Phase 11).
@@ -156,7 +159,7 @@ describe('a late answer cannot move the clock backwards', () => {
 
     render(<ReplayScreen mode="PRO" onBack={() => {}} />);
     await userEvent.click(await screen.findByRole('button', { name: /TEST_FIXTURE_FUT/ }));
-    const step = await screen.findByRole('button', { name: 'STEP ONE CANDLE' });
+    const step = await screen.findByRole('button', { name: 'Step one candle' });
 
     await userEvent.click(step);
     await userEvent.click(step);
@@ -198,7 +201,7 @@ describe('playback speed is presentation only', () => {
 
   it('offers pause as stopping the commands, not the market', async () => {
     const { props } = controls({ playing: true });
-    await userEvent.click(screen.getByRole('button', { name: 'PAUSE' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(props.onPause).toHaveBeenCalledOnce();
     expect(props.onStep).not.toHaveBeenCalled();
   });
@@ -236,8 +239,8 @@ describe('the end of a dataset is stated, not hidden', () => {
   it('disables stepping and explains that replay is forward only', () => {
     controls({ atEnd: true });
 
-    expect(screen.getByRole('button', { name: 'STEP ONE CANDLE' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'PLAY' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Step one candle' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
     expect(screen.getByRole('status')).toHaveTextContent(/only moves forward/);
   });
 
@@ -247,7 +250,7 @@ describe('the end of a dataset is stated, not hidden', () => {
 
     await userEvent.clear(input);
     await userEvent.type(input, '5000');
-    await userEvent.click(screen.getByRole('button', { name: /^STEP [0-9]+ CANDLES$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Step [0-9]+ candles$/ }));
 
     expect(props.onStep).toHaveBeenCalledWith(50);
   });
@@ -257,7 +260,7 @@ describe('analysis is user-triggered', () => {
   it('offers analysis as a button and says stepping does not run one', () => {
     controls();
 
-    expect(screen.getByRole('button', { name: 'ANALYSE THIS MOMENT' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Analyse this moment' })).toBeEnabled();
     expect(screen.getByText(/stepping forward produces no analysis by itself/)).toBeVisible();
   });
 
@@ -271,7 +274,7 @@ describe('analysis is user-triggered', () => {
 
     render(<ReplayScreen mode="BEGINNER" onBack={() => {}} />);
     await userEvent.click(await screen.findByRole('button', { name: /TEST_FIXTURE_FUT/ }));
-    await userEvent.click(await screen.findByRole('button', { name: 'STEP ONE CANDLE' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Step one candle' }));
 
     await waitFor(() => expect(calls.some((call) => call.url.includes('/advance'))).toBe(true));
     expect(calls.some((call) => call.url.includes('/analysis'))).toBe(false);
@@ -287,7 +290,7 @@ describe('it is visibly a simulation of the past', () => {
     render(<ReplayScreen mode="BEGINNER" onBack={() => {}} />);
 
     const banner = screen.getByRole('note', { name: 'Simulation notice' });
-    expect(banner).toHaveTextContent('SIMULATION');
+    expect(banner).toHaveTextContent(/simulation/i);
     expect(banner).toHaveTextContent(/No real order is created/);
   });
 
@@ -385,7 +388,7 @@ describe('accessibility foundation', () => {
     await userEvent.tab();
     expect(document.activeElement?.tagName).toBe('BUTTON');
 
-    screen.getByRole('button', { name: 'STEP ONE CANDLE' }).focus();
+    screen.getByRole('button', { name: 'Step one candle' }).focus();
     await userEvent.keyboard('{Enter}');
     expect(props.onStep).toHaveBeenCalledWith(1);
   });
@@ -438,5 +441,62 @@ describe('accessibility foundation', () => {
     const table = await screen.findByRole('table');
     expect(table.parentElement?.className).toContain('replay-table__scroll');
     expect(container.querySelectorAll('.replay-table__scroll').length).toBeGreaterThan(0);
+  });
+});
+
+describe('in Turkish', () => {
+  afterEach(() => setActiveLocale('en'));
+
+  it('renders the list, the form and an open session without English leftovers', async () => {
+    stubFetch((url) =>
+      url.endsWith('/positions')
+        ? jsonResponse([])
+        : url.includes('RS-')
+          ? jsonResponse(replayDto())
+          : jsonResponse(listDto([replayDto()])),
+    );
+    const { container } = renderTr(<ReplayScreen mode="PRO" onBack={() => {}} />);
+    expect(screen.getByRole('note', { name: 'Simülasyon uyarısı' })).toHaveTextContent(
+      /Gerçek emir oluşturulmaz/,
+    );
+    expect(await screen.findByRole('button', { name: /TEST_FIXTURE_FUT/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Oturumu başlat' })).toBeDisabled();
+    expect(englishLeftovers(container)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: /TEST_FIXTURE_FUT/ }));
+    expect(await screen.findByRole('button', { name: 'Bir mum ilerle' })).toBeEnabled();
+    expect(screen.getByRole('region', { name: 'Geçmiş piyasa zamanı' })).toBeInTheDocument();
+    expect(screen.getByText('Hazır')).toBeInTheDocument();
+    expect(englishLeftovers(container)).toEqual([]);
+  });
+
+  it('describes the data as synthetic in the Research Demo, not as user uploads', async () => {
+    stubFetch((url) =>
+      url.endsWith('/positions')
+        ? jsonResponse([])
+        : url.includes('RS-')
+          ? jsonResponse(replayDto())
+          : jsonResponse(listDto([replayDto()])),
+    );
+    render(
+      <DeploymentContext.Provider
+        value={{
+          kind: 'demo',
+          info: {
+            mode: 'RESEARCH_DEMO',
+            synthetic_data: true,
+            trust_policy: 'RESEARCH_DEMO',
+            synthetic_symbols: ['SYNTH-IDX'],
+            disclosure: null,
+            limitations: [],
+          },
+        }}
+      >
+        <ReplayScreen mode="BEGINNER" onBack={() => {}} />
+      </DeploymentContext.Provider>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /TEST_FIXTURE_FUT/ }));
+    expect(await screen.findByText(/historical dataset in the Research Demo/)).toBeInTheDocument();
+    expect(screen.queryByText(/user-uploaded/)).toBeNull();
   });
 });

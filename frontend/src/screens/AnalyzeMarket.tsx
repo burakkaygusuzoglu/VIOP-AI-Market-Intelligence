@@ -1,8 +1,13 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import type { AnalysisRequestPayload } from '../api/analysis';
+import { fetchDemoSample } from '../api/demoSamples';
 import { ScreenshotSlots } from '../components/ScreenshotSlots';
 import { capability } from '../domain/capabilities';
+import { parseLocalizedDecimal } from '../format/input';
+import { useT } from '../i18n';
 import './AnalyzeMarket.css';
+import { FileField } from '../components/FileField';
+import { useDeployment } from '../components/deploymentContext';
 
 /**
  * The input screen (§27).
@@ -22,10 +27,10 @@ import './AnalyzeMarket.css';
  */
 
 const TIMEFRAMES = [
-  { code: '1D', role: 'Regime' },
-  { code: '1H', role: 'Bias' },
-  { code: '15M', role: 'Setup' },
-  { code: '5M', role: 'Entry' },
+  { code: '1D', role: 'REGIME' },
+  { code: '1H', role: 'BIAS' },
+  { code: '15M', role: 'SETUP' },
+  { code: '5M', role: 'ENTRY' },
 ] as const;
 
 type TimeframeCode = (typeof TIMEFRAMES)[number]['code'];
@@ -59,16 +64,37 @@ export interface AnalyzeMarketProps {
   readonly onAnalyse: (payload: AnalysisRequestPayload) => void;
   readonly onCancel?: (() => void) | undefined;
   readonly busy: boolean;
+  /** Already written in the active language by the caller. */
   readonly error: string | null;
 }
 
+type DecimalField = 'equity' | 'risk' | 'entry' | 'stop';
+
+/**
+ * A typed amount read in the active language (`12.450,75` in Turkish,
+ * `12,450.75` in English) into the canonical string the API takes. Empty is
+ * "not given"; text that is not unambiguously a number is `invalid`, and the
+ * form refuses to submit rather than guessing.
+ */
+function readDecimal(text: string): { value: string | null; invalid: boolean } {
+  if (text.trim() === '') return { value: null, invalid: false };
+  const value = parseLocalizedDecimal(text);
+  return { value, invalid: value === null };
+}
+
 export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarketProps) {
+  const t = useT();
+  const f = t.analysis.form;
   const symbolId = useId();
+  const symbolHintId = useId();
   const equityId = useId();
   const currencyId = useId();
+  const currencyHintId = useId();
   const riskId = useId();
+  const riskHintId = useId();
   const entryId = useId();
   const stopId = useId();
+  const errorIdBase = useId();
 
   const [symbol, setSymbol] = useState('');
   const [files, setFiles] = useState<Partial<Record<TimeframeCode, FileEntry>>>({});
@@ -77,14 +103,54 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
   const [fixedRisk, setFixedRisk] = useState('');
   const [entry, setEntry] = useState('');
   const [stop, setStop] = useState('');
-  const [readError, setReadError] = useState<string | null>(null);
+  const [readError, setReadError] = useState<TimeframeCode | null>(null);
+  const [touched, setTouched] = useState<Partial<Record<DecimalField, boolean>>>({});
+  const [attempted, setAttempted] = useState(false);
+  const deployment = useDeployment();
+  const [sample, setSample] = useState<
+    | { readonly state: 'idle' | 'loading' | 'failed' }
+    | { readonly state: 'loaded'; readonly symbol: string }
+  >({ state: 'idle' });
+
+  // Research Demo only: fill the form with the demo's own bundled CSVs. It
+  // only fills fields - the user still reviews and presses Analyse, so no
+  // analysis, position or research run is ever started automatically.
+  const loadSample = useCallback(async (sampleSymbol: string) => {
+    setSample({ state: 'loading' });
+    try {
+      const loaded = await Promise.all(
+        (['1D', '1H'] as const).map(
+          async (code) => [code, await fetchDemoSample(sampleSymbol, code)] as const,
+        ),
+      );
+      setFiles(Object.fromEntries(loaded));
+      setSymbol(sampleSymbol);
+      setEquity('100000');
+      setFixedRisk('1000');
+      setEntry('');
+      setStop('');
+      setReadError(null);
+      setSample({ state: 'loaded', symbol: sampleSymbol });
+    } catch {
+      setSample({ state: 'failed' });
+    }
+  }, []);
 
   const vision = capability('screenshot-analysis');
   const synthesis = capability('synthesis');
 
+  const decimals = {
+    equity: readDecimal(equity),
+    risk: readDecimal(fixedRisk),
+    entry: readDecimal(entry),
+    stop: readDecimal(stop),
+  };
+  const anyInvalid = Object.values(decimals).some((item) => item.invalid);
+
   const supplied = TIMEFRAMES.filter((item) => files[item.code]);
   const missing = TIMEFRAMES.filter((item) => !files[item.code]);
-  const canSubmit = symbol.trim().length > 0 && supplied.length > 0 && !busy;
+  const ready = symbol.trim().length > 0 && supplied.length > 0;
+  const canSubmit = ready && !busy;
 
   const readFile = useCallback(async (code: TimeframeCode, file: File) => {
     setReadError(null);
@@ -95,7 +161,7 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
       const rows = Math.max(content.trim().split('\n').length - 1, 0);
       setFiles((current) => ({ ...current, [code]: { name: file.name, content, rows } }));
     } catch {
-      setReadError(`The ${code} file could not be read.`);
+      setReadError(code);
     }
   }, []);
 
@@ -107,8 +173,14 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
     );
   }, []);
 
+  // The request is built from canonical decimals, so its shape and values are
+  // the same whichever language the numbers were typed in.
   const payload = useMemo((): AnalysisRequestPayload => {
-    const base: AnalysisRequestPayload = {
+    const equityValue = decimals.equity.value;
+    const riskValue = decimals.risk.value;
+    const entryValue = decimals.entry.value;
+    const stopValue = decimals.stop.value;
+    return {
       symbol: symbol.trim(),
       datasets: supplied.map((item) => {
         const file = files[item.code];
@@ -118,78 +190,148 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
           source_name: file?.name ?? item.code,
         };
       }),
-      ...(equity.trim()
+      ...(equityValue
         ? {
             account: {
-              equity: equity.trim(),
+              equity: equityValue,
               used_margin: '0',
               ...(currency.trim() ? { currency: currency.trim().toUpperCase() } : {}),
             },
           }
         : {}),
-      ...(fixedRisk.trim() ? { risk: { mode: 'FIXED', fixed_risk: fixedRisk.trim() } } : {}),
-      ...(entry.trim() ? { entry_price: entry.trim() } : {}),
-      ...(stop.trim() ? { stop_price: stop.trim() } : {}),
+      ...(riskValue ? { risk: { mode: 'FIXED', fixed_risk: riskValue } } : {}),
+      ...(entryValue ? { entry_price: entryValue } : {}),
+      ...(stopValue ? { stop_price: stopValue } : {}),
     };
-    return base;
-  }, [symbol, supplied, files, equity, currency, fixedRisk, entry, stop]);
+  }, [
+    symbol,
+    supplied,
+    files,
+    currency,
+    decimals.equity.value,
+    decimals.risk.value,
+    decimals.entry.value,
+    decimals.stop.value,
+  ]);
+
+  const showInvalid = (field: DecimalField) =>
+    decimals[field].invalid && (touched[field] === true || attempted);
+
+  const decimalInput = (
+    field: DecimalField,
+    id: string,
+    label: string,
+    value: string,
+    set: (next: string) => void,
+    hintId?: string,
+  ) => {
+    const errorId = `${errorIdBase}-${field}`;
+    const invalid = showInvalid(field);
+    const describedBy = [hintId, invalid ? errorId : undefined].filter(Boolean).join(' ');
+    return (
+      <>
+        <input
+          id={id}
+          value={value}
+          onChange={(event) => set(event.target.value)}
+          onBlur={() => setTouched((current) => ({ ...current, [field]: true }))}
+          inputMode="decimal"
+          autoComplete="off"
+          aria-invalid={invalid || undefined}
+          {...(describedBy ? { 'aria-describedby': describedBy } : {})}
+        />
+        {invalid && (
+          <p className="analyze__field-error" id={errorId}>
+            {f.invalidNumber(label)}
+          </p>
+        )}
+      </>
+    );
+  };
+
+  const riskInputs = decimals.entry.value && decimals.stop.value && decimals.equity.value;
 
   return (
     <section className="analyze" aria-labelledby="analyze-heading">
       <h2 className="analyze__heading" id="analyze-heading">
-        Market Analysis
+        {f.title}
       </h2>
-      <p className="analyze__intro">
-        Upload your own historical OHLCV data. The analysis is computed from the data you supply by
-        deterministic engines; the system never downloads market data on your behalf.
-      </p>
+      <p className="analyze__intro">{f.intro}</p>
+
+      {deployment.kind === 'demo' && (
+        <section className="analyze__sample" aria-labelledby={`${symbolId}-sample`}>
+          <h3 id={`${symbolId}-sample`}>{f.sample.title}</h3>
+          <p>{f.sample.body}</p>
+          <div className="analyze__sample-actions">
+            {['SYNTH-IDX', 'SYNTH-FX'].map((item) => (
+              <button
+                key={item}
+                type="button"
+                disabled={sample.state === 'loading' || busy}
+                onClick={() => void loadSample(item)}
+              >
+                {f.sample.load(item)}
+              </button>
+            ))}
+          </div>
+          <p className="analyze__sample-status" role="status">
+            {sample.state === 'loading'
+              ? f.sample.loading
+              : sample.state === 'loaded'
+                ? f.sample.loaded(sample.symbol)
+                : sample.state === 'failed'
+                  ? f.sample.failed
+                  : ''}
+          </p>
+        </section>
+      )}
 
       <form
         className="analyze__form"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (canSubmit) onAnalyse(payload);
+          setAttempted(true);
+          if (canSubmit && !anyInvalid) onAnalyse(payload);
         }}
       >
         <fieldset className="analyze__section">
-          <legend>1. Instrument</legend>
-          <label htmlFor={symbolId}>Contract / symbol</label>
+          <legend>{f.instrumentLegend}</legend>
+          <label htmlFor={symbolId}>{f.symbolLabel}</label>
           <input
             id={symbolId}
             value={symbol}
             onChange={(event) => setSymbol(event.target.value)}
             maxLength={64}
             autoComplete="off"
+            aria-describedby={symbolHintId}
             required
           />
           {/* §10: typing a code does not make it verified metadata. Said here,
               before submission, not discovered in the risk panel afterwards. */}
-          <p className="analyze__note">
-            The code you type <strong>is not verified contract metadata</strong>. Unless the
-            multiplier, tick size and margin come from a verified provider, calculations that depend
-            on them are not performed.
+          <p className="analyze__note" id={symbolHintId}>
+            {f.symbolHint}
           </p>
         </fieldset>
 
         <fieldset className="analyze__section">
-          <legend>2. Timeframe data</legend>
+          <legend>{f.dataLegend}</legend>
           <p className="analyze__note">
-            CSV columns: <code>open_time,open,high,low,close,volume</code>. A missing timeframe{' '}
-            <strong>is not treated as neutral</strong>; it is reported as missing.
+            {f.dataHintBefore} <code>open_time,open,high,low,close,volume</code>. {f.dataHintAfter}
           </p>
           <ul className="analyze__timeframes">
             {TIMEFRAMES.map((item) => {
               const file = files[item.code];
+              const role = t.analysis.roles[item.role];
               return (
                 <li key={item.code} className="analyze__timeframe">
                   <div className="analyze__timeframe-label">
                     <strong>{item.code}</strong>
-                    <span>{item.role}</span>
+                    <span>{role}</span>
                   </div>
-                  <input
-                    type="file"
+                  <FileField
                     accept=".csv,text/csv"
-                    aria-label={`${item.code} (${item.role}) CSV file`}
+                    aria-label={f.fileAria(item.code, role)}
                     onChange={(event) => {
                       const chosen = event.target.files?.[0];
                       if (chosen) void readFile(item.code, chosen);
@@ -199,14 +341,16 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
                     <span className="analyze__file">
                       {/* Rendered as text. A filename is user-controlled and
                           never interpolated into markup (§36). */}
-                      <span className="analyze__file-name">{file.name}</span>
-                      <span className="analyze__file-rows">~{file.rows} rows</span>
+                      <span className="analyze__file-name" data-i18n-exempt>
+                        {file.name}
+                      </span>
+                      <span className="analyze__file-rows">{f.rows(file.rows)}</span>
                       <button type="button" onClick={() => clear(item.code)}>
-                        Remove
+                        {f.remove}
                       </button>
                     </span>
                   ) : (
-                    <span className="analyze__file analyze__file--empty">No file selected</span>
+                    <span className="analyze__file analyze__file--empty">{f.noFile}</span>
                   )}
                 </li>
               );
@@ -215,20 +359,15 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
         </fieldset>
 
         <fieldset className="analyze__section">
-          <legend>3. Account and risk (optional)</legend>
+          <legend>{f.accountLegend}</legend>
+          <p className="analyze__note">{f.accountHint}</p>
           <div className="analyze__grid">
             <div>
-              <label htmlFor={equityId}>Account balance</label>
-              <input
-                id={equityId}
-                value={equity}
-                onChange={(event) => setEquity(event.target.value)}
-                inputMode="decimal"
-                autoComplete="off"
-              />
+              <label htmlFor={equityId}>{f.equityLabel}</label>
+              {decimalInput('equity', equityId, f.equityLabel, equity, setEquity)}
             </div>
             <div>
-              <label htmlFor={currencyId}>Currency</label>
+              <label htmlFor={currencyId}>{f.currencyLabel}</label>
               <input
                 id={currencyId}
                 value={currency}
@@ -236,88 +375,67 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
                 maxLength={3}
                 placeholder="TRY"
                 autoComplete="off"
+                aria-describedby={currencyHintId}
               />
+              <p className="analyze__hint" id={currencyHintId}>
+                {f.currencyHint}
+              </p>
             </div>
             <div>
-              <label htmlFor={riskId}>Risk per trade</label>
-              <input
-                id={riskId}
-                value={fixedRisk}
-                onChange={(event) => setFixedRisk(event.target.value)}
-                inputMode="decimal"
-                autoComplete="off"
-              />
+              <label htmlFor={riskId}>{f.riskLabel}</label>
+              {decimalInput('risk', riskId, f.riskLabel, fixedRisk, setFixedRisk, riskHintId)}
+              <p className="analyze__hint" id={riskHintId}>
+                {f.riskHint}
+              </p>
             </div>
             <div>
-              <label htmlFor={entryId}>Planned entry</label>
-              <input
-                id={entryId}
-                value={entry}
-                onChange={(event) => setEntry(event.target.value)}
-                inputMode="decimal"
-                autoComplete="off"
-              />
+              <label htmlFor={entryId}>{f.entryLabel}</label>
+              {decimalInput('entry', entryId, f.entryLabel, entry, setEntry)}
             </div>
             <div>
-              <label htmlFor={stopId}>Stop</label>
-              <input
-                id={stopId}
-                value={stop}
-                onChange={(event) => setStop(event.target.value)}
-                inputMode="decimal"
-                autoComplete="off"
-              />
+              <label htmlFor={stopId}>{f.stopLabel}</label>
+              {decimalInput('stop', stopId, f.stopLabel, stop, setStop)}
             </div>
           </div>
-          <p className="analyze__note">
-            The currency is only the code you state; the system never guesses it. If no code is
-            entered, amounts are shown without a unit.
-          </p>
         </fieldset>
 
         <fieldset className="analyze__section">
-          <legend>4. Screenshots (optional)</legend>
+          <legend>{f.screenshotsLegend}</legend>
           <ScreenshotSlots expectedSymbol={symbol.trim()} />
         </fieldset>
 
         <section className="analyze__summary" aria-labelledby="analyze-summary-heading">
-          <h3 id="analyze-summary-heading">Before you submit</h3>
+          <h3 id="analyze-summary-heading">{f.summaryHeading}</h3>
           <ul className="analyze__summary-list">
             <li>
-              <strong>Timeframes supplied:</strong>{' '}
-              {supplied.length > 0 ? supplied.map((item) => item.code).join(', ') : 'none'}
+              <strong>{f.supplied}</strong>{' '}
+              {supplied.length > 0 ? supplied.map((item) => item.code).join(', ') : f.none}
             </li>
             <li>
-              <strong>Missing timeframes:</strong>{' '}
-              {missing.length > 0 ? missing.map((item) => item.code).join(', ') : 'none'}
+              <strong>{f.missing}</strong>{' '}
+              {missing.length > 0 ? missing.map((item) => item.code).join(', ') : f.none}
             </li>
             <li>
-              <strong>Risk calculation:</strong>{' '}
-              {entry.trim() && stop.trim() && equity.trim()
-                ? 'inputs complete; verified contract metadata is still required'
-                : 'cannot be calculated without entry, stop and balance'}
+              <strong>{f.riskCalc}</strong>{' '}
+              {anyInvalid ? f.riskInvalid : riskInputs ? f.riskReady : f.riskIncomplete}
             </li>
             {/* The last thing read before pressing ANALYSE. Naming Vision's
                 availability here without naming its scope would let a user
                 reasonably conclude an uploaded chart takes part in the result
                 they are about to request. It does not. */}
             <li>
-              <strong>Screenshot analysis:</strong> {vision?.label}{' '}
-              {vision?.state === 'AVAILABLE_NOW' ? 'available' : 'disabled in this deployment'}{' '}
-              <em className="analyze__scope">
-                — a separate observation tool; it is not part of this analysis or the AI synthesis.
-              </em>
+              <strong>{f.screenshotItem}</strong>{' '}
+              {vision?.state === 'AVAILABLE_NOW' ? f.screenshotAvailable : f.screenshotSetup}{' '}
+              <em className="analyze__scope">{f.screenshotScope}</em>
             </li>
             <li>
-              <strong>AI synthesis:</strong>{' '}
-              {synthesis?.state === 'AVAILABLE_NOW'
-                ? 'configured'
-                : 'not configured; the deterministic analysis is still produced'}
+              <strong>{f.synthesisItem}</strong>{' '}
+              {synthesis?.state === 'AVAILABLE_NOW' ? f.synthesisOn : f.synthesisOff}
             </li>
           </ul>
         </section>
 
-        {readError && <p className="analyze__error">{readError}</p>}
+        {readError && <p className="analyze__error">{f.readError(readError)}</p>}
         {error && (
           <p className="analyze__error" role="alert">
             {error}
@@ -325,23 +443,24 @@ export function AnalyzeMarket({ onAnalyse, onCancel, busy, error }: AnalyzeMarke
         )}
 
         {/* Progress is announced, not only drawn (§12).
-            The button's label changing to "Analysing..." is a visual
-            cue only: a screen reader user who has moved past the button hears
-            nothing at all. A polite live region states the same fact without
-            interrupting, and the workspace heading takes focus when the result
-            arrives, so both ends of the wait are spoken. */}
+            The button's label changing is a visual cue only: a screen reader
+            user who has moved past the button hears nothing at all. A polite
+            live region states the same fact without interrupting, and the
+            workspace heading takes focus when the result arrives, so both ends
+            of the wait are spoken. */}
         <p className="visually-hidden" role="status" aria-live="polite">
-          {busy ? 'Analysing, please wait.' : ''}
+          {busy ? f.busyAnnounce : ''}
         </p>
         <div className="analyze__actions">
           <button type="submit" className="analyze__submit" disabled={!canSubmit}>
-            {busy ? 'Analysing…' : 'ANALYSE'}
+            {busy ? f.busy : f.submit}
           </button>
           {busy && onCancel && (
             <button type="button" onClick={onCancel}>
-              Cancel
+              {t.common.cancel}
             </button>
           )}
+          {!ready && !busy && <p className="analyze__hint">{f.submitHint}</p>}
         </div>
       </form>
     </section>

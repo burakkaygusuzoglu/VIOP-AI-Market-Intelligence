@@ -2,7 +2,7 @@ import type { ReplayCandleDto, ReplaySessionDto, ReplayWindowDto } from '../api/
 import type { ChartSeries } from './models';
 
 /**
- * Replay read models (Phase 11).
+ * Replay read models. State labels are localised in the replay messages.
  *
  * Shape only. Nothing here computes a price, a count or a state: every number
  * arrives from the server as an exact decimal string and is carried through as
@@ -10,12 +10,6 @@ import type { ChartSeries } from './models';
  * cursor the client could work out for itself is a cursor the client could get
  * wrong while the server was still right.
  */
-
-export const REPLAY_STATE_LABEL: Record<string, string> = {
-  READY: 'Ready',
-  IN_PROGRESS: 'In progress',
-  END_OF_DATASET: 'End of dataset',
-};
 
 export interface ReplayWindowModel {
   readonly timeframe: string;

@@ -3,7 +3,9 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SystemStatus } from './SystemStatus';
-import { en } from '../i18n/en';
+import { MESSAGES } from '../i18n/catalog';
+
+const en = MESSAGES.en.shell;
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({

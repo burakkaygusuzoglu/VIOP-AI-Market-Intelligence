@@ -2,15 +2,11 @@ import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchHealth, healthQueryKey } from '../api/health';
 import { formatTimestamp } from '../format/display';
-import { useTranslations } from '../i18n';
+import { useT } from '../i18n';
 
-/**
- * Phase 0 view: proves the frontend reaches the backend through a
- * schema-validated client. It renders no market information, because no
- * analytical engine exists yet.
- */
+/** Backend reachability and health, compact by default. */
 export function SystemStatus() {
-  const t = useTranslations().systemStatus;
+  const t = useT().shell.systemStatus;
   const { data, error, isPending, refetch } = useQuery({
     queryKey: healthQueryKey,
     queryFn: fetchHealth,
@@ -20,7 +16,7 @@ export function SystemStatus() {
   if (isPending) {
     return (
       <section className="panel">
-        <h2 className="panel__title">{t.title}</h2>
+        <h3 className="panel__title">{t.title}</h3>
         <p>{t.checking}</p>
       </section>
     );
@@ -29,7 +25,7 @@ export function SystemStatus() {
   if (error || !data) {
     return (
       <section className="panel">
-        <h2 className="panel__title">{t.title}</h2>
+        <h3 className="panel__title">{t.title}</h3>
         <p className="status-badge status-badge--error">
           <span className="status-badge__dot" aria-hidden="true" />
           {t.unreachable}
@@ -47,7 +43,7 @@ export function SystemStatus() {
   return (
     <section className="panel system-status">
       <div className="system-status__summary">
-        <h2 className="panel__title system-status__title">{t.title}</h2>
+        <h3 className="panel__title system-status__title">{t.title}</h3>
         <p className={`status-badge ${isOk ? 'status-badge--ok' : 'status-badge--degraded'}`}>
           <span className="status-badge__dot" aria-hidden="true" />
           {isOk ? t.ok : t.degraded}
@@ -57,7 +53,7 @@ export function SystemStatus() {
         </p>
       </div>
       <details className="system-status__details">
-        <summary>System details</summary>
+        <summary>{t.details}</summary>
         <dl className="detail-grid">
           <dt>{t.environment}</dt>
           <dd>{data.app_env}</dd>

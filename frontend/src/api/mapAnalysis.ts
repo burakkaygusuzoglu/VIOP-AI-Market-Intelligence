@@ -296,6 +296,15 @@ export function mapAnalysis(dto: AnalysisResponseDto): AnalysisReadModel {
       label: overlay.label,
       values: overlay.values,
     })),
+    oscillators: series.oscillators.map((pane) => ({
+      key: pane.key,
+      label: pane.label,
+      series: pane.series.map((line) => ({
+        key: line.key,
+        label: line.label,
+        values: line.values,
+      })),
+    })),
     analysedCount: series.analysed_count,
     omittedCount: series.omitted_count,
     windowPolicy: series.window_policy,
@@ -381,6 +390,7 @@ export function mapAnalysis(dto: AnalysisResponseDto): AnalysisReadModel {
     suitability: suitabilities,
     missingTimeframes: dto.missing_timeframes,
     technicalAvailable: dto.technical_available,
+    serverTranslations: dto.translations.tr,
     technical: dto.technical.map((panel): TechnicalPanel => ({
       timeframe: panel.timeframe,
       role: toRole(panel.role),

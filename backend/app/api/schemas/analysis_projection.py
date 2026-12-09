@@ -41,10 +41,11 @@ from app.api.schemas.analysis import (
     SuitabilityResponse,
     SynthesisResponse,
     TimeframeResultResponse,
+    TranslationsResponse,
     ZoneResponse,
 )
-from app.api.schemas.analysis_technical import build_overlays, build_panel
-from app.api.schemas.analysis_why import build_why
+from app.api.schemas.analysis_technical import build_oscillators, build_overlays, build_panel
+from app.api.schemas.analysis_why import build_why, build_why_translations
 from app.application.analysis.orchestrator import AnalysisOutcome, TimeframeOutcome
 from app.domain.analysis.evidence import EvidenceItem
 from app.domain.analysis.scenarios import Scenario
@@ -194,6 +195,7 @@ def project(outcome: AnalysisOutcome, synthesis: SynthesisResponse) -> AnalysisR
         # Last, and from the finished outcome only. Nothing above
         # reads this back (§7).
         why=build_why(outcome),
+        translations=TranslationsResponse(tr=build_why_translations(outcome)),
     )
 
 
@@ -417,6 +419,7 @@ def _chart(item: TimeframeOutcome) -> ChartSeriesResponse:
         window_policy=CHART_WINDOW_POLICY,
         omitted_zone_count=found_zones - len(zones),
         overlays=build_overlays(item.technicals, len(candles)),
+        oscillators=build_oscillators(item.technicals, len(candles)),
         candles=tuple(
             CandleResponse(
                 open_time=candle.open_time.isoformat(),

@@ -86,7 +86,8 @@ describe('performance overview', () => {
   it('shows a win rate with its numerator and denominator', () => {
     render(<PerformanceOverview dto={performanceDto()} mode="BEGINNER" />);
 
-    expect(screen.getByText('33.3333%')).toBeInTheDocument();
+    // Display precision: one decimal; the exact value is in the tooltip.
+    expect(screen.getByText('33.3%')).toHaveAttribute('title', 'Exact value: 33.3333%');
     expect(screen.getByText('1 / 3 completed trades')).toBeInTheDocument();
   });
 
@@ -145,7 +146,7 @@ describe('performance overview', () => {
 
     render(<PerformanceOverview dto={performanceDto()} mode="PRO" />);
 
-    for (const value of ['60.00', '33.3333%', '20.0000', '2.5000', '40.00']) {
+    for (const value of ['60.00', '33.3%', '20.0000', '2.5000', '40.00']) {
       expect(screen.getAllByText(value).length).toBeGreaterThan(0);
       expect(beginnerText).toContain(value);
     }
@@ -250,8 +251,10 @@ describe('breakdowns', () => {
   it('lists the breakdowns that cannot exist', () => {
     render(<PerformanceBreakdowns dto={breakdownsDto()} />);
 
-    expect(screen.getByText('setup: no persisted analysis linkage')).toBeInTheDocument();
-    expect(screen.getByText('regime: no persisted analysis linkage')).toBeInTheDocument();
+    // The dimension is a code named in words; the reason is the server's text.
+    expect(screen.getByText('Setup:')).toBeInTheDocument();
+    expect(screen.getByText('Market regime:')).toBeInTheDocument();
+    expect(screen.getAllByText('no persisted analysis linkage')).toHaveLength(3);
   });
 
   it('marks an incomplete breakdown as incomplete', () => {
@@ -471,7 +474,7 @@ describe('the frontend computes nothing financial', () => {
     const dto = performanceDto();
 
     expect(metricText(dto.realized_gross)).toBe('60.00');
-    expect(percentText(dto.win_rate)).toBe('33.3333%');
+    expect(percentText(dto.win_rate)).toBe('33.3%');
     expect(metricText(dto.realized_net)).toBe('—');
     expect(timelineRows(dto).map((row) => row.cumulative)).toEqual(['100.00', '60.00', '60.00']);
   });

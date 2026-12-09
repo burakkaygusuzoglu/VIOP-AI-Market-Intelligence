@@ -117,18 +117,21 @@ export function performanceDto(changes: Partial<PerformanceDto> = {}): Performan
         terminal_time: '2026-03-02T12:00:00+00:00',
         amount: '100.00',
         cumulative: '100.00',
+        drawdown: '0.00',
       },
       {
         position_id: 'PP-0123456789abcdef01234562',
         terminal_time: '2026-03-03T12:00:00+00:00',
         amount: '-40.00',
         cumulative: '60.00',
+        drawdown: '40.00',
       },
       {
         position_id: 'PP-0123456789abcdef01234563',
         terminal_time: '2026-03-04T12:00:00+00:00',
         amount: '0.00',
         cumulative: '60.00',
+        drawdown: '40.00',
       },
     ],
     analysis_linkage:

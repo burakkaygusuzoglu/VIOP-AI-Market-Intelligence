@@ -49,6 +49,7 @@ from app.domain.performance import (
     RealizedAccounting,
     Streaks,
     TimelinePoint,
+    drawdown_curve,
 )
 
 RANGE_RULE = (
@@ -130,12 +131,13 @@ def streaks(item: Streaks) -> StreaksResponse:
     )
 
 
-def point(item: TimelinePoint) -> TimelinePointResponse:
+def point(item: TimelinePoint, drawdown: Decimal | None = None) -> TimelinePointResponse:
     return TimelinePointResponse(
         position_id=item.position_id,
         terminal_time=item.terminal_time.isoformat(),
         amount=_text(item.amount),
         cumulative=_text(item.cumulative),
+        drawdown=None if drawdown is None else _text(drawdown),
     )
 
 
@@ -208,7 +210,10 @@ def performance(view: PerformanceView) -> PerformanceResponse:
         sortino_ratio=metric(summary.sortino_ratio),
         annualised_return=metric(summary.annualised_return),
         streaks=streaks(summary.streaks),
-        timeline=tuple(point(item) for item in summary.timeline),
+        timeline=tuple(
+            point(item, depth)
+            for item, depth in zip(summary.timeline, drawdown_curve(summary.timeline), strict=True)
+        ),
         analysis_linkage=ANALYSIS_LINKAGE,
     )
 

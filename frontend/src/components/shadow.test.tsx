@@ -372,18 +372,43 @@ describe('the screen states what it is', () => {
     expect(screen.queryByRole('region', { name: 'What is Shadow Mode?' })).not.toBeInTheDocument();
   });
 
-  it('shows the disabled reason and offers no form when shadow is off', async () => {
-    stubBackend({
+  it('shows a calm disabled state, offers no form and reads no lists when shadow is off', async () => {
+    const calls = stubBackend({
       capability: capabilityDto({ available: false, reason: 'Shadow Mode is disabled.' }),
     });
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
 
     expect(
-      await screen.findByText(/Status: DISABLED — Shadow Mode is disabled\./),
+      await screen.findByRole('heading', { name: 'Shadow Mode is turned off in this environment' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Shadow Mode is disabled.').closest('details')).not.toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Start Shadow observation' }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Live session')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(calls.map((call) => call.url)).toEqual(['/api/shadow/capability']);
+  });
+
+  it('explains missing position sizing as an expected limitation', async () => {
+    stubBackend({});
+    render(<ShadowScreen mode="PRO" onBack={() => undefined} />);
+    const note = await screen.findByRole('region', {
+      name: 'No position sizing in this environment — expected',
+    });
+    expect(note).toHaveTextContent(/expected limitation, not an error/);
+  });
+
+  it('points to the Live Simulation screen when there is no session', async () => {
+    stubBackend({
+      extra: (url) =>
+        url.endsWith('/api/live/sessions') ? json({ items: [], capacity: 8 }) : undefined,
+    });
+    render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
+    expect(
+      await screen.findByText(/Start one on the Live Simulation screen first/),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Live Monitoring/);
   });
 
   it('pages the run history instead of hiding older runs', async () => {
@@ -885,12 +910,12 @@ describe('keyboard and announcements', () => {
     render(<ShadowScreen mode="BEGINNER" onBack={() => undefined} />);
     const user = await openRun('ALPHA_FUT');
 
-    await user.click(screen.getByRole('button', { name: 'STOP OBSERVATION' }));
+    await user.click(screen.getByRole('button', { name: 'Stop observation' }));
 
     expect(await screen.findByText(/Everything recorded remains in place/)).toBeInTheDocument();
     expect(screen.getByText(/Partial — cancelled/)).toBeInTheDocument();
     expect(calls.some((call) => call.url.endsWith('/cancel'))).toBe(true);
-    expect(screen.getByRole('button', { name: 'STOP OBSERVATION' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Stop observation' })).toBeDisabled();
   });
 });
 

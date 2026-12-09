@@ -107,11 +107,16 @@ describe('the Research Demo banner', () => {
       await user.click(
         within(
           screen.getByRole('main').querySelector('.dashboard-screen') as HTMLElement,
-        ).getByRole('button', { name }),
+        ).getByRole('button', {
+          // A module card by its title; any other button by its name.
+          name: (accessible, element) =>
+            accessible === name ||
+            element.querySelector('.module-card__title')?.textContent === name,
+        }),
       );
       expect(screen.getByTestId('research-demo-banner')).toBeInTheDocument();
       // The primary navigation's Dashboard entry.
-      const [back] = screen.getAllByRole('button', { name: 'Dashboard' });
+      const [back] = screen.getAllByRole('button', { name: 'Research Overview' });
       if (back === undefined) throw new Error('no way back to the dashboard');
       await user.click(back);
     }

@@ -17,9 +17,8 @@ conversation history.
   status. Record decisions; do not silently rewrite them. A later decision
   supersedes an earlier one by reference.
 
-Last updated: 2026-12-07 (independent-audit recovery §14 plus independent final
-acceptance §15, on top of the v1.0.0 release candidate `07c4885`; awaiting human
-review, nothing committed).
+Last updated: 2026-12-09 (frontend quality closure §17, on top of §14–§16 and the
+v1.0.0 release candidate; awaiting human visual acceptance, nothing committed).
 
 > **Recovery note (2026-12-04).** This file was created during WP0 but was not
 > on disk when WP1 began, and it had never been committed. It was recreated
@@ -105,6 +104,39 @@ preserved unchanged.
 - Machine contracts were never localized.
 
 Whether the unexposed Turkish data is kept is a WP3 question.
+
+**Amended 2026-12-09 (D-007, the bilingual product workstream, §16).** The facts above are historical.
+English stays the default; Turkish is now a user-selectable second language.
+
+### D-007 — Bilingual EN/TR interface, English default (2026-12-09; amends D-002)
+
+**Requested by:** the "professional frontend, bilingual internationalization"
+workstream (§16).
+
+- The user picks EN or TR in the header. The choice is stored in `localStorage`
+  (`viop.locale`), and `<html lang>` and the document title follow it.
+- **Frontend text** comes from typed per-namespace dictionaries in
+  `frontend/src/i18n/messages/`. Key, kind and parameter parity between the
+  languages is enforced by the types and by `i18n.test.tsx`. Each screen has a
+  Turkish render test that checks for leftover English.
+- **Backend text** is localized by stable code, never by matching substrings
+  of prose. Where codes are not enough:
+  - the Why engine renders Turkish under `rendering_locale(Locale.TR)`, sent
+    in the additive `translations.tr` field of the analysis response;
+  - fixed server sentences have reviewed whole-sentence entries in
+    `frontend/src/i18n/serverText.ts`.
+- **Documented English exceptions.** These are shown in English, marked
+  `lang="en"`:
+  - the engines' own reasoning prose (evidence, scenario, contradiction,
+    scorecard, sizing and capability reasons);
+  - strategy descriptions;
+  - stored free text;
+  - AI output;
+  - the Pro-mode technical lines.
+- **Unchanged:** machine contracts (API codes, enums, database fields), ids,
+  digests, golden baselines and every financial value. Numbers change only
+  in how they are displayed (`display-format/v2`). No currency is inferred
+  from the language.
 
 ### D-003 — Isolated Research Demo approved (2026-12-04; resolves P-1)
 
@@ -626,3 +658,159 @@ is demonstrated; Vision/Synthesis remain unverified against a real API.
 vite 8 / vitest 5 upgrade as a separate change; the §13 actions still apply.
 
 **Resume point.** Human review of this change set only. Do not start a new work package.
+
+## 16. Professional frontend & bilingual product (2026-12-09) — awaiting human acceptance
+
+Workstream: "Final product experience engineering". **Nothing is staged, committed,
+tagged or released.** Decision D-007 (§2) records the bilingual rules.
+
+**Delivered**
+
+- **Bilingual EN/TR interface (English default).**
+  - Typed per-namespace dictionaries (`frontend/src/i18n/`).
+  - Key and parameter parity enforced by the types and tests.
+  - The choice persists (`viop.locale`); `<html lang>` and the document title are localized.
+  - A Turkish leftover-English render test for every screen.
+- **Backend prose is localized by stable codes**, by the Why engine's Turkish
+  rendering (`AnalysisResponse.translations.tr`, additive, built after ids and
+  digests), or by exact whole-sentence entries (`serverText.ts`). Untranslated
+  server prose is shown in English with `lang="en"`.
+- **Locale-aware display** (`display-format/v2`, string-exact, no currency
+  inferred), and explicit decimal-comma input parsing.
+- **Errors are localized** from code, then code family, then HTTP status. The
+  server text appears only under technical details.
+- **Runtime-aware capability model** (`presentCapabilities`) with seven states
+  that fail closed when the deployment is unknown. Forms that cannot run on the
+  normal stack are replaced by plain-language explanations.
+- **Research Overview** with real data widgets and a 6-step guided demo workflow.
+  Market Analysis, Paper, Performance & Journal, Replay, Backtesting, Validation,
+  Live, Shadow and Data Sources were reworked: jargon removed, Pro technical
+  details collapsed, paging, readable parameters.
+- **Candlestick chart** (custom SVG, no new dependency): undistorted geometry,
+  price and time axes, a volume pane, and a keyboard/mouse crosshair with an exact
+  OHLCV readout. Axis tick labels are scale values, not server prices.
+- **Phone navigation** folds into a menu that names the current screen.
+- **Accessibility:** a localized file picker in place of the native English
+  control, a skip link, one h2 per screen, and AA contrast fixes for text.
+- **Live Simulation and Shadow Mode are enabled in the demo only**
+  (`docker-compose.demo.yml`). The normal stack stays DISABLED.
+
+**Verification (2026-12-09, local)**
+
+| Gate | Result |
+|---|---|
+| Frontend vitest | 671/671 (34 files) |
+| tsc / eslint / prettier | clean / clean (0 warnings) / clean |
+| Backend pytest (throwaway tmpfs PostgreSQL) | 5290/5290 (after registering `translations` as an additive parity key) |
+| ruff / format / mypy linux+win32 / import-linter | clean / clean / clean / 53 kept |
+| API walkthrough | 19/19 |
+| Browser smoke (incl. bilingual, 6 widths) | 22/22 |
+| npm audit --omit=dev | 0 |
+| Dependencies | unchanged (package.json, lock, pyproject, requirements.lock) |
+| Bundle | 843.7 kB JS (246.8 kB gzip), up from 619.9 kB (177.7 kB gzip) |
+
+Screenshots: `docs/screenshots/en/`, `docs/screenshots/tr/`, plus the portfolio set.
+
+**Known limitations**
+
+- Domain reasoning prose, strategy descriptions, stored free text and AI output
+  stay English (marked).
+- Pro-mode technical lines stay English.
+- Date inputs use the browser's own format.
+- The demo seed's uniform breakeven results and the normal database's
+  test-leftover datasets were left untouched on purpose.
+- pip-audit was not re-run (not installed; backend dependencies unchanged).
+- The six dev-only advisories (vite 5 / vitest 2) remain.
+
+**Resume point.** Human review of this change set only. Do not start Phase 16.
+
+## 17. Frontend quality closure (2026-12-09) — awaiting human visual acceptance
+
+Workstream: "Final frontend quality closure — localization, charting,
+performance & visual acceptance". Builds on §16. **Nothing is staged,
+committed, tagged or released.** No migration, no new dependency, no paid AI
+call, no change to stored results.
+
+**Localization**
+
+- Server prose is rendered in Turkish by a closed catalogue of whole-sentence
+  shapes, each with a stable id (`frontend/src/i18n/serverTemplates.ts`).
+  - Slots are typed: numbers (decimal comma only), timeframes, timestamps,
+    identifiers and closed word sets. Identifiers stay verbatim.
+  - A run of sentences, or of clauses joined by "; ", renders only if every
+    part is catalogued.
+  - There is no fragment matching. The one normalisation is a whole sentence
+    whose first letter a screen raised for display.
+  - Unknown prose stays English with `lang="en"`.
+- The corpus is 911 sentences collected from the demo API
+  (`frontend/scripts/collect-server-prose.py`); every one renders.
+- The browser smoke test counts English left on the Turkish screens: 0.
+- **Narrative language.** The client sends `Accept-Language`, and
+  `app/api/language.py` passes it as the synthesis locale. The request body is
+  identical in both languages; a test with a mocked transport proves the prompt
+  differs only in the language word and the digests are unchanged. No real AI
+  call was made.
+- **Date inputs.** The native picker draws in the browser's language, so each
+  date input restates the chosen value in the app language and UTC (`DateEcho`).
+
+**Charts** (custom SVG, decision kept; see the `CandlestickChart` doc comment)
+
+- **Analysis chart:**
+  - zoom, pan and show-all controls; keyboard `+ - PageUp PageDown 0`; drag;
+  - RSI and MACD panes from the additive `ChartSeriesResponse.oscillators`;
+  - indicator toggles;
+  - the user's planned entry and stop lines (none when risk is INVALID);
+  - labels never crossed by lines.
+- **Replay chart:** open-position entry, stop and target lines.
+- **Result curve** (Performance, Backtesting, Replay): cumulative, per-trade
+  bars and drawdown from the additive `TimelinePointResponse.drawdown`.
+- **Validation:** scorecard strip, segment and walk-forward bars, sample
+  gauge, cost and parameter bars, Monte Carlo quantile bands.
+- Every value shown is the payload's own string. Pixel positions are the only
+  browser arithmetic.
+- There is no price chart for backtest runs (no candle projection exists).
+
+**Demo presentation.** "Load SYNTH-IDX / SYNTH-FX sample" (demo only) fills the
+analysis form from `demo/datasets`. The datasets are served read-only at
+`/demo-data/` by the demo compose only, under a strict CSP; the normal stack
+returns 404. The sample never submits. The guided step points to it.
+
+**Verification (2026-12-09, local)**
+
+| Gate | Result |
+|---|---|
+| Frontend vitest | 709/709 (39 files) |
+| tsc / eslint / prettier | clean / clean / clean |
+| Frontend build | entry 509.2 kB (156.2 kB gzip); Turkish chunk 149.6 kB (52.2 kB gzip, lazy) |
+| Load (median of 5, demo, cache off) | initial JS 153.0 kB in 1 request; FCP 136 ms; DCL 88 ms; ready 166 ms; to Backtesting 11 ms; to Turkish 113 ms cold |
+| Backend pytest (throwaway tmpfs PostgreSQL :55433) | 5311/5311 |
+| ruff / format / mypy linux + win32 | clean / clean / clean / clean |
+| import-linter | 53 kept, 0 broken (via the venv Python; the venv's pip-generated `.exe` launchers exit silently on this machine) |
+| Golden (multi_asset) | 192 passed, baseline unchanged |
+| API walkthrough | 19/19 |
+| Browser smoke (bilingual, charts, EN/TR payload identity, sample) | 30/30 |
+| axe-core 4.14.1 (isolated, scratchpad; 22 page states, EN+TR, WCAG 2.1 AA) | 0 violations after fixes (was: 16 nodes label-content-name-mismatch) |
+| Keyboard-only checks | 11/11 |
+| Text contrast tokens | all AA; the accent is used only for borders, and white on accent is 4.90:1 |
+| npm audit --omit=dev | 0 (the six dev-only advisories remain; fixing them needs the excluded Vite/Vitest major) |
+| Compose config (normal, demo) | valid |
+| git diff --check | clean |
+
+Screenshots: `docs/screenshots/en/`, `docs/screenshots/tr/`, the portfolio set,
+and the index `docs/screenshots/VISUAL_ACCEPTANCE.md`.
+
+**Known limitations**
+
+- Backtest trade amounts are shown exactly as stored, including long trailing
+  zeros (`-60.000000000000000`). Only chart axis labels trim trailing zeros,
+  which is lossless.
+- The P&L payloads carry no currency attribute, so the charts plot the
+  ledger's numbers as-is (no currency is inferred).
+- The Vision adapter ignores the screenshot `locale`, so vision output stays
+  English.
+- Coverage was not measured: no coverage provider is installed, and CI does
+  not run one.
+- The demo journal's uniform breakeven results make its performance curve
+  flat; this is shown as-is.
+
+**Resume point.** Human visual acceptance of §16–§17 only. Do not start Phase 16.

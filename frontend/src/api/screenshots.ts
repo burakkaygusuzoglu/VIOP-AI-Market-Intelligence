@@ -112,17 +112,24 @@ export async function analyseScreenshot(
   try {
     payload = await response.json();
   } catch {
-    throw new ApiError('response was not valid JSON', response.status);
+    throw new ApiError('response was not valid JSON', response.status, null, 'bad-response');
   }
 
   if (!response.ok) {
-    const detail = (payload as { detail?: { code?: string; detail?: string } })?.detail;
-    throw new ApiError(detail?.detail ?? `upload failed (${response.status})`, response.status);
+    const detail = (payload as { detail?: { code?: unknown; detail?: unknown } } | null)?.detail;
+    const code = typeof detail?.code === 'string' ? detail.code : null;
+    const text = typeof detail?.detail === 'string' ? detail.detail : null;
+    throw new ApiError(text ?? `upload failed (${response.status})`, response.status, code, 'http');
   }
 
   const parsed = screenshotAnalysisSchema.safeParse(payload);
   if (!parsed.success) {
-    throw new ApiError('response did not match the expected schema', response.status);
+    throw new ApiError(
+      'response did not match the expected schema',
+      response.status,
+      null,
+      'bad-response',
+    );
   }
   return parsed.data;
 }

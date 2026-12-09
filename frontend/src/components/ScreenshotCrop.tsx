@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { formatDecimal } from '../format/display';
+import { useT } from '../i18n';
 import { type CropRegion, FULL_REGION, isFullRegion, normaliseRegion } from './cropRegion';
 import './ScreenshotCrop.css';
 
@@ -58,6 +60,7 @@ export function ScreenshotCrop({
   onRegionChange,
   disabled = false,
 }: ScreenshotCropProps) {
+  const c = useT().analysis.crop;
   const baseId = useId();
   // Held as the input's own string. Rendering it directly keeps the one
   // formatting rule in `display.ts` and avoids a local `.toFixed` - which
@@ -79,10 +82,10 @@ export function ScreenshotCrop({
   );
 
   const fields: ReadonlyArray<[keyof CropRegion, string]> = [
-    ['left', 'Left %'],
-    ['top', 'Top %'],
-    ['width', 'Width %'],
-    ['height', 'Height %'],
+    ['left', c.left],
+    ['top', c.top],
+    ['width', c.width],
+    ['height', c.height],
   ];
 
   return (
@@ -91,7 +94,7 @@ export function ScreenshotCrop({
         <img
           className="crop__image"
           src={previewUrl}
-          alt={`${slot} preview`}
+          alt={c.previewAlt(slot)}
           style={{ transform: `scale(${zoom})` }}
         />
         {/* The outline is the same region the numbers describe. It is
@@ -111,8 +114,8 @@ export function ScreenshotCrop({
       <div className="crop__controls">
         <div className="crop__zoom">
           <label htmlFor={`${baseId}-zoom`}>
-            Zoom ({zoom}×)
-            <span className="crop__hint">display only; does not change the file</span>
+            {c.zoom(formatDecimal(zoom))}
+            <span className="crop__hint">{c.zoomHint}</span>
           </label>
           <input
             id={`${baseId}-zoom`}
@@ -128,8 +131,8 @@ export function ScreenshotCrop({
 
         <fieldset className="crop__region">
           <legend>
-            Crop region
-            <span className="crop__hint">changes the analysed image: a new image is produced</span>
+            {c.region}
+            <span className="crop__hint">{c.regionHint}</span>
           </legend>
           <div className="crop__inputs">
             {fields.map(([key, label]) => (
@@ -154,7 +157,7 @@ export function ScreenshotCrop({
             disabled={disabled || isFullRegion(box)}
             onClick={() => onRegionChange(FULL_REGION)}
           >
-            Back to full image
+            {c.reset}
           </button>
         </fieldset>
       </div>

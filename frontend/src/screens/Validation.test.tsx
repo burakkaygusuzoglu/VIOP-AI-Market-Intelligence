@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getValidation } from '../api/validation';
+import { setActiveLocale } from '../i18n/locale';
+import { englishLeftovers, renderTr } from '../test/i18n';
 import {
   capability,
   detailPayload,
@@ -83,7 +85,7 @@ describe('the screen says what this deployment cannot do', () => {
     await show();
 
     expect(screen.getByText(/No new validation can be computed/)).toBeVisible();
-    expect(screen.getByText(/RESEARCH, NOT PERMISSION TO TRADE/)).toBeVisible();
+    expect(screen.getByText(/research, not permission to trade/i)).toBeVisible();
   });
 
   it('is read-only: it never posts and offers nothing to run or tune', async () => {
@@ -103,9 +105,28 @@ describe('the screen says what this deployment cannot do', () => {
     expect(screen.queryByRole('list', { name: 'Research scorecard' })).toBeNull();
   });
 
-  it('names PRODUCT_METADATA_UNAVAILABLE only in Pro', async () => {
+  it('names PRODUCT_METADATA_UNAVAILABLE only in Pro, as a readable fact', async () => {
     await show('PRO');
-    expect(screen.getByText(/refusal_code=PRODUCT_METADATA_UNAVAILABLE/)).toBeVisible();
+    const code = screen.getByText('PRODUCT_METADATA_UNAVAILABLE');
+    expect(code).toBeVisible();
+    expect(code.closest('dd')?.previousElementSibling).toHaveTextContent('Refusal code');
+    // No key=value dump.
+    expect(document.body.textContent).not.toMatch(/refusal_code=|max_runs=/);
+  });
+
+  it('keeps the refusal code out of the beginner view', async () => {
+    await show('BEGINNER');
+    expect(screen.queryByText('PRODUCT_METADATA_UNAVAILABLE')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/only through the API/);
+  });
+
+  it('lists published validations as a table with readable columns', async () => {
+    await show('BEGINNER');
+    const table = await screen.findByRole('table', { name: /Published validations/ });
+    for (const column of ['Symbol', 'Strategy', 'Holdout trades', 'Published']) {
+      expect(within(table).getByRole('columnheader', { name: column })).toBeInTheDocument();
+    }
+    expect(within(table).getByRole('cell', { name: '12' })).toBeInTheDocument();
   });
 });
 
@@ -132,18 +153,20 @@ describe('the scorecard', () => {
     await open();
 
     expect(screen.getByText(/Does the result reverse when settings change slightly/)).toBeVisible();
-    expect(screen.queryByText(/missing: sufficient_development_sample/)).toBeNull();
-    expect(screen.queryByText(/^Rule:/)).toBeNull();
+    expect(screen.queryByText('sufficient_development_sample')).toBeNull();
+    expect(screen.queryByText('Rule')).toBeNull();
+    // Insufficient evidence is explained as a legitimate outcome.
+    expect(screen.getByText(/legitimate research outcome/)).toBeVisible();
   });
 
   it('gives a professional the rule, thresholds, evidence and what is missing', async () => {
     await show('PRO');
     await open();
 
-    expect(screen.getByText('Rule: Rule text for ROBUSTNESS.')).toBeVisible();
-    expect(screen.getByText(/missing: sufficient_development_sample/)).toBeVisible();
-    expect(screen.getAllByText(/thresholds: minimum_trades=30/).length).toBe(7);
-    expect(screen.getByText(/runs: DEV=BR-9a5777f9c74f9770c5675d15/)).toBeVisible();
+    expect(screen.getByText('Rule text for ROBUSTNESS.')).toBeVisible();
+    expect(screen.getByText('sufficient_development_sample')).toBeVisible();
+    expect(screen.getAllByText('minimum_trades = 30').length).toBe(7);
+    expect(screen.getByText(/DEV: BR-9a5777f9c74f9770c5675d15/)).toBeVisible();
   });
 
   it('refuses a response that is not the published document', async () => {
@@ -190,7 +213,8 @@ describe('every section is honest about what it has', () => {
     await open();
     await openTab('Regimes');
 
-    expect(screen.getByText(/No regime evidence: REGIME_EVIDENCE_UNAVAILABLE/)).toBeVisible();
+    expect(screen.getByText(/No regime evidence/)).toBeVisible();
+    expect(screen.getByText(/REGIME_EVIDENCE_UNAVAILABLE/)).toBeVisible();
     expect(screen.getByText(/using only candles closed by then/)).toBeVisible();
   });
 
@@ -210,7 +234,7 @@ describe('every section is honest about what it has', () => {
 
     expect(screen.getByText(/it is not evidence/)).toBeVisible();
     expect(screen.getByText(/assumes the trades are exchangeable/)).toBeVisible();
-    expect(screen.getByText(/seed=42/)).toBeVisible();
+    expect(screen.getByText('Seed').nextElementSibling).toHaveTextContent('42');
     expect(screen.getByText(/does not change the total result/)).toBeVisible();
     // The caption denies a "best simulation"; no row may present one.
     const rows = screen.getAllByRole('rowheader').map((cell) => cell.textContent ?? '');
@@ -264,5 +288,37 @@ describe('transport', () => {
     await expect(getValidation(VALIDATION_ID)).resolves.toMatchObject({
       computed: 'PUBLISHED_ON_CREATION',
     });
+  });
+});
+
+describe('in Turkish', () => {
+  afterEach(() => setActiveLocale('en'));
+
+  it('reads an INSUFFICIENT_EVIDENCE validation as a legitimate outcome, with no English leftovers', async () => {
+    stubApi({ ...HAPPY, detail: detailPayload({ monte_carlo: MONTE_CARLO_SMALL }) });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = renderTr(
+      <QueryClientProvider client={client}>
+        <ValidationScreen mode="BEGINNER" />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('heading', { name: 'Bu kurulumda doğrulama' });
+    expect(screen.getByText(/Yeni doğrulama hesaplanamaz/)).toBeVisible();
+    expect(await screen.findByRole('table', { name: /Yayımlanmış doğrulamalar/ })).toBeVisible();
+    expect(englishLeftovers(container)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: /TEST_FIXTURE_FUT/ }));
+    const card = await screen.findByRole('list', { name: 'Araştırma değerlendirme tablosu' });
+    expect(within(card).getAllByText('Yetersiz Kanıt')).toHaveLength(6);
+    expect(within(card).getByText('Zayıf')).toBeVisible();
+    expect(screen.getByText(/geçerli bir araştırma sonucudur/)).toBeVisible();
+    expect(englishLeftovers(container)).toEqual([]);
+
+    for (const tab of ['Dönemler', 'Piyasa rejimleri', 'Monte Carlo', 'Sağlamlık']) {
+      await userEvent.click(screen.getByRole('tab', { name: tab }));
+      expect(englishLeftovers(container), tab).toEqual([]);
+    }
+    await userEvent.click(screen.getByRole('tab', { name: 'Monte Carlo' }));
+    expect(screen.getByText(/kanıt değildir/)).toBeVisible();
   });
 });

@@ -452,24 +452,6 @@ body {
     padding: var(--space-2) var(--space-3);
   }
 
-  /* Phones: the demo tag on its own line, then one scrollable row of
-     destinations instead of a tall wrapped block. */
-  .app-nav {
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
-  .app-nav > .research-demo-navtag {
-    order: -1;
-  }
-
-  .app-nav__list {
-    flex-basis: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
   .app__title {
     font-size: 19px;
   }
@@ -689,66 +671,113 @@ button:hover {
   }
 }
 
+/* Below the sidebar breakpoint: one menu button that names the current
+   screen; the grouped destinations open beneath it as readable columns.
+   Nothing scrolls sideways and no label is clipped, in either language. */
+.app-nav__toggle {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .app-nav__groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}
+
 @media (max-width: 1099px) {
   .app-nav {
     flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
-  .app-nav__groups,
+  .app-nav > .research-demo-navtag {
+    order: -1;
+    flex-basis: 100%;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .app-nav__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding: 6px 12px;
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+  }
+
+  .app-nav__toggle[aria-expanded='true'] {
+    border-color: var(--color-accent);
+  }
+
+  .app-nav__toggle-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .app-nav__groups {
+    display: none;
+    flex-basis: 100%;
+  }
+
+  .app-nav__groups--open {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: var(--space-3);
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: var(--space-2) 0;
+  }
+
   .app-nav__group {
-    display: contents;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .app-nav__group-title {
-    display: none;
+    display: block;
   }
 
   .app-nav__list {
     flex: none;
+    flex-direction: column;
     flex-wrap: nowrap;
-  }
-}
-
-@media (max-width: 640px) {
-  .app-nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .app-nav > .research-demo-navtag {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--color-bg);
-  }
-
-  .app-nav__list {
-    flex-basis: auto;
+    gap: 2px;
     overflow: visible;
   }
+
+  .app-nav__item {
+    width: 100%;
+    min-height: 40px;
+    text-align: left;
+    white-space: normal;
+  }
 }
 
-@media (max-width: 640px) {
-  /* Phones: the demo tag on its own line, then one scrollable row per group,
-     so nothing overlaps the first destination. */
-  .app-nav {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    row-gap: 6px;
-  }
+/* WCAG 2.4.1: a first-tab link past the banner, header and navigation. */
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: -60px;
+  z-index: 50;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: 2px solid var(--color-focus);
+}
 
-  .app-nav > .research-demo-navtag {
-    position: static;
-    flex-basis: 100%;
-    justify-content: center;
-    background: rgb(210 153 34 / 12%);
-  }
+.skip-link:focus {
+  top: var(--space-3);
+}
 
-  .app-nav__list {
-    flex-basis: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
+.app__content:focus {
+  outline: none;
 }

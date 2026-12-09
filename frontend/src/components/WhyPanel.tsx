@@ -1,4 +1,6 @@
 import type { WhyExplanation } from '../domain/models';
+import { useT } from '../i18n';
+import { ServerText } from './ServerText';
 import './WhyPanel.css';
 
 /**
@@ -30,39 +32,22 @@ import './WhyPanel.css';
  * confirmation state. The panel has no callbacks and emits nothing.
  */
 
-const TOPIC_LABEL: Record<string, string> = {
-  BULLISH_EVIDENCE: 'Why bullish?',
-  BEARISH_EVIDENCE: 'Why bearish?',
-  SETUP_QUALITY: 'Why this setup quality?',
-  ENTRY_QUALITY: 'Why this entry quality?',
-  SCENARIO_STATE: 'Why is the scenario in this state?',
-  PENDING_CONFIRMATION: 'Why is it pending?',
-  CONTRADICTION: 'Why is there a contradiction?',
-  SUPPORT_ZONE: 'Why support?',
-  RESISTANCE_ZONE: 'Why resistance?',
-  POSITION_SIZE: 'Why this position size?',
-  RISK_FINDING: 'Why is risk warning?',
-  NO_TRADE_BLOCK: 'Why no trade?',
-  SCORE_CHANGE: 'Why did the score change?',
-};
-
 export interface WhyPanelProps {
   readonly explanations: readonly WhyExplanation[];
   readonly showRaw?: boolean;
 }
 
 export function WhyPanel({ explanations, showRaw = false }: WhyPanelProps) {
+  const w = useT().analysis.why;
+  const topics: Readonly<Record<string, string>> = w.topic;
   if (explanations.length === 0) return null;
 
   return (
     <section className="why" aria-labelledby="why-heading">
       <h3 className="why__heading" id="why-heading">
-        Reasoning
+        {w.heading}
       </h3>
-      <p className="why__note">
-        Every explanation is read from the result's own calculation breakdown; it does not change
-        the result and produces no new value.
-      </p>
+      <p className="why__note">{w.note}</p>
 
       <ul className="why__list">
         {explanations.map((item) => (
@@ -71,8 +56,8 @@ export function WhyPanel({ explanations, showRaw = false }: WhyPanelProps) {
             className={`why__item ${item.available ? '' : 'why__item--unavailable'}`}
           >
             <h4 className="why__topic">
-              {TOPIC_LABEL[item.topic] ?? item.topic}
-              <span className="why__subject">{item.subject}</span>
+              {topics[item.topic] ?? <code>{item.topic}</code>}
+              <ServerText className="why__subject" text={item.subject} />
             </h4>
 
             {item.available ? (
@@ -85,10 +70,13 @@ export function WhyPanel({ explanations, showRaw = false }: WhyPanelProps) {
                     {/* One fact, two registers. Pro adds the machine-readable
                         code and the engine that produced it, so a reader can
                         go and check. */}
-                    <span className="why__text">{showRaw ? reason.pro : reason.beginner}</span>
+                    <ServerText
+                      className="why__text"
+                      text={showRaw ? reason.pro : reason.beginner}
+                    />
                     {showRaw && (
                       <span className="why__origin">
-                        <code>{reason.code}</code> · {reason.source}
+                        <code>{reason.code}</code> · <code>{reason.source}</code>
                         {reason.timeframe ? ` · ${reason.timeframe}` : ''}
                       </span>
                     )}
@@ -96,7 +84,7 @@ export function WhyPanel({ explanations, showRaw = false }: WhyPanelProps) {
                 ))}
               </ul>
             ) : (
-              <p className="why__unavailable">{item.unavailableReason}</p>
+              <ServerText as="p" className="why__unavailable" text={item.unavailableReason} />
             )}
           </li>
         ))}

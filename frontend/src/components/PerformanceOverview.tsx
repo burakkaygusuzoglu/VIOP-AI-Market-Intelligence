@@ -1,45 +1,66 @@
 import { SyntheticDemoBadge } from './ResearchDemo';
-import type { PerformanceDto } from '../api/performance';
+import type { MetricDto, PerformanceDto } from '../api/performance';
 import {
-  BASIS_LABEL,
   MISSING,
-  STATUS_LABEL,
+  codeLabel,
   coverageSentence,
   metricReason,
   metricText,
+  percentExact,
   percentText,
-  sparklinePoints,
+  statusLabel,
   streakSentence,
   timelineRows,
 } from '../domain/performance';
+import { formatDecimal } from '../format/display';
+import { useT } from '../i18n';
+import { ResultCurve } from './ResultCurve';
+import { ServerText } from './ServerText';
 import type { ExperienceMode } from './AnalysisDashboard';
 
 /**
- * What the simulated history actually says (Phase 10).
+ * What the simulated history actually says.
  *
- * Each figure is printed exactly as the server sent it, next to the population
- * it describes. A figure the server could not compute shows its reason in its
- * place - a zero would be a different claim entirely.
+ * Each figure is printed as the server sent it (in the reader's separators),
+ * next to the population it describes. A figure the server could not compute
+ * shows a dash, a status in words and the server's reason in its place - a
+ * zero would be a different claim entirely. Rendered by Performance, Backtest
+ * and Replay; its props are deliberately just the response and the mode.
  */
 
 interface MetricCardProps {
   readonly label: string;
   readonly text: string;
-  readonly metric: PerformanceDto['win_rate'];
+  readonly metric: MetricDto;
   readonly hint?: string | undefined;
+  /** The exact value, when `text` is a rounded display of it. */
+  readonly exact?: string | undefined;
 }
 
-function MetricCard({ label, text, metric, hint }: MetricCardProps) {
+function MetricCard({ label, text, metric, hint, exact }: MetricCardProps) {
+  const t = useT();
   const reason = metricReason(metric);
+  const missing = text === MISSING;
   return (
     <div className={`perf-metric perf-metric--${metric.status.toLowerCase()}`}>
       <dt>{label}</dt>
       <dd>
-        <span className="perf-metric__value">{text}</span>
+        {/* aria-label is not allowed on a plain span, so a missing value is
+            said in visually hidden text instead of the dash. */}
+        <span className="perf-metric__value" title={exact}>
+          {missing ? (
+            <>
+              <span aria-hidden="true">{text}</span>
+              <span className="visually-hidden">{t.performance.noValue}</span>
+            </>
+          ) : (
+            text
+          )}
+        </span>
         {metric.status !== 'AVAILABLE' && (
-          <span className="perf-metric__status">{STATUS_LABEL[metric.status]}</span>
+          <span className="perf-metric__status">{statusLabel(metric.status, t.performance)}</span>
         )}
-        {reason && <span className="perf-metric__reason">{reason}</span>}
+        {reason && <ServerText className="perf-metric__reason" text={reason} />}
         {hint && metric.status === 'AVAILABLE' && <span className="perf-metric__hint">{hint}</span>}
       </dd>
     </div>
@@ -52,72 +73,68 @@ export interface PerformanceOverviewProps {
 }
 
 export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
-  const streak = streakSentence(dto);
+  const t = useT();
+  const m = t.performance;
+  const o = m.overview;
+  const streak = streakSentence(dto, m);
   const rows = timelineRows(dto);
-  const basis = BASIS_LABEL[dto.basis] ?? dto.basis;
+  const basis = codeLabel(o.basisLabel, dto.basis);
 
   return (
     <section className="perf-overview" aria-labelledby="perf-overview-heading">
       <div className="perf-overview__header">
         <h3 id="perf-overview-heading">
-          Simulation performance <SyntheticDemoBadge />
+          {o.heading} <SyntheticDemoBadge />
         </h3>
         <p className="perf-basis">
-          Measurement basis: <strong>{basis}</strong>
+          {o.basis} <strong>{basis}</strong>
         </p>
       </div>
-      <p className="perf-coverage">{coverageSentence(dto)}</p>
+      <p className="perf-coverage">{coverageSentence(dto, m)}</p>
 
       {dto.sample_size === 0 ? (
-        <p className="perf-empty" role="status">
-          No completed trades yet. Open, cancelled or rejected positions do not enter the win rate,
-          so a reason is shown here instead of a rate.
-        </p>
+        <div className="perf-empty" role="status">
+          <p>{o.empty}</p>
+          <p>{o.emptyNext}</p>
+        </div>
       ) : (
         <dl className="perf-metrics">
           <MetricCard
-            label="Win rate"
+            label={o.winRate}
             text={percentText(dto.win_rate)}
+            exact={percentExact(dto.win_rate, m)}
             metric={dto.win_rate}
             hint={
               dto.win_rate.numerator !== null && dto.win_rate.denominator !== null
-                ? `${dto.win_rate.numerator} / ${dto.win_rate.denominator} completed trades`
+                ? o.winRateHint(dto.win_rate.numerator, dto.win_rate.denominator)
                 : undefined
             }
           />
           <MetricCard
-            label="Gross P&L of completed trades"
+            label={o.gross}
             text={metricText(dto.realized_gross)}
             metric={dto.realized_gross}
           />
+          <MetricCard label={o.fees} text={metricText(dto.fees_known)} metric={dto.fees_known} />
+          <MetricCard label={o.net} text={metricText(dto.realized_net)} metric={dto.realized_net} />
           <MetricCard
-            label="Fees of completed trades"
-            text={metricText(dto.fees_known)}
-            metric={dto.fees_known}
-          />
-          <MetricCard
-            label="Net P&L of completed trades"
-            text={metricText(dto.realized_net)}
-            metric={dto.realized_net}
-          />
-          <MetricCard
-            label="Expectancy (average per trade)"
+            label={o.expectancy}
             text={metricText(dto.expectancy)}
             metric={dto.expectancy}
-            hint={`sample of ${dto.expectancy.sample_size} trades`}
+            hint={o.expectancySample(dto.expectancy.sample_size)}
           />
           <MetricCard
-            label="Profit factor"
+            label={o.profitFactor}
             text={metricText(dto.profit_factor)}
             metric={dto.profit_factor}
           />
           <MetricCard
-            label="Maximum realized drawdown"
+            label={o.maxDrawdown}
             text={metricText(dto.max_drawdown_absolute)}
             metric={dto.max_drawdown_absolute}
           />
           <MetricCard
-            label="Unrealized P&L of open positions"
+            label={o.unrealized}
             text={metricText(dto.unrealized_gross_open)}
             metric={dto.unrealized_gross_open}
           />
@@ -125,26 +142,26 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
       )}
 
       <section className="perf-accounting" aria-labelledby="perf-accounting-heading">
-        <h4 id="perf-accounting-heading">Realized money (including positions not yet closed)</h4>
-        <p className="perf-accounting__note">
-          This section is not a completed-trade statistic. A position that reached a target and
-          closed in part but is still open shows its realized money here; it does not enter the win
-          rate, expectancy or streaks. Each fill belongs to its own market time.
-        </p>
+        <h4 id="perf-accounting-heading">{m.accounting.heading}</h4>
+        <p className="perf-accounting__note">{m.accounting.note}</p>
         <dl className="perf-metrics">
           <MetricCard
-            label="Realized gross (all fills)"
+            label={m.accounting.gross}
             text={metricText(dto.realized_accounting.gross)}
             metric={dto.realized_accounting.gross}
-            hint={`${dto.realized_accounting.fill_count} fills · ${dto.realized_accounting.from_completed_positions} completed + ${dto.realized_accounting.from_open_positions} open positions`}
+            hint={m.accounting.hint(
+              dto.realized_accounting.fill_count,
+              dto.realized_accounting.from_completed_positions,
+              dto.realized_accounting.from_open_positions,
+            )}
           />
           <MetricCard
-            label="Known fees (all fills)"
+            label={m.accounting.fees}
             text={metricText(dto.realized_accounting.fees_known)}
             metric={dto.realized_accounting.fees_known}
           />
           <MetricCard
-            label="Realized net (all fills)"
+            label={m.accounting.net}
             text={metricText(dto.realized_accounting.net)}
             metric={dto.realized_accounting.net}
           />
@@ -152,23 +169,22 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
       </section>
 
       <div className="perf-counts">
-        <h4>Positions</h4>
+        <h4>{m.counts.heading}</h4>
         <ul>
           <li>
-            Completed (trade sample): <strong>{dto.sample_size}</strong>
+            {m.counts.completed} <strong>{dto.sample_size}</strong>
           </li>
           <li>
-            Open: <strong>{dto.counts.open_exposure}</strong>
+            {m.counts.open} <strong>{dto.counts.open_exposure}</strong>
           </li>
           <li>
-            Wins / losses / breakevens:{' '}
+            {m.counts.outcomes}{' '}
             <strong>
               {dto.wins} / {dto.losses} / {dto.breakevens}
             </strong>
           </li>
           <li>
-            Never entered (pending, cancelled, rejected):{' '}
-            <strong>{dto.counts.never_entered}</strong>
+            {m.counts.neverEntered} <strong>{dto.counts.never_entered}</strong>
           </li>
         </ul>
         <p className="perf-streak">{streak.text}</p>
@@ -176,120 +192,130 @@ export function PerformanceOverview({ dto, mode }: PerformanceOverviewProps) {
 
       {mode === 'PRO' && (
         <div className="perf-pro">
-          <h4>Detail and source</h4>
+          <h4>{m.pro.heading}</h4>
           <dl className="perf-detail-grid">
             <div>
-              <dt>Basis selection</dt>
-              <dd>{dto.basis_reason}</dd>
+              <dt>{m.pro.basisSelection}</dt>
+              <ServerText as="dd" text={dto.basis_reason} />
             </div>
             <div>
-              <dt>Fee coverage</dt>
+              <dt>{m.pro.feeCoverage}</dt>
               <dd>
                 {dto.fee_coverage.covered} / {dto.fee_coverage.total}
               </dd>
             </div>
             <div>
-              <dt>Average win</dt>
+              <dt>{m.pro.averageWin}</dt>
               <dd>{metricText(dto.average_win)}</dd>
             </div>
             <div>
-              <dt>Average loss (absolute)</dt>
+              <dt>{m.pro.averageLoss}</dt>
               <dd>{metricText(dto.average_loss)}</dd>
             </div>
             <div>
-              <dt>Longest winning / losing streak</dt>
+              <dt>{m.pro.longestStreaks}</dt>
               <dd>
                 {dto.streaks.max_win_streak} / {dto.streaks.max_loss_streak}
               </dd>
             </div>
             <div>
-              <dt>Breakeven streak rule</dt>
-              <dd>{dto.streaks.policy}</dd>
+              <dt>{m.pro.breakevenRule}</dt>
+              <dd>
+                {codeLabel(m.policy, dto.streaks.policy)} <code>{dto.streaks.policy}</code>
+              </dd>
             </div>
             <div>
-              <dt>Fill count (including partial exits)</dt>
+              <dt>{m.pro.fillCount}</dt>
               <dd>{dto.fill_count}</dd>
             </div>
             <div>
-              <dt>Source</dt>
-              <dd>{dto.source}</dd>
+              <dt>{m.pro.source}</dt>
+              <dd>
+                {codeLabel(m.source, dto.source)} <code>{dto.source}</code>
+              </dd>
             </div>
             <div>
-              <dt>Date rule</dt>
-              <dd>{dto.filters.range_rule}</dd>
-            </div>
-            <div>
-              <dt>Fill time rule</dt>
-              <dd>{dto.realized_accounting.time_rule}</dd>
-            </div>
-            <div>
-              <dt>Fill fee coverage</dt>
+              <dt>{m.pro.fillFeeCoverage}</dt>
               <dd>
                 {dto.realized_accounting.coverage.covered} /{' '}
                 {dto.realized_accounting.coverage.total}
               </dd>
             </div>
           </dl>
+          <details className="perf-rules">
+            <summary>{m.pro.dateRuleSummary}</summary>
+            <dl className="perf-detail-grid">
+              <div>
+                <dt>{m.pro.dateRule}</dt>
+                <ServerText as="dd" text={dto.filters.range_rule} />
+              </div>
+              <div>
+                <dt>{m.pro.fillTimeRule}</dt>
+                <ServerText as="dd" text={dto.realized_accounting.time_rule} />
+              </div>
+            </dl>
+          </details>
 
-          <h4>Metrics that cannot be calculated</h4>
+          <h4>{m.pro.cannotHeading}</h4>
           <ul className="perf-unavailable">
             {(
               [
-                ['Percentage drawdown', dto.drawdown_percentage],
-                ['R-multiple expectancy', dto.realized_r_expectancy],
-                ['MAE', dto.mae],
-                ['MFE', dto.mfe],
-                ['Sharpe', dto.sharpe_ratio],
-                ['Sortino', dto.sortino_ratio],
-                ['Annualised return', dto.annualised_return],
+                [m.pro.drawdownPercentage, dto.drawdown_percentage],
+                [m.pro.rExpectancy, dto.realized_r_expectancy],
+                [m.pro.mae, dto.mae],
+                [m.pro.mfe, dto.mfe],
+                [m.pro.sharpe, dto.sharpe_ratio],
+                [m.pro.sortino, dto.sortino_ratio],
+                [m.pro.annualised, dto.annualised_return],
               ] as const
             ).map(([label, metric]) => (
               <li key={label}>
-                <strong>{label}:</strong> {STATUS_LABEL[metric.status]} — {metric.reason}
+                <strong>{m.pro.labelled(label)}</strong> {statusLabel(metric.status, m)}
+                {metric.reason ? (
+                  <>
+                    {' — '}
+                    <ServerText text={metric.reason} />
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>
-          <p className="perf-linkage">{dto.analysis_linkage}</p>
+          <ServerText as="p" className="perf-linkage" text={dto.analysis_linkage} />
         </div>
       )}
 
       <section className="perf-timeline" aria-labelledby="perf-timeline-heading">
-        <h4 id="perf-timeline-heading">Cumulative realized P&L</h4>
-        <p className="perf-timeline__note">
-          This is not an account balance curve; it is only the cumulative realized result of
-          completed simulated trades.
-        </p>
+        <h4 id="perf-timeline-heading">{m.timeline.heading}</h4>
+        <p className="perf-timeline__note">{m.timeline.note}</p>
         {rows.length === 0 ? (
-          <p className="perf-empty">There are no completed trades to show.</p>
+          <p className="perf-empty">{m.timeline.empty}</p>
         ) : (
           <>
-            <svg
-              className="perf-sparkline"
-              viewBox="0 0 320 80"
-              role="img"
-              aria-label={`Cumulative realized P&L curve, ${rows.length} points. Last value ${
-                rows[rows.length - 1]?.cumulative ?? MISSING
-              }.`}
-              preserveAspectRatio="none"
-            >
-              <polyline points={sparklinePoints(dto, 320, 80)} fill="none" strokeWidth="2" />
-            </svg>
+            <ResultCurve
+              points={dto.timeline.map((point) => ({
+                key: point.position_id,
+                time: point.terminal_time,
+                amount: point.amount,
+                cumulative: point.cumulative,
+                drawdown: point.drawdown,
+              }))}
+            />
             <div className="perf-table-scroll">
               <table className="perf-table">
-                <caption>Each row is one completed position.</caption>
+                <caption>{m.timeline.caption}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Close (market time)</th>
-                    <th scope="col">Trade result</th>
-                    <th scope="col">Cumulative</th>
+                    <th scope="col">{m.timeline.close}</th>
+                    <th scope="col">{m.timeline.result}</th>
+                    <th scope="col">{m.timeline.cumulative}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.positionId}>
                       <td>{row.when}</td>
-                      <td>{row.amount}</td>
-                      <td>{row.cumulative}</td>
+                      <td>{formatDecimal(row.amount)}</td>
+                      <td>{formatDecimal(row.cumulative)}</td>
                     </tr>
                   ))}
                 </tbody>

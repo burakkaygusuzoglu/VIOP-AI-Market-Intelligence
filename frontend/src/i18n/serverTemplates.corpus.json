@@ -1,0 +1,1666 @@
+{
+  "0 completed holdout trades (INSUFFICIENT_SAMPLE)": ["validation:reasons"],
+  "0 of 1 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "validation:basis_reason"
+  ],
+  "0 of 11 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "validation:basis_reason"
+  ],
+  "0 of 12 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "backtest.performance:basis_reason",
+    "performance:basis_reason",
+    "validation:basis_reason"
+  ],
+  "0 of 16 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "validation:basis_reason"
+  ],
+  "0 of 2 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "backtest.performance:basis_reason",
+    "validation:basis_reason"
+  ],
+  "0 of 3 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "validation:basis_reason"
+  ],
+  "0 of 4 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "validation:basis_reason"
+  ],
+  "0 of 5 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "validation:basis_reason"
+  ],
+  "0 of 6 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "validation:basis_reason"
+  ],
+  "0 of 7 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "validation:basis_reason"
+  ],
+  "0 of 9 completed positions modelled fees, so a net result is not knowable for this selection": [
+    "validation:basis_reason"
+  ],
+  "0 sufficient walk-forward windows; at least 3 are needed": ["validation:reasons"],
+  "0 trades is below the 30-trade minimum": ["validation:reason"],
+  "1 timeframe(s) favour neither side while 1 read directionally": ["analysis:reason"],
+  "1 trades is below the 30-trade minimum": ["validation:reason"],
+  "10 contract(s) permitted; the binding constraint is risk": ["backtest.trace:risk_reason"],
+  "11 trades is below the 30-trade minimum": ["validation:reason"],
+  "12 completed holdout trades (INSUFFICIENT_SAMPLE)": ["validation:reasons"],
+  "12 trades is below the 30-trade minimum": ["validation:reason"],
+  "14 contract(s) permitted; the binding constraint is risk": ["backtest.trace:risk_reason"],
+  "15 contract(s) permitted; the binding constraint is risk": ["backtest.trace:risk_reason"],
+  "16 contract(s) permitted; the binding constraint is risk": ["backtest.trace:risk_reason"],
+  "16 trades is below the 30-trade minimum": ["validation:reason"],
+  "1D carries 10 bullish and 23 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1D carries 14 bullish and 28 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1D carries 19 bullish and 28 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1D carries 7 bullish and 2 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1D carries 7 bullish and 22 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 11 bullish and 7 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 12 bullish and 2 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 23 bullish and 14 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 249 bullish and 149 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 346 bullish and 352 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 35 bullish and 28 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 36 bullish and 21 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 388 bullish and 473 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 43 bullish and 41 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 448 bullish and 569 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 533 bullish and 629 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H carries 98 bullish and 81 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:detail"
+  ],
+  "1H is ranging and this case is FORMING, so there is no edge of the range to work from": [
+    "analysis:detail"
+  ],
+  "2 trades is below the 30-trade minimum": ["validation:reason"],
+  "3 trades is below the 30-trade minimum": ["validation:reason"],
+  "4 trades is below the 30-trade minimum": ["validation:reason"],
+  "5 trades is below the 30-trade minimum": ["validation:reason"],
+  "6 trades is below the 30-trade minimum": ["validation:reason"],
+  "7 trades is below the 30-trade minimum": ["validation:reason"],
+  "9 trades is below the 30-trade minimum": ["validation:reason"],
+  "A positive development expectancy with a non-positive holdout is WEAK; then the share of sufficient walk-forward windows with positive expectancy against the strong and acceptable shares; too few sufficient windows is INSUFFICIENT_EVIDENCE.": [
+    "validation:rule"
+  ],
+  "ADX (14)": ["analysis:technical.readings.label"],
+  "ADX 11.956748754187998 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 13.478592920371073 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 13.535727384626737 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 15.017723214229001 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 15.165348564440912 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 16.181343951111554 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 16.56335801800625 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 17.60753375682249 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 17.69699209370551 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 17.78502130287366 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 18.748181282361706 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 19.10185235810884 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ADX 19.27096253181311 is below the 20.0 trend floor": ["backtest.trace:reason"],
+  "ATR (14)": ["analysis:technical.readings.label"],
+  "ATR x 1.5, then moved away from the entry onto the product's verified price grid.": [
+    "backtest.strategies:stop_model"
+  ],
+  "ATR x 3.0, aligned the same way.": ["backtest.strategies:target_model"],
+  "BIAS_TIMEFRAME_AGREES: 1H reads bearish": ["analysis:requirements"],
+  "BIAS_TIMEFRAME_AGREES: 1H reads bullish": ["analysis:requirements"],
+  "BIAS_TIMEFRAME_AGREES: 1H reads neutral": ["analysis:requirements"],
+  "BIAS_TIMEFRAME_AGREES=MET. 1H reads bearish": ["analysis:pro"],
+  "BIAS_TIMEFRAME_AGREES=MET. 1H reads bullish": ["analysis:pro"],
+  "BIAS_TIMEFRAME_AGREES=UNMET. 1H reads bearish": ["analysis:pro"],
+  "BIAS_TIMEFRAME_AGREES=UNMET. 1H reads bullish": ["analysis:pro"],
+  "BIAS_TIMEFRAME_AGREES=UNMET. 1H reads neutral": ["analysis:pro"],
+  "BIAS_TIMEFRAME_REVERSES: the bias timeframe reading turning bearish": ["analysis:invalidations"],
+  "BIAS_TIMEFRAME_REVERSES: the bias timeframe reading turning bullish": ["analysis:invalidations"],
+  "BOS through 1355.0: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 1356.0: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 1372.0: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 1383.0: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 35.080: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 35.100: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 35.473: continuation of the bearish structure": ["analysis:reason"],
+  "BOS through 35.533: continuation of the bearish structure": ["analysis:reason"],
+  "BOS through 35.565: continuation of the bearish structure": ["analysis:reason"],
+  "BOS through 35.697: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 35.717: continuation of the bearish structure": ["analysis:reason"],
+  "BOS through 35.738: continuation of the bearish structure": ["analysis:reason"],
+  "BOS through 35.774: continuation of the bearish structure": ["analysis:reason"],
+  "BOS through 35.799: continuation of the bearish structure": ["analysis:reason"],
+  "BOS through 35.824: continuation of the bearish structure": ["analysis:reason"],
+  "BOS through 35.831: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 35.887: continuation of the bearish structure": ["analysis:reason"],
+  "BOS through 35.895: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 36.022: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 36.031: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 36.078: continuation of the bullish structure": ["analysis:reason"],
+  "BOS through 36.148: continuation of the bullish structure": ["analysis:reason"],
+  "BREAKOUT @ 1D: BEARISH/MODERATE. confirmed break of the support zone 1323.0-1328.5 at 1297.5": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1D: BEARISH/MODERATE. the bullish break of 1354.0-1356.0 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1D: BEARISH/MODERATE. the bullish break of 1355.0-1356.0 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1D: BULLISH/MODERATE. confirmed break of the resistance zone 1048.5-1056.0 at 1079.0": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1D: BULLISH/MODERATE. confirmed break of the resistance zone 1372.0-1383.0 at 1470.5": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1D: BULLISH/MODERATE. the bearish break of 1020.5-1028.5 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1D: BULLISH/MODERATE. the bearish break of 1020.5-1033.5 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1D: BULLISH/MODERATE. the bearish break of 1027.0-1033.5 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BEARISH/MODERATE. the bullish break of 35.047-35.055 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BEARISH/MODERATE. the bullish break of 35.622-35.636 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BEARISH/MODERATE. the bullish break of 35.759-35.759 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. confirmed break of the resistance zone 1066.5-1067.0 at 1071.5": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. confirmed break of the resistance zone 1109.5-1112.0 at 1116.5": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. confirmed break of the resistance zone 1114.0-1115.0 at 1130.0": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. confirmed break of the resistance zone 1115.0-1117.0 at 1132.0": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. confirmed break of the resistance zone 1183.0-1183.5 at 1202.0": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. confirmed break of the resistance zone 35.047-35.080 at 35.247": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. confirmed break of the resistance zone 35.317-35.325 at 35.488": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. confirmed break of the resistance zone 35.697-35.726 at 35.813": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. confirmed break of the resistance zone 35.831-35.831 at 35.917": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. the bearish break of 34.968-34.969 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT @ 1H: BULLISH/MODERATE. the bearish break of 35.506-35.533 failed and price returned inside the zone": [
+    "analysis:pro"
+  ],
+  "BREAKOUT_OR_RETEST_RESOLVED: the resolved breakouts and retests do not support this case": [
+    "analysis:requirements"
+  ],
+  "BREAKOUT_OR_RETEST_RESOLVED=MET. a resolved breakout or retest supports this case": [
+    "analysis:pro"
+  ],
+  "BREAKOUT_OR_RETEST_RESOLVED=UNMET. the resolved breakouts and retests do not support this case": [
+    "analysis:pro"
+  ],
+  "BREAKOUT_VOLUME @ 1D: BULLISH/MODERATE. the break carried above-threshold participation (relative volume 2.70)": [
+    "analysis:pro"
+  ],
+  "BREAKOUT_VOLUME @ 1H: BULLISH/MODERATE. the break carried above-threshold participation (relative volume 1.51)": [
+    "analysis:pro"
+  ],
+  "Bearish evidence": ["analysis:subject"],
+  "Bearish scenario: forming": ["analysis:subject"],
+  "Bearish scenario: not active": ["analysis:subject"],
+  "Bearish scenario: waiting for confirmation": ["analysis:subject"],
+  "Bollinger lower": ["analysis:label"],
+  "Bollinger middle": ["analysis:label"],
+  "Bollinger upper": ["analysis:label"],
+  "Bullish evidence": ["analysis:subject"],
+  "Bullish scenario: forming": ["analysis:subject"],
+  "Bullish scenario: waiting for confirmation": ["analysis:subject"],
+  "CHOCH through 1015.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1028.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1029.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1031.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1032.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1035.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1036.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1038.0: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1040.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1043.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1044.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1050.0: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1107.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1174.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1209.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1224.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1227.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1256.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1257.0: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1257.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1292.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1312.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1321.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1322.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1326.0: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1326.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1329.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1330.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1334.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1336.0: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1336.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1337.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1340.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1342.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1345.0: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1345.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1350.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1353.5: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1354.0: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1356.0: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 1358.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1365.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1367.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1369.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1571.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1585.5: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1601.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 1620.0: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 35.055: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 35.221: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 35.506: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 35.587: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 35.602: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 35.630: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 35.644: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 35.726: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 35.874: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 35.908: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 35.918: character change away from a bullish structure": ["analysis:reason"],
+  "CHOCH through 35.945: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 35.954: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 35.968: character change away from a bearish structure": ["analysis:reason"],
+  "CHOCH through 36.046: character change away from a bullish structure": ["analysis:reason"],
+  "CONTRADICTION_BURDEN: 4/8. 3 distinct contradiction(s) charged 4 of 8 points, counted once per conflict rather than once per evidence record": [
+    "analysis:pro"
+  ],
+  "CONTRADICTION_BURDEN: 6/8. 2 distinct contradiction(s) charged 2 of 8 points, counted once per conflict rather than once per evidence record": [
+    "analysis:pro"
+  ],
+  "CONTRADICTION_BURDEN: 7/8. 1 distinct contradiction(s) charged 1 of 8 points, counted once per conflict rather than once per evidence record": [
+    "analysis:pro"
+  ],
+  "Completed holdout trades against the research-policy sample thresholds.": ["validation:rule"],
+  "Completed trades belong to a range by the MARKET time of their closing fill. Realized accounting selects individual FILLS by their own market time, so a position still open contributes the money it has already realized. Current exposure and unrealized P&L are as of each position's last observed bar and are never filtered out by a date range - hiding them would misdescribe what is open right now.": [
+    "backtest.performance:range_rule",
+    "performance.breakdowns:range_rule",
+    "performance:range_rule"
+  ],
+  "DATA_AVAILABILITY: 3/4. 80 of 96 component weight was evaluable; unavailable: TIMEFRAME_ALIGNMENT": [
+    "analysis:pro"
+  ],
+  "DATA_AVAILABILITY: 4/4. 96 of 96 component weight was evaluable": ["analysis:pro"],
+  "Development only. A neighbouring parameter reversing the sign of the expectancy, or the total turning non-positive without the top winners, is WEAK; every neighbour within the tolerance is STRONG; otherwise ACCEPTABLE. An insufficient development sample is INSUFFICIENT_EVIDENCE.": [
+    "validation:rule"
+  ],
+  "Development only. A non-positive baseline, or any stated scenario whose expectancy is not positive, is WEAK; every scenario positive is STRONG. An insufficient development sample is INSUFFICIENT_EVIDENCE.": [
+    "validation:rule"
+  ],
+  "EMA 9/20 crossover, confirmed on the candle that closed, filtered by ADX at or above 20. A validation instrument, not a recommendation.": [
+    "backtest.strategies:summary"
+  ],
+  "EMA alignment is not computable yet: the moving averages are still in warm-up": [
+    "analysis:reason"
+  ],
+  "EMA_ALIGNMENT @ 1D: BEARISH/STRONG. the EMAs are stacked bearish; ADX 29.7 is at or above the 25.0 threshold": [
+    "analysis:pro"
+  ],
+  "EMA_ALIGNMENT @ 1D: BEARISH/STRONG. the EMAs are stacked bearish; ADX 32.0 is at or above the 25.0 threshold": [
+    "analysis:pro"
+  ],
+  "EMA_ALIGNMENT @ 1D: BEARISH/STRONG. the EMAs are stacked bearish; ADX 36.6 is at or above the 25.0 threshold": [
+    "analysis:pro"
+  ],
+  "EMA_ALIGNMENT @ 1H: BEARISH/MODERATE. the EMAs are stacked bearish; ADX 12.6 is below the 25.0 threshold": [
+    "analysis:pro"
+  ],
+  "EMA_ALIGNMENT @ 1H: BEARISH/STRONG. the EMAs are stacked bearish; ADX 33.1 is at or above the 25.0 threshold": [
+    "analysis:pro"
+  ],
+  "EMA_ALIGNMENT @ 1H: BULLISH/MODERATE. the EMAs are stacked bullish; ADX 18.8 is below the 25.0 threshold": [
+    "analysis:pro"
+  ],
+  "EMA_ALIGNMENT @ 1H: BULLISH/MODERATE. the EMAs are stacked bullish; ADX 21.3 is below the 25.0 threshold": [
+    "analysis:pro"
+  ],
+  "EMA_ALIGNMENT @ 1H: BULLISH/MODERATE. the EMAs are stacked bullish; ADX 22.6 is below the 25.0 threshold": [
+    "analysis:pro"
+  ],
+  "EMA_ALIGNMENT @ 1H: BULLISH/STRONG. the EMAs are stacked bullish; ADX 38.5 is at or above the 25.0 threshold": [
+    "analysis:pro"
+  ],
+  "ENTRY_TIMEFRAME_AGREES: the ENTRY timeframe produced no reading": ["analysis:requirements"],
+  "ENTRY_TIMEFRAME_AGREES=UNKNOWN. the ENTRY timeframe produced no reading": ["analysis:pro"],
+  "EVIDENCE_CONFLICT [MINOR] 1D carries 10 bullish and 23 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1D carries 14 bullish and 28 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1D carries 19 bullish and 28 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1D carries 7 bullish and 2 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1D carries 7 bullish and 22 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1H carries 11 bullish and 7 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1H carries 12 bullish and 2 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1H carries 23 bullish and 14 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1H carries 35 bullish and 28 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1H carries 36 bullish and 21 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1H carries 43 bullish and 41 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "EVIDENCE_CONFLICT [MINOR] 1H carries 98 bullish and 81 bearish observations at MODERATE strength or above; both are reported, neither is netted away": [
+    "analysis:pro"
+  ],
+  "Each fill is attributed to its own market time, not to the position's eventual closing time and never to a database timestamp.": [
+    "backtest.performance:time_rule",
+    "performance:time_rule"
+  ],
+  "Historical market data supplied by the user, stored immutably and read by digest.": [
+    "backtest.datasets:provenance"
+  ],
+  "Holdout expectancy with a sufficient holdout sample: not above zero is WEAK; the normal-approximation interval lower bound above zero is STRONG; otherwise ACCEPTABLE.": [
+    "validation:rule"
+  ],
+  "Holdout total result over its maximum drawdown (recovery factor): total not positive is WEAK; at or above the strong threshold STRONG; at or above the acceptable threshold ACCEPTABLE; otherwise WEAK.": [
+    "validation:rule"
+  ],
+  "Holdout trades grouped by decision-time regime: concentrated is WEAK; fewer than two sufficient tagged regimes is INSUFFICIENT_EVIDENCE; any sufficient regime with non-positive expectancy is ACCEPTABLE; otherwise STRONG.": [
+    "validation:rule"
+  ],
+  "INTRA_TIMEFRAME_CONFLICT [MODERATE] the 1H regime reads bearish while its structure reads bullish; neither overrules the other": [
+    "analysis:pro"
+  ],
+  "LEVEL_BREAK through 34.968: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 34.969: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.047: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.317: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.325: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.622: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.636: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.759: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.798: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.801: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.831: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.851: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.852: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.853: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.890: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.892: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.963: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 35.985: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "LEVEL_BREAK through 36.041: no directional structure preceded it, so it says nothing about continuation": [
+    "analysis:reason"
+  ],
+  "MARKET_REGIME @ 1D: BEARISH/STRONG. regime is BREAKDOWN: a confirmed downward breakout occurred within the last 5 candles": [
+    "analysis:pro"
+  ],
+  "MARKET_REGIME @ 1D: BEARISH/STRONG. regime is STRONG_DOWNTREND: bearish structure and a bearish EMA stack, with ADX 29.7 >= 25.0": [
+    "analysis:pro"
+  ],
+  "MARKET_REGIME @ 1D: BEARISH/STRONG. regime is STRONG_DOWNTREND: bearish structure and a bearish EMA stack, with ADX 32.0 >= 25.0": [
+    "analysis:pro"
+  ],
+  "MARKET_REGIME @ 1H: BEARISH/STRONG. regime is BREAKDOWN: a confirmed downward breakout occurred within the last 5 candles": [
+    "analysis:pro"
+  ],
+  "MARKET_REGIME @ 1H: BULLISH/STRONG. regime is BREAKOUT: a confirmed upward breakout occurred within the last 5 candles": [
+    "analysis:pro"
+  ],
+  "MARKET_REGIME @ 1H: BULLISH/STRONG. regime is STRONG_UPTREND: bullish structure and a bullish EMA stack, with ADX 38.5 >= 25.0": [
+    "analysis:pro"
+  ],
+  "MARKET_STRUCTURE @ 1D: BEARISH/MODERATE. structure reads bearish, though the swings do not alternate cleanly": [
+    "analysis:pro"
+  ],
+  "MARKET_STRUCTURE @ 1D: BEARISH/STRONG. swings alternate cleanly and read bearish": [
+    "analysis:pro"
+  ],
+  "MARKET_STRUCTURE @ 1D: BULLISH/MODERATE. structure reads bullish, though the swings do not alternate cleanly": [
+    "analysis:pro"
+  ],
+  "MARKET_STRUCTURE @ 1D: BULLISH/STRONG. swings alternate cleanly and read bullish": [
+    "analysis:pro"
+  ],
+  "MARKET_STRUCTURE @ 1H: BEARISH/MODERATE. structure reads bearish, though the swings do not alternate cleanly": [
+    "analysis:pro"
+  ],
+  "MARKET_STRUCTURE @ 1H: BULLISH/MODERATE. structure reads bullish, though the swings do not alternate cleanly": [
+    "analysis:pro"
+  ],
+  "MARKET_STRUCTURE: 0/15. 0 supporting and 1 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "MARKET_STRUCTURE: 0/15. the evidence was measured and points neither way": ["analysis:pro"],
+  "MARKET_STRUCTURE: 15/15. 1 supporting and 0 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM @ 1D: BEARISH/MODERATE. RSI and MACD both lean bearish (RSI 33.5, MACD histogram -23.3148)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM @ 1D: BULLISH/MODERATE. RSI and MACD both lean bullish (RSI 55.7, MACD histogram +5.9149)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM @ 1D: BULLISH/STRONG. RSI and MACD both lean bullish (RSI 73.1, MACD histogram +14.1036)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM @ 1H: BEARISH/MODERATE. RSI and MACD both lean bearish (RSI 30.1, MACD histogram -0.0200)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM @ 1H: BEARISH/MODERATE. RSI and MACD both lean bearish (RSI 39.5, MACD histogram -0.0083)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM @ 1H: BEARISH/MODERATE. RSI and MACD both lean bearish (RSI 40.5, MACD histogram -0.0265)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM @ 1H: BULLISH/MODERATE. RSI and MACD both lean bullish (RSI 57.7, MACD histogram +0.0147)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM @ 1H: BULLISH/MODERATE. RSI and MACD both lean bullish (RSI 61.0, MACD histogram +1.5846)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM @ 1H: BULLISH/MODERATE. RSI and MACD both lean bullish (RSI 67.6, MACD histogram +0.0085)": [
+    "analysis:pro"
+  ],
+  "MOMENTUM: 0/8. 0 supporting and 2 opposing group(s) across 1 timeframe(s)": ["analysis:pro"],
+  "MOMENTUM: 0/8. 0 supporting and 3 opposing group(s) across 2 timeframe(s)": ["analysis:pro"],
+  "MOMENTUM: 0/8. 0 supporting and 4 opposing group(s) across 2 timeframe(s)": ["analysis:pro"],
+  "MOMENTUM: 0/8. 3 supporting and 1 opposing group(s) across 2 timeframe(s)": ["analysis:pro"],
+  "MOMENTUM: 1/8. 1 supporting and 3 opposing group(s) across 2 timeframe(s)": ["analysis:pro"],
+  "MOMENTUM: 4/8. 2 supporting and 0 opposing group(s) across 1 timeframe(s)": ["analysis:pro"],
+  "MOMENTUM: 7/8. 2 supporting and 0 opposing group(s) across 1 timeframe(s)": ["analysis:pro"],
+  "MOMENTUM: 7/8. 3 supporting and 0 opposing group(s) across 2 timeframe(s)": ["analysis:pro"],
+  "MOMENTUM: 7/8. 4 supporting and 0 opposing group(s) across 2 timeframe(s)": ["analysis:pro"],
+  "NO_MAJOR_CONTRADICTION=MET. no major contradiction is present": ["analysis:pro"],
+  "Neutral scenario": ["analysis:subject"],
+  "Neutral scenario: confirmed": ["analysis:subject"],
+  "Neutral scenario: forming": ["analysis:subject"],
+  "Neutral scenario: not active": ["analysis:subject"],
+  "No 15M data was supplied.": ["analysis:missing"],
+  "No 5M data was supplied.": ["analysis:missing"],
+  "No bearish evidence was found on any timeframe.": ["analysis:unavailable_reason"],
+  "No confirmation condition is pending.": ["analysis:unavailable_reason"],
+  "No planned entry price was entered.": ["analysis:missing", "analysis:unavailable_reasons"],
+  "No planned entry price was entered. No stop price was entered.": ["analysis:unavailable_reason"],
+  "No stop price was entered.": ["analysis:missing", "analysis:unavailable_reasons"],
+  "Not enough candles; the indicator cannot be calculated yet.": ["analysis:unavailable_reason"],
+  "OPPOSING_CHOCH_ON_BIAS: a confirmed bearish change of character on the bias timeframe": [
+    "analysis:invalidations"
+  ],
+  "OPPOSING_CHOCH_ON_BIAS: a confirmed bullish change of character on the bias timeframe": [
+    "analysis:invalidations"
+  ],
+  "OPPOSING_CONFIRMED_BREAKOUT: a confirmed bearish breakout of a zone on any timeframe": [
+    "analysis:invalidations"
+  ],
+  "OPPOSING_CONFIRMED_BREAKOUT: a confirmed bullish breakout of a zone on any timeframe": [
+    "analysis:invalidations"
+  ],
+  "One position at a time; an opposite crossover closes the open one.": [
+    "backtest.strategies:exposure"
+  ],
+  "Pending conditions for the bearish scenario": ["analysis:subject"],
+  "Pending conditions for the bullish scenario": ["analysis:subject"],
+  "Position size": ["analysis:subject"],
+  "Position size could not be calculated.": ["analysis:detail"],
+  "Positions are USER_CREATED and no analysis snapshot is persisted, so setup, regime, signal and AI-verdict performance cannot be derived. This is the current data model, not a missing screen.": [
+    "backtest.performance:analysis_linkage",
+    "performance:analysis_linkage"
+  ],
+  "RANGE_BREAKS_EITHER_WAY: a confirmed breakout of the range in either direction": [
+    "analysis:invalidations"
+  ],
+  "REGIME_SUITABILITY: 0/8. the regime trends against this case": ["analysis:pro"],
+  "REGIME_SUITABILITY: 3/8. a non-trending regime neither helps nor blocks": ["analysis:pro"],
+  "REGIME_SUITABILITY: 8/8. a trending regime in the same direction": ["analysis:pro"],
+  "REGIME_TURNS_AGAINST: the regime timeframe classifying a bearish trend": [
+    "analysis:invalidations"
+  ],
+  "REGIME_TURNS_AGAINST: the regime timeframe classifying a bullish trend": [
+    "analysis:invalidations"
+  ],
+  "RESEARCH_DEMO synthetic fixture - invented value, not an exchange specification": [
+    "validation:multiplier_source",
+    "validation:tick_size_source"
+  ],
+  "RETEST @ 1D: BEARISH/MODERATE. the broken zone 1372.0-1383.0 failed on retest": ["analysis:pro"],
+  "RETEST @ 1H: BULLISH/STRONG. the broken zone 1066.5-1067.0 held on retest": ["analysis:pro"],
+  "RETEST @ 1H: BULLISH/STRONG. the broken zone 35.047-35.080 held on retest": ["analysis:pro"],
+  "RSI (14)": ["analysis:technical.readings.label"],
+  "RSI and MACD both lean bearish (RSI 30.1, MACD histogram -0.0200)": ["analysis:reason"],
+  "RSI and MACD both lean bearish (RSI 33.0, MACD histogram -15.4585)": ["analysis:reason"],
+  "RSI and MACD both lean bearish (RSI 33.5, MACD histogram -23.3148)": ["analysis:reason"],
+  "RSI and MACD both lean bearish (RSI 39.5, MACD histogram -0.0083)": ["analysis:reason"],
+  "RSI and MACD both lean bearish (RSI 40.3, MACD histogram -1.2650)": ["analysis:reason"],
+  "RSI and MACD both lean bearish (RSI 40.5, MACD histogram -0.0265)": ["analysis:reason"],
+  "RSI and MACD both lean bullish (RSI 55.7, MACD histogram +5.9149)": ["analysis:reason"],
+  "RSI and MACD both lean bullish (RSI 57.7, MACD histogram +0.0147)": ["analysis:reason"],
+  "RSI and MACD both lean bullish (RSI 61.0, MACD histogram +1.5846)": ["analysis:reason"],
+  "RSI and MACD both lean bullish (RSI 63.5, MACD histogram +0.2076)": ["analysis:reason"],
+  "RSI and MACD both lean bullish (RSI 67.6, MACD histogram +0.0085)": ["analysis:reason"],
+  "RSI and MACD both lean bullish (RSI 67.7, MACD histogram +1.1190)": ["analysis:reason"],
+  "RSI and MACD both lean bullish (RSI 73.1, MACD histogram +14.1036)": ["analysis:reason"],
+  "RSI and MACD disagree, so neither casts a deciding vote (RSI 28.8, MACD histogram +0.1056)": [
+    "analysis:reason"
+  ],
+  "RSI and MACD disagree, so neither casts a deciding vote (RSI 35.3, MACD histogram +3.5180)": [
+    "analysis:reason"
+  ],
+  "RSI and MACD disagree, so neither casts a deciding vote (RSI 39.0, MACD histogram +6.9134)": [
+    "analysis:reason"
+  ],
+  "Relative volume": ["analysis:label"],
+  "Research Demo: synthetic TEST_FIXTURE contract metadata for SYNTH-* instruments is composed, so simulated trades on synthetic data can be priced. It is not verified exchange metadata and the results are not market evidence.": [
+    "backtest.capability:reason",
+    "validation.capability:reason"
+  ],
+  "Research evidence about a historical simulation. STRONG means strong evidence on this research dimension under the stated test configuration - not profitable, not safe, not recommended and not a future winner. Not a forecast, and not a permission to trade.": [
+    "validation.capability:scorecard_statement",
+    "validation:statement"
+  ],
+  "Research-policy thresholds of this workstream. They decide which label a sample carries; they are not statistical significance and not universal truths, and no request can change them.": [
+    "validation.capability:statement"
+  ],
+  "Resistance zone 1039.5-1041.0": ["analysis:subject"],
+  "Resistance zone 1043.0-1045.0": ["analysis:subject"],
+  "Resistance zone 1047.0-1049.0": ["analysis:subject"],
+  "Resistance zone 1058.0-1059.5": ["analysis:subject"],
+  "Resistance zone 1065.0-1067.0": ["analysis:subject"],
+  "Resistance zone 1183.0-1185.0": ["analysis:subject"],
+  "Resistance zone 1295.0-1297.0": ["analysis:subject"],
+  "Resistance zone 1337.5-1340.0": ["analysis:subject"],
+  "Resistance zone 1343.5-1346.0": ["analysis:subject"],
+  "Resistance zone 1351.5-1362.5": ["analysis:subject"],
+  "Resistance zone 1363.5-1374.5": ["analysis:subject"],
+  "Resistance zone 1365.5-1368.0": ["analysis:subject"],
+  "Resistance zone 35.047-35.080": ["analysis:subject"],
+  "Resistance zone 35.622-35.636": ["analysis:subject"],
+  "Resistance zone 35.759-35.759": ["analysis:subject"],
+  "Resistance zone 35.831-35.831": ["analysis:subject"],
+  "Resistance zone 35.831-35.846": ["analysis:subject"],
+  "Resistance zone 35.891-35.913": ["analysis:subject"],
+  "Resistance zone 35.945-35.968": ["analysis:subject"],
+  "Resistance zone 35.945-35.982": ["analysis:subject"],
+  "Resistance zone 35.945-35.985": ["analysis:subject"],
+  "Resistance zone 36.022-36.041": ["analysis:subject"],
+  "Risk amount": ["analysis:risk.facts.label"],
+  "SETUP_TIMEFRAME_AGREES: the SETUP timeframe produced no reading": ["analysis:requirements"],
+  "SETUP_TIMEFRAME_AGREES=UNKNOWN. the SETUP timeframe produced no reading": ["analysis:pro"],
+  "STRUCTURAL_EVENT @ 1D: BULLISH/MODERATE. BOS through 1355.0: continuation of the bullish structure": [
+    "analysis:pro"
+  ],
+  "STRUCTURAL_EVENT @ 1D: BULLISH/MODERATE. BOS through 1356.0: continuation of the bullish structure": [
+    "analysis:pro"
+  ],
+  "STRUCTURAL_EVENT @ 1D: BULLISH/MODERATE. BOS through 1372.0: continuation of the bullish structure": [
+    "analysis:pro"
+  ],
+  "STRUCTURAL_EVENT @ 1D: BULLISH/MODERATE. BOS through 1383.0: continuation of the bullish structure": [
+    "analysis:pro"
+  ],
+  "STRUCTURAL_EVENT @ 1D: BULLISH/STRONG. CHOCH through 1354.0: character change away from a bearish structure": [
+    "analysis:pro"
+  ],
+  "STRUCTURAL_EVENT @ 1H: BULLISH/MODERATE. BOS through 1077.5: continuation of the bullish structure": [
+    "analysis:pro"
+  ],
+  "STRUCTURAL_EVENT @ 1H: BULLISH/STRONG. CHOCH through 35.055: character change away from a bearish structure": [
+    "analysis:pro"
+  ],
+  "STRUCTURE_SUPPORTS: no timeframe shows structure supporting this case": [
+    "analysis:requirements"
+  ],
+  "STRUCTURE_SUPPORTS=MET. 1 timeframe(s) show supporting structure": ["analysis:pro"],
+  "STRUCTURE_SUPPORTS=UNMET. no timeframe shows structure supporting this case": ["analysis:pro"],
+  "SUPPORT_RESISTANCE @ 1D: BULLISH/STRONG. support zone 1009.5-1020.5 sits below the close 1029.5 with 2 touches (zone score 59.78, not a probability)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE @ 1D: BULLISH/STRONG. support zone 1027.0-1033.5 sits below the close 1050.5 with 2 touches (zone score 51.30, not a probability)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE @ 1H: BEARISH/STRONG. resistance zone 35.622-35.636 sits above the close 35.584 with 2 touches (zone score 58.68, not a probability)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE @ 1H: BULLISH/STRONG. support zone 1339.0-1340.5 sits below the close 1341.5 with 5 touches (zone score 60.07, not a probability)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE @ 1H: BULLISH/STRONG. support zone 35.506-35.533 sits below the close 35.584 with 2 touches (zone score 49.12, not a probability)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE @ 1H: BULLISH/STRONG. support zone 35.824-35.853 sits below the close 35.857 with 3 touches (zone score 68.52, not a probability)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE: 0/10. 0 supporting and 1 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE: 0/10. 1 supporting and 1 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE: 0/10. 1 supporting and 1 opposing group(s) across 2 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE: 0/10. the evidence was measured and points neither way": ["analysis:pro"],
+  "SUPPORT_RESISTANCE: 10/10. 1 supporting and 0 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE: 3/10. 1 supporting and 1 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE: 3/10. 1 supporting and 1 opposing group(s) across 2 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "SUPPORT_RESISTANCE: 7/10. 1 supporting and 0 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "Sequence-risk diagnostic built only from these completed trades. It assumes the trades are exchangeable, which real markets often violate (losses cluster, regimes persist). It is not a price forecast, not proof of profitability and not a substitute for walk-forward testing.": [
+    "validation.capability:monte_carlo_statement",
+    "validation:statement"
+  ],
+  "Simulated fill computed by the paper-trading engine from historical candles.": [
+    "backtest.positions:provenance"
+  ],
+  "Simulated trades over historical data. No order was placed and no broker was contacted.": [
+    "backtest.run:provenance"
+  ],
+  "Support zone 1027.0-1029.0": ["analysis:subject"],
+  "Support zone 1029.5-1031.5": ["analysis:subject"],
+  "Support zone 1033.5-1035.5": ["analysis:subject"],
+  "Support zone 1047.5-1049.5": ["analysis:subject"],
+  "Support zone 1053.0-1055.0": ["analysis:subject"],
+  "Support zone 1056.5-1058.5": ["analysis:subject"],
+  "Support zone 1166.0-1167.5": ["analysis:subject"],
+  "Support zone 1326.5-1328.5": ["analysis:subject"],
+  "Support zone 1329.5-1331.0": ["analysis:subject"],
+  "Support zone 1331.5-1342.5": ["analysis:subject"],
+  "Support zone 1343.5-1354.0": ["analysis:subject"],
+  "Support zone 34.885-34.903": ["analysis:subject"],
+  "Support zone 35.064-35.068": ["analysis:subject"],
+  "Support zone 35.473-35.506": ["analysis:subject"],
+  "Support zone 35.587-35.630": ["analysis:subject"],
+  "Support zone 35.630-35.644": ["analysis:subject"],
+  "Support zone 35.717-35.738": ["analysis:subject"],
+  "Support zone 35.824-35.851": ["analysis:subject"],
+  "Support zone 35.824-35.853": ["analysis:subject"],
+  "Support zone 35.874-35.887": ["analysis:subject"],
+  "Support zone 35.874-35.908": ["analysis:subject"],
+  "Synthetic currency future (Research Demo)": ["validation:contract_name"],
+  "Synthetic index future (Research Demo)": ["validation:contract_name"],
+  "TIMEFRAME_ALIGNMENT: 0/16. of the 2 readable timeframe(s) (REGIME, BIAS), agreeing with bearish: none; disagreeing: REGIME, BIAS. Scored over the readable roles by role weight, never averaged; absent roles are scored by TIMEFRAME_COVERAGE": [
+    "analysis:pro"
+  ],
+  "TIMEFRAME_ALIGNMENT: 0/16. of the 2 readable timeframe(s) (REGIME, BIAS), agreeing with bullish: none; disagreeing: REGIME, BIAS. Scored over the readable roles by role weight, never averaged; absent roles are scored by TIMEFRAME_COVERAGE": [
+    "analysis:pro"
+  ],
+  "TIMEFRAME_ALIGNMENT: 12/16. of the 2 readable timeframe(s) (REGIME, BIAS), agreeing with bearish: REGIME; disagreeing: none. Scored over the readable roles by role weight, never averaged; absent roles are scored by TIMEFRAME_COVERAGE": [
+    "analysis:pro"
+  ],
+  "TIMEFRAME_ALIGNMENT: 16/16. of the 2 readable timeframe(s) (REGIME, BIAS), agreeing with bearish: REGIME, BIAS; disagreeing: none. Scored over the readable roles by role weight, never averaged; absent roles are scored by TIMEFRAME_COVERAGE": [
+    "analysis:pro"
+  ],
+  "TIMEFRAME_ALIGNMENT: 16/16. of the 2 readable timeframe(s) (REGIME, BIAS), agreeing with bullish: REGIME, BIAS; disagreeing: none. Scored over the readable roles by role weight, never averaged; absent roles are scored by TIMEFRAME_COVERAGE": [
+    "analysis:pro"
+  ],
+  "TIMEFRAME_ALIGNMENT: 4/16. of the 2 readable timeframe(s) (REGIME, BIAS), agreeing with bullish: none; disagreeing: REGIME. Scored over the readable roles by role weight, never averaged; absent roles are scored by TIMEFRAME_COVERAGE": [
+    "analysis:pro"
+  ],
+  "TIMEFRAME_ALIGNMENT: UNAVAILABLE, weight=16 excluded. alignment is a relation between timeframes and needs at least 2 readable readings; 1 (BIAS) could be read, so agreement cannot be measured - this is neither agreement nor disagreement": [
+    "analysis:pro"
+  ],
+  "TIMEFRAME_COVERAGE: 3/8. 1 of 4 roles readable (BIAS), 35% of the hierarchy by role weight; missing or unreadable: REGIME, SETUP, ENTRY": [
+    "analysis:pro"
+  ],
+  "TIMEFRAME_COVERAGE: 6/8. 2 of 4 roles readable (REGIME, BIAS), 70% of the hierarchy by role weight; missing or unreadable: SETUP, ENTRY": [
+    "analysis:pro"
+  ],
+  "TREND_ALIGNMENT: 0/15. 0 supporting and 1 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "TREND_ALIGNMENT: 0/15. 0 supporting and 2 opposing group(s) across 2 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "TREND_ALIGNMENT: 0/15. 1 supporting and 1 opposing group(s) across 2 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "TREND_ALIGNMENT: 0/15. the evidence was measured and points neither way": ["analysis:pro"],
+  "TREND_ALIGNMENT: 10/15. 1 supporting and 0 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "TREND_ALIGNMENT: 15/15. 1 supporting and 0 opposing group(s) across 1 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "TREND_ALIGNMENT: 15/15. 2 supporting and 0 opposing group(s) across 2 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "TREND_ALIGNMENT: 5/15. 1 supporting and 1 opposing group(s) across 2 timeframe(s)": [
+    "analysis:pro"
+  ],
+  "The 1D data is known up to 2025-01-16T00:00:00+00:00, but the narrower 1H is known only up to 2025-01-08T12:00:00+00:00. The wider timeframe was excluded from the analysis because it covers a period the narrower one cannot see.": [
+    "analysis:missing"
+  ],
+  "The 1D data is known up to 2025-01-16T00:00:00+00:00, but the narrower 1H is known only up to 2025-01-10T00:00:00+00:00. The wider timeframe was excluded from the analysis because it covers a period the narrower one cannot see.": [
+    "analysis:missing"
+  ],
+  "The 1D data is known up to 2025-01-16T00:00:00+00:00, but the narrower 1H is known only up to 2025-01-11T12:00:00+00:00. The wider timeframe was excluded from the analysis because it covers a period the narrower one cannot see.": [
+    "analysis:missing"
+  ],
+  "The 1D data is known up to 2025-01-16T00:00:00+00:00, but the narrower 1H is known only up to 2025-01-13T00:00:00+00:00. The wider timeframe was excluded from the analysis because it covers a period the narrower one cannot see.": [
+    "analysis:missing"
+  ],
+  "The 1D data is known up to 2025-01-16T00:00:00+00:00, but the narrower 1H is known only up to 2025-01-14T12:00:00+00:00. The wider timeframe was excluded from the analysis because it covers a period the narrower one cannot see.": [
+    "analysis:missing"
+  ],
+  "The 1D data is known up to 2025-02-05T00:00:00+00:00, but the narrower 1H is known only up to 2025-01-31T00:00:00+00:00. The wider timeframe was excluded from the analysis because it covers a period the narrower one cannot see.": [
+    "analysis:missing"
+  ],
+  "The first bar opening at or after the decision boundary. A signal never fills on the candle that produced it.": [
+    "backtest.strategies:entry_timing"
+  ],
+  "There is no blocking finding.": ["analysis:unavailable_reason"],
+  "VOLUME: 0/8. 0 supporting and 1 opposing group(s) across 1 timeframe(s)": ["analysis:pro"],
+  "VOLUME: 0/8. 0 supporting and 2 opposing group(s) across 2 timeframe(s)": ["analysis:pro"],
+  "VOLUME: 0/8. 1 supporting and 1 opposing group(s) across 1 timeframe(s)": ["analysis:pro"],
+  "VOLUME: 0/8. the evidence was measured and points neither way": ["analysis:pro"],
+  "VOLUME: 6/8. 1 supporting and 0 opposing group(s) across 1 timeframe(s)": ["analysis:pro"],
+  "VOLUME: 7/8. 2 supporting and 0 opposing group(s) across 2 timeframe(s)": ["analysis:pro"],
+  "VOLUME_DIVERGENCE @ 1D: BULLISH/MODERATE. price/volume divergence between confirmed swings: lower low on lower volume: price 1167.5 -> 1033.5, volume 58271.3 -> 46682.8 (-19.9%)": [
+    "analysis:pro"
+  ],
+  "VOLUME_DIVERGENCE @ 1H: BEARISH/MODERATE. price/volume divergence between confirmed swings: higher high on lower volume: price 35.726 -> 35.831, volume 6774.2 -> 6226.0 (-8.1%)": [
+    "analysis:pro"
+  ],
+  "VOLUME_DIVERGENCE @ 1H: BULLISH/MODERATE. price/volume divergence between confirmed swings: lower low on lower volume: price 1174.5 -> 1166.0, volume 1368.8 -> 1286.2 (-6.0%)": [
+    "analysis:pro"
+  ],
+  "VOLUME_DIVERGENCE @ 1H: BULLISH/MODERATE. price/volume divergence between confirmed swings: lower low on lower volume: price 35.801 -> 35.798, volume 6901.9 -> 6471.5 (-6.2%)": [
+    "analysis:pro"
+  ],
+  "Volume acceleration": ["analysis:label"],
+  "Volume average": ["analysis:label"],
+  "a Data Quality verdict for the underlying candles": ["analysis:missing_requirements"],
+  "a payoff ratio needs at least one winning and one losing trade": ["validation:reason"],
+  "a risk-adjusted ratio needs a capital base, a periodic return series and a sampling convention; none of them exist in this data model": [
+    "backtest.performance:reason",
+    "performance:reason",
+    "validation:reason"
+  ],
+  "ai_verdict: no persisted analysis linkage": ["performance.breakdowns:unavailable_breakdowns"],
+  "an R multiple needs one unambiguous initial-risk amount; the stored risk approval, the planned stop distance and the realized entry-fill-to-stop distance are three different quantities, and choosing between them here would be a guess": [
+    "backtest.performance:reason",
+    "performance:reason",
+    "validation:reason"
+  ],
+  "an explicit Phase 3 position-sizing result for the account": ["analysis:missing_requirements"],
+  "an explicit Phase 3 risk/reward result for a proposed trade": ["analysis:missing_requirements"],
+  "bar OHLC records no order inside a bar, so the worst and best prices a position actually saw - before or after each partial exit - are not determinable without assuming an intrabar path": [
+    "backtest.performance:reason",
+    "performance:reason",
+    "validation:reason"
+  ],
+  "classified from 13 confirmed 1D candles": ["validation:reason"],
+  "classified from 19 confirmed 1D candles": ["validation:reason"],
+  "classified from 21 confirmed 1D candles": ["validation:reason"],
+  "classified from 24 confirmed 1D candles": ["validation:reason"],
+  "classified from 28 confirmed 1D candles": ["validation:reason"],
+  "classified from 39 confirmed 1D candles": ["validation:reason"],
+  "classified from 4 confirmed 1D candles": ["validation:reason"],
+  "classified from 45 confirmed 1D candles": ["validation:reason"],
+  "classified from 51 confirmed 1D candles": ["validation:reason"],
+  "classified from 55 confirmed 1D candles": ["validation:reason"],
+  "classified from 56 confirmed 1D candles": ["validation:reason"],
+  "classified from 57 confirmed 1D candles": ["validation:reason"],
+  "classified from 63 confirmed 1D candles": ["validation:reason"],
+  "classified from 69 confirmed 1D candles": ["validation:reason"],
+  "classified from 70 confirmed 1D candles": ["validation:reason"],
+  "classified from 75 confirmed 1D candles": ["validation:reason"],
+  "classified from 77 confirmed 1D candles": ["validation:reason"],
+  "classified from 80 confirmed 1D candles": ["validation:reason"],
+  "classified from 83 confirmed 1D candles": ["validation:reason"],
+  "classified from 85 confirmed 1D candles": ["validation:reason"],
+  "classified from 89 confirmed 1D candles": ["validation:reason"],
+  "classified from 90 confirmed 1D candles": ["validation:reason"],
+  "classified from 91 confirmed 1D candles": ["validation:reason"],
+  "classified from 93 confirmed 1D candles": ["validation:reason"],
+  "classified from 98 confirmed 1D candles": ["validation:reason"],
+  "confirmed break of the resistance zone 1012.5-1018.5 at 1433.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1034.0-1034.5 at 1035.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1047.5-1056.0 at 1079.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1058.5-1063.0 at 1299.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1058.5-1063.5 at 1433.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1058.5-1066.5 at 1658.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1058.5-1067.0 at 1486.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1063.0-1066.5 at 1345.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1063.0-1067.0 at 1418.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1066.5-1067.0 at 1071.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1105.0-1109.5 at 1492.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1105.0-1112.0 at 1433.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1105.0-1114.0 at 1486.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1109.5-1112.0 at 1116.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1112.0-1117.0 at 1492.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1114.0-1115.0 at 1130.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1114.0-1117.0 at 1241.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1115.0-1117.0 at 1132.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1183.0-1183.5 at 1202.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1183.0-1185.0 at 1202.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1244.5-1247.5 at 1255.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1256.5-1257.5 at 1270.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1257.0-1257.5 at 1270.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1272.5-1273.5 at 1289.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1295.0-1297.0 at 1301.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1299.0-1301.5 at 1306.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1301.5-1301.5 at 1331.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1334.0-1337.5 at 1345.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1337.5-1339.5 at 1340.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1337.5-1340.0 at 1346.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1339.5-1340.5 at 1345.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1343.5-1346.0 at 1352.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1345.0-1347.5 at 1349.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1345.5-1347.5 at 1349.0": ["analysis:reason"],
+  "confirmed break of the resistance zone 1346.0-1347.5 at 1349.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1346.5-1347.5 at 1349.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 1372.0-1383.0 at 1470.5": ["analysis:reason"],
+  "confirmed break of the resistance zone 35.047-35.080 at 35.247": ["analysis:reason"],
+  "confirmed break of the resistance zone 35.080-35.100 at 35.805": ["analysis:reason"],
+  "confirmed break of the resistance zone 35.317-35.325 at 35.488": ["analysis:reason"],
+  "confirmed break of the resistance zone 35.697-35.726 at 35.813": ["analysis:reason"],
+  "confirmed break of the resistance zone 35.831-35.831 at 35.917": ["analysis:reason"],
+  "confirmed break of the resistance zone 35.945-35.985 at 36.126": ["analysis:reason"],
+  "confirmed break of the resistance zone 36.022-36.041 at 36.120": ["analysis:reason"],
+  "confirmed break of the support zone 1024.0-1025.0 at 1020.0": ["analysis:reason"],
+  "confirmed break of the support zone 1035.0-1035.5 at 1029.5": ["analysis:reason"],
+  "confirmed break of the support zone 1143.0-1145.5 at 1132.5": ["analysis:reason"],
+  "confirmed break of the support zone 1312.0-1323.0 at 1297.5": ["analysis:reason"],
+  "confirmed break of the support zone 1319.5-1321.0 at 1313.5": ["analysis:reason"],
+  "confirmed break of the support zone 1319.5-1322.0 at 1313.5": ["analysis:reason"],
+  "confirmed break of the support zone 1319.5-1323.0 at 1313.5": ["analysis:reason"],
+  "confirmed break of the support zone 1329.5-1331.0 at 1322.5": ["analysis:reason"],
+  "confirmed break of the support zone 1330.5-1331.0 at 1327.5": ["analysis:reason"],
+  "confirmed break of the support zone 1333.0-1335.5 at 1327.5": ["analysis:reason"],
+  "confirmed break of the support zone 1335.5-1337.0 at 1327.5": ["analysis:reason"],
+  "confirmed break of the support zone 1335.5-1337.5 at 1327.5": ["analysis:reason"],
+  "confirmed break of the support zone 1336.0-1338.0 at 1333.0": ["analysis:reason"],
+  "confirmed break of the support zone 1338.0-1339.5 at 1327.5": ["analysis:reason"],
+  "confirmed break of the support zone 1338.0-1340.5 at 1330.5": ["analysis:reason"],
+  "confirmed break of the support zone 1339.5-1340.5 at 1334.5": ["analysis:reason"],
+  "confirmed break of the support zone 1342.0-1344.5 at 1326.0": ["analysis:reason"],
+  "confirmed break of the support zone 1342.5-1344.5 at 1331.5": ["analysis:reason"],
+  "confirmed break of the support zone 1342.5-1345.0 at 1331.5": ["analysis:reason"],
+  "confirmed break of the support zone 1344.5-1346.5 at 1340.5": ["analysis:reason"],
+  "confirmed break of the support zone 1345.0-1346.5 at 1331.5": ["analysis:reason"],
+  "confirmed break of the support zone 35.533-35.565 at 35.491": ["analysis:reason"],
+  "confirmed break of the support zone 35.587-35.602 at 35.499": ["analysis:reason"],
+  "confirmed break of the support zone 35.587-35.630 at 35.499": ["analysis:reason"],
+  "confirmed break of the support zone 35.630-35.644 at 35.565": ["analysis:reason"],
+  "confirmed break of the support zone 35.717-35.738 at 35.594": ["analysis:reason"],
+  "confirmed break of the support zone 35.908-35.918 at 35.816": ["analysis:reason"],
+  "every timeframe reading is directional": ["analysis:reason"],
+  "every timeframe that could be read (1) favours neither side": ["analysis:reason"],
+  "holding; no opposite crossover": ["backtest.trace:reason"],
+  "independent, identically distributed trade results; central limit theorem; describes sampling noise, not confidence in a strategy": [
+    "validation:assumption"
+  ],
+  "independent, identically distributed win/loss outcomes": ["validation:assumption"],
+  "level proximity needs ATR, which is not computable yet": ["analysis:reason"],
+  "long crossover against the open position": ["backtest.trace:reason"],
+  "neither RSI nor MACD has finished warming up": ["analysis:reason"],
+  "no 5M view was supplied, so the entry context is unknown rather than poor": [
+    "analysis:unavailable_reason"
+  ],
+  "no completed position modelled fees": ["backtest.performance:reason", "performance:reason"],
+  "no completed position modelled fees, so net results are unknown for this selection": [
+    "backtest.performance:reason",
+    "performance.breakdowns:reason",
+    "performance:reason"
+  ],
+  "no completed positions in this selection": ["validation:reason"],
+  "no completed positions, so there is no curve": ["validation:reason"],
+  "no completed positions, so there is no win rate to compute": ["validation:reason"],
+  "no completed positions; gross is the default basis": ["validation:basis_reason"],
+  "no completed trades in this segment": ["validation:reason"],
+  "no completed trades, so there is no loss rate": ["validation:reason"],
+  "no cost scenario was stated": ["validation:reasons"],
+  "no crossover on this candle": ["backtest.trace:reason"],
+  "no evaluated window was stated, so there is no denominator": ["validation:reason"],
+  "no evidence group supports this case": ["analysis:reason"],
+  "no fill in this selection modelled a fee": ["backtest.performance:reason", "performance:reason"],
+  "no fill in this selection modelled a fee, so a net result is unknown": [
+    "backtest.performance:reason",
+    "performance:reason"
+  ],
+  "no losing completed position in this selection": ["performance:reason", "validation:reason"],
+  "no losing completed position, so the ratio has no finite value": [
+    "performance:reason",
+    "validation:reason"
+  ],
+  "no parameter sensitivity was run": ["validation:reasons"],
+  "no position is currently open": ["backtest.performance:reason", "performance:reason"],
+  "no provider is configured for CONTRACT_METADATA": ["sources:reason"],
+  "no provider is configured for MARKET_BREADTH": ["sources:reason"],
+  "no provider is configured for MARKET_DATA": ["sources:reason"],
+  "no provider is configured for NEWS": ["sources:reason"],
+  "no provider is configured for OPEN_INTEREST": ["sources:reason"],
+  "no provider is configured for SESSION_CALENDAR": ["sources:reason"],
+  "no rolling window was requested": ["validation:reason"],
+  "no source record describes SYNTH-IDX": ["sources.metadata:reason"],
+  "no trade is tagged with a regime": ["validation:reasons"],
+  "no view was supplied for: REGIME, SETUP, ENTRY": ["analysis:detail"],
+  "no view was supplied for: SETUP, ENTRY": ["analysis:detail"],
+  "no walk-forward evaluation was run": ["validation:reasons"],
+  "no winning completed position in this selection": [
+    "backtest.performance:reason",
+    "performance:reason",
+    "validation:reason"
+  ],
+  "not enough confirmed swings to establish a structural bias": ["analysis:reason"],
+  "only one momentum reading leans bearish (RSI 46.6, MACD histogram -0.0174)": ["analysis:reason"],
+  "price/volume divergence between confirmed swings: higher high on lower volume: price 1027.0 -> 1038.0, volume 1367.6 -> 1297.2 (-5.2%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: higher high on lower volume: price 1034.5 -> 1037.0, volume 1390.3 -> 1313.5 (-5.5%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: higher high on lower volume: price 1034.5 -> 1067.0, volume 1401.0 -> 1308.5 (-6.6%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: higher high on lower volume: price 35.726 -> 35.831, volume 6774.2 -> 6226.0 (-8.1%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: lower low on lower volume: price 1027.0 -> 1020.5, volume 37165.7 -> 31788.0 (-14.5%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: lower low on lower volume: price 1033.5 -> 1027.0, volume 46682.8 -> 37165.7 (-20.4%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: lower low on lower volume: price 1036.5 -> 1024.0, volume 1301.1 -> 1224.2 (-5.9%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: lower low on lower volume: price 1108.5 -> 1101.5, volume 1317.1 -> 1219.5 (-7.4%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: lower low on lower volume: price 1167.5 -> 1033.5, volume 58271.3 -> 46682.8 (-19.9%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: lower low on lower volume: price 1174.5 -> 1166.0, volume 1368.8 -> 1286.2 (-6.0%)": [
+    "analysis:reason"
+  ],
+  "price/volume divergence between confirmed swings: lower low on lower volume: price 35.801 -> 35.798, volume 6901.9 -> 6471.5 (-6.2%)": [
+    "analysis:reason"
+  ],
+  "regime is BREAKDOWN: a confirmed downward breakout occurred within the last 5 candles": [
+    "analysis:reason"
+  ],
+  "regime is BREAKOUT: a confirmed upward breakout occurred within the last 5 candles": [
+    "analysis:reason"
+  ],
+  "regime is RANGE: no directional structure (EXPANDING) and ADX 12.6 below 20.0, volatility NORMAL": [
+    "analysis:reason"
+  ],
+  "regime is RANGE: no directional structure (EXPANDING) and ADX 18.8 below 20.0, volatility NORMAL": [
+    "analysis:reason"
+  ],
+  "regime is STRONG_DOWNTREND: bearish structure and a bearish EMA stack, with ADX 29.7 >= 25.0": [
+    "analysis:reason"
+  ],
+  "regime is STRONG_DOWNTREND: bearish structure and a bearish EMA stack, with ADX 32.0 >= 25.0": [
+    "analysis:reason"
+  ],
+  "regime is STRONG_DOWNTREND: bearish structure and a bearish EMA stack, with ADX 62.6 >= 25.0": [
+    "analysis:reason"
+  ],
+  "regime is STRONG_UPTREND: bullish structure and a bullish EMA stack, with ADX 38.5 >= 25.0": [
+    "analysis:reason"
+  ],
+  "regime is UNCERTAIN: ADX or the EMA stack is still warming up; no regime can be read yet": [
+    "analysis:reason"
+  ],
+  "regime is UNCERTAIN: structure (BULLISH), EMA stack (MIXED) and ADX 17.8 do not agree on any regime": [
+    "analysis:reason"
+  ],
+  "regime is UNCERTAIN: structure (BULLISH), EMA stack (MIXED) and ADX 33.9 do not agree on any regime": [
+    "analysis:reason"
+  ],
+  "regime is UNCERTAIN: structure (BULLISH), EMA stack (MIXED) and ADX 47.1 do not agree on any regime": [
+    "analysis:reason"
+  ],
+  "regime is UNCERTAIN: structure (EXPANDING), EMA stack (BULLISH) and ADX 22.6 do not agree on any regime": [
+    "analysis:reason"
+  ],
+  "regime is UNCERTAIN: structure (EXPANDING), EMA stack (BULLISH) and ADX 25.5 do not agree on any regime": [
+    "analysis:reason"
+  ],
+  "regime: no persisted analysis linkage": ["performance.breakdowns:unavailable_breakdowns"],
+  "resistance zone 1034.0-1034.5 sits above the close 1029.5 with 3 touches (zone score 41.47, not a probability)": [
+    "analysis:reason"
+  ],
+  "resistance zone 1048.5-1056.0 sits above the close 1029.5 with 2 touches (zone score 58.22, not a probability)": [
+    "analysis:reason"
+  ],
+  "resistance zone 1054.0-1056.0 sits above the close 1050.5 with 2 touches (zone score 38.55, not a probability)": [
+    "analysis:reason"
+  ],
+  "resistance zone 1080.0-1081.5 sits above the close 1077.5 with 2 touches (zone score 38.29, not a probability)": [
+    "analysis:reason"
+  ],
+  "resistance zone 1343.5-1346.0 sits above the close 1341.5 with 9 touches (zone score 79.67, not a probability)": [
+    "analysis:reason"
+  ],
+  "resistance zone 35.622-35.636 sits above the close 35.584 with 2 touches (zone score 47.67, not a probability)": [
+    "analysis:reason"
+  ],
+  "resistance zone 35.622-35.636 sits above the close 35.584 with 2 touches (zone score 58.68, not a probability)": [
+    "analysis:reason"
+  ],
+  "setup: no persisted analysis linkage": ["performance.breakdowns:unavailable_breakdowns"],
+  "short EMA9/EMA20 crossover confirmed on this candle; stop, target 1 moved away from the entry onto the 0.5 grid": [
+    "backtest.trace:reason"
+  ],
+  "some evidence supports this case, but the 1H bias reads bearish": ["analysis:reason"],
+  "some evidence supports this case, but the 1H bias reads bullish": ["analysis:reason"],
+  "some evidence supports this case, but the 1H bias reads neutral": ["analysis:reason"],
+  "state=CONFIRMED. every timeframe that could be read (1) favours neither side": ["analysis:pro"],
+  "state=FORMING. 1 timeframe(s) favour neither side while 1 read directionally": ["analysis:pro"],
+  "state=FORMING. some evidence supports this case, but the 1H bias reads bearish": [
+    "analysis:pro"
+  ],
+  "state=FORMING. some evidence supports this case, but the 1H bias reads bullish": [
+    "analysis:pro"
+  ],
+  "state=FORMING. some evidence supports this case, but the 1H bias reads neutral": [
+    "analysis:pro"
+  ],
+  "state=INACTIVE. every timeframe reading is directional": ["analysis:pro"],
+  "state=INACTIVE. no evidence group supports this case": ["analysis:pro"],
+  "state=WAITING_FOR_CONFIRMATION. waiting on: SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, BREAKOUT_OR_RETEST_RESOLVED": [
+    "analysis:pro"
+  ],
+  "state=WAITING_FOR_CONFIRMATION. waiting on: SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, STRUCTURE_SUPPORTS": [
+    "analysis:pro"
+  ],
+  "state=WAITING_FOR_CONFIRMATION. waiting on: SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, STRUCTURE_SUPPORTS, BREAKOUT_OR_RETEST_RESOLVED": [
+    "analysis:pro"
+  ],
+  "structure is expanding, which favours neither side": ["analysis:reason"],
+  "structure reads bearish, though the swings do not alternate cleanly": ["analysis:reason"],
+  "structure reads bullish, though the swings do not alternate cleanly": ["analysis:reason"],
+  "support zone 1009.5-1020.5 sits below the close 1029.5 with 2 touches (zone score 59.78, not a probability)": [
+    "analysis:reason"
+  ],
+  "support zone 1027.0-1029.0 sits below the close 1029.5 with 5 touches (zone score 76.51, not a probability)": [
+    "analysis:reason"
+  ],
+  "support zone 1027.0-1033.5 sits below the close 1050.5 with 2 touches (zone score 51.30, not a probability)": [
+    "analysis:reason"
+  ],
+  "support zone 1047.5-1049.5 sits below the close 1050.5 with 6 touches (zone score 65.36, not a probability)": [
+    "analysis:reason"
+  ],
+  "support zone 1075.0-1075.5 sits below the close 1077.5 with 2 touches (zone score 49.82, not a probability)": [
+    "analysis:reason"
+  ],
+  "support zone 1125.5-1126.0 sits below the close 1129.0 with 2 touches (zone score 57.87, not a probability)": [
+    "analysis:reason"
+  ],
+  "support zone 1339.0-1340.5 sits below the close 1341.5 with 5 touches (zone score 60.07, not a probability)": [
+    "analysis:reason"
+  ],
+  "support zone 35.506-35.533 sits below the close 35.584 with 2 touches (zone score 49.12, not a probability)": [
+    "analysis:reason"
+  ],
+  "support zone 35.824-35.853 sits below the close 35.857 with 3 touches (zone score 68.52, not a probability)": [
+    "analysis:reason"
+  ],
+  "swings alternate cleanly and read bullish": ["analysis:reason"],
+  "synthesis is not configured: no provider, no model, no context window": ["analysis:detail"],
+  "the 1H regime reads bearish while its structure reads bullish; neither overrules the other": [
+    "analysis:detail"
+  ],
+  "the EMAs are interleaved rather than stacked, so they favour neither side": ["analysis:reason"],
+  "the EMAs are stacked bearish; ADX 12.6 is below the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bearish; ADX 29.7 is at or above the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bearish; ADX 32.0 is at or above the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bearish; ADX 33.1 is at or above the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bearish; ADX 36.6 is at or above the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bearish; ADX 62.6 is at or above the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bullish; ADX 18.8 is below the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bullish; ADX 21.3 is below the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bullish; ADX 22.6 is below the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bullish; ADX 23.4 is below the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bullish; ADX 25.5 is at or above the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bullish; ADX 26.2 is at or above the 25.0 threshold": ["analysis:reason"],
+  "the EMAs are stacked bullish; ADX 38.5 is at or above the 25.0 threshold": ["analysis:reason"],
+  "the application holds no account-capital timeline, so a percentage of capital cannot be computed from simulated position results": [
+    "backtest.performance:reason",
+    "performance:reason",
+    "validation:reason"
+  ],
+  "the bearish break of 1315.0-1315.5 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 1321.0-1322.0 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 1321.0-1323.0 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 1321.0-1324.0 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 34.968-34.969 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.473-35.506 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.506-35.533 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.774-35.799 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.774-35.801 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.799-35.824 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.824-35.851 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.824-35.853 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.851-35.874 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.874-35.887 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.874-35.892 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bearish break of 35.874-35.908 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the break carried above-threshold participation (relative volume 1.51)": ["analysis:reason"],
+  "the break carried above-threshold participation (relative volume 1.61)": ["analysis:reason"],
+  "the break carried above-threshold participation (relative volume 1.68)": ["analysis:reason"],
+  "the break carried above-threshold participation (relative volume 1.79)": ["analysis:reason"],
+  "the break carried above-threshold participation (relative volume 2.70)": ["analysis:reason"],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.30)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.40)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.65)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.66)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.73)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.74)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.75)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.76)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.77)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.78)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.79)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.80)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.81)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.82)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.83)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.84)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.87)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.89)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.90)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.92)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.96)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.97)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 0.99)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.00)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.01)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.02)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.03)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.08)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.10)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.12)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.14)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.19)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.22)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.24)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.28)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.30)": [
+    "analysis:reason"
+  ],
+  "the break carried below-threshold participation, which neither confirms nor denies it (relative volume 1.34)": [
+    "analysis:reason"
+  ],
+  "the broken zone 1024.0-1025.0 held on retest": ["analysis:reason"],
+  "the broken zone 1024.0-1025.5 held on retest": ["analysis:reason"],
+  "the broken zone 1031.0-1032.5 held on retest": ["analysis:reason"],
+  "the broken zone 1031.0-1033.0 held on retest": ["analysis:reason"],
+  "the broken zone 1031.5-1033.0 held on retest": ["analysis:reason"],
+  "the broken zone 1035.0-1035.5 held on retest": ["analysis:reason"],
+  "the broken zone 1035.0-1036.5 held on retest": ["analysis:reason"],
+  "the broken zone 1036.0-1038.5 held on retest": ["analysis:reason"],
+  "the broken zone 1037.0-1039.5 held on retest": ["analysis:reason"],
+  "the broken zone 1037.5-1040.0 held on retest": ["analysis:reason"],
+  "the broken zone 1038.5-1040.0 held on retest": ["analysis:reason"],
+  "the broken zone 1039.0-1041.0 held on retest": ["analysis:reason"],
+  "the broken zone 1040.5-1042.0 held on retest": ["analysis:reason"],
+  "the broken zone 1042.0-1044.5 held on retest": ["analysis:reason"],
+  "the broken zone 1043.0-1044.5 held on retest": ["analysis:reason"],
+  "the broken zone 1043.5-1043.5 held on retest": ["analysis:reason"],
+  "the broken zone 1043.5-1044.5 held on retest": ["analysis:reason"],
+  "the broken zone 1044.5-1044.5 held on retest": ["analysis:reason"],
+  "the broken zone 1046.5-1049.0 held on retest": ["analysis:reason"],
+  "the broken zone 1047.0-1049.0 held on retest": ["analysis:reason"],
+  "the broken zone 1047.5-1056.0 failed on retest": ["analysis:reason"],
+  "the broken zone 1048.5-1056.0 failed on retest": ["analysis:reason"],
+  "the broken zone 1049.0-1050.5 held on retest": ["analysis:reason"],
+  "the broken zone 1049.0-1051.0 held on retest": ["analysis:reason"],
+  "the broken zone 1049.5-1051.0 held on retest": ["analysis:reason"],
+  "the broken zone 1050.0-1051.5 held on retest": ["analysis:reason"],
+  "the broken zone 1050.0-1052.0 held on retest": ["analysis:reason"],
+  "the broken zone 1051.0-1052.5 held on retest": ["analysis:reason"],
+  "the broken zone 1053.0-1055.0 held on retest": ["analysis:reason"],
+  "the broken zone 1055.0-1056.5 held on retest": ["analysis:reason"],
+  "the broken zone 1055.0-1058.0 held on retest": ["analysis:reason"],
+  "the broken zone 1055.5-1058.0 held on retest": ["analysis:reason"],
+  "the broken zone 1056.5-1058.0 held on retest": ["analysis:reason"],
+  "the broken zone 1056.5-1058.5 held on retest": ["analysis:reason"],
+  "the broken zone 1058.0-1058.5 held on retest": ["analysis:reason"],
+  "the broken zone 1058.0-1066.0 held on retest": ["analysis:reason"],
+  "the broken zone 1062.0-1065.0 held on retest": ["analysis:reason"],
+  "the broken zone 1063.5-1064.5 held on retest": ["analysis:reason"],
+  "the broken zone 1063.5-1066.0 held on retest": ["analysis:reason"],
+  "the broken zone 1065.0-1066.5 held on retest": ["analysis:reason"],
+  "the broken zone 1065.0-1067.0 held on retest": ["analysis:reason"],
+  "the broken zone 1066.0-1068.0 held on retest": ["analysis:reason"],
+  "the broken zone 1066.5-1067.0 held on retest": ["analysis:reason"],
+  "the broken zone 1068.0-1070.0 held on retest": ["analysis:reason"],
+  "the broken zone 1072.5-1074.5 held on retest": ["analysis:reason"],
+  "the broken zone 1072.5-1075.0 held on retest": ["analysis:reason"],
+  "the broken zone 1073.0-1075.0 held on retest": ["analysis:reason"],
+  "the broken zone 1107.0-1108.5 held on retest": ["analysis:reason"],
+  "the broken zone 1107.0-1111.5 held on retest": ["analysis:reason"],
+  "the broken zone 1203.0-1204.0 held on retest": ["analysis:reason"],
+  "the broken zone 1203.0-1207.0 held on retest": ["analysis:reason"],
+  "the broken zone 1204.0-1207.0 held on retest": ["analysis:reason"],
+  "the broken zone 1223.5-1223.5 held on retest": ["analysis:reason"],
+  "the broken zone 1224.5-1227.5 held on retest": ["analysis:reason"],
+  "the broken zone 1227.5-1230.5 held on retest": ["analysis:reason"],
+  "the broken zone 1230.5-1233.0 held on retest": ["analysis:reason"],
+  "the broken zone 1230.5-1236.5 held on retest": ["analysis:reason"],
+  "the broken zone 1233.0-1235.5 held on retest": ["analysis:reason"],
+  "the broken zone 1233.0-1236.5 held on retest": ["analysis:reason"],
+  "the broken zone 1235.5-1236.5 held on retest": ["analysis:reason"],
+  "the broken zone 1240.0-1243.0 held on retest": ["analysis:reason"],
+  "the broken zone 1240.0-1244.0 held on retest": ["analysis:reason"],
+  "the broken zone 1240.5-1247.5 held on retest": ["analysis:reason"],
+  "the broken zone 1244.5-1247.5 held on retest": ["analysis:reason"],
+  "the broken zone 1252.0-1257.5 held on retest": ["analysis:reason"],
+  "the broken zone 1281.0-1283.0 held on retest": ["analysis:reason"],
+  "the broken zone 1281.0-1285.5 held on retest": ["analysis:reason"],
+  "the broken zone 1281.5-1283.0 held on retest": ["analysis:reason"],
+  "the broken zone 1281.5-1283.5 held on retest": ["analysis:reason"],
+  "the broken zone 1281.5-1286.0 held on retest": ["analysis:reason"],
+  "the broken zone 1281.5-1291.0 held on retest": ["analysis:reason"],
+  "the broken zone 1283.0-1286.0 held on retest": ["analysis:reason"],
+  "the broken zone 1326.0-1336.0 held on retest": ["analysis:reason"],
+  "the broken zone 1333.0-1335.5 held on retest": ["analysis:reason"],
+  "the broken zone 1335.5-1337.0 held on retest": ["analysis:reason"],
+  "the broken zone 1335.5-1337.5 held on retest": ["analysis:reason"],
+  "the broken zone 1336.0-1338.0 held on retest": ["analysis:reason"],
+  "the broken zone 1336.5-1346.5 held on retest": ["analysis:reason"],
+  "the broken zone 1337.5-1339.5 held on retest": ["analysis:reason"],
+  "the broken zone 1338.0-1339.5 held on retest": ["analysis:reason"],
+  "the broken zone 1338.0-1340.5 held on retest": ["analysis:reason"],
+  "the broken zone 1339.5-1340.5 held on retest": ["analysis:reason"],
+  "the broken zone 1341.0-1343.5 held on retest": ["analysis:reason"],
+  "the broken zone 1342.0-1343.5 held on retest": ["analysis:reason"],
+  "the broken zone 1342.0-1344.5 held on retest": ["analysis:reason"],
+  "the broken zone 1343.5-1346.0 held on retest": ["analysis:reason"],
+  "the broken zone 1343.5-1347.0 held on retest": ["analysis:reason"],
+  "the broken zone 1344.5-1346.5 held on retest": ["analysis:reason"],
+  "the broken zone 1345.0-1346.5 held on retest": ["analysis:reason"],
+  "the broken zone 1345.0-1347.5 held on retest": ["analysis:reason"],
+  "the broken zone 1345.5-1346.5 held on retest": ["analysis:reason"],
+  "the broken zone 1345.5-1347.5 held on retest": ["analysis:reason"],
+  "the broken zone 1345.5-1348.0 held on retest": ["analysis:reason"],
+  "the broken zone 1346.0-1347.5 held on retest": ["analysis:reason"],
+  "the broken zone 1346.5-1347.5 held on retest": ["analysis:reason"],
+  "the broken zone 1346.5-1348.0 held on retest": ["analysis:reason"],
+  "the broken zone 1347.0-1348.5 held on retest": ["analysis:reason"],
+  "the broken zone 1347.0-1350.0 held on retest": ["analysis:reason"],
+  "the broken zone 1347.0-1357.0 held on retest": ["analysis:reason"],
+  "the broken zone 1348.0-1350.0 held on retest": ["analysis:reason"],
+  "the broken zone 1350.5-1353.5 held on retest": ["analysis:reason"],
+  "the broken zone 1351.0-1353.0 held on retest": ["analysis:reason"],
+  "the broken zone 1354.0-1356.0 held on retest": ["analysis:reason"],
+  "the broken zone 1354.0-1356.5 held on retest": ["analysis:reason"],
+  "the broken zone 1355.5-1358.0 held on retest": ["analysis:reason"],
+  "the broken zone 1356.0-1358.0 held on retest": ["analysis:reason"],
+  "the broken zone 1356.5-1358.0 held on retest": ["analysis:reason"],
+  "the broken zone 1357.5-1360.0 held on retest": ["analysis:reason"],
+  "the broken zone 1357.5-1360.5 held on retest": ["analysis:reason"],
+  "the broken zone 1362.5-1365.5 held on retest": ["analysis:reason"],
+  "the broken zone 1372.0-1383.0 failed on retest": ["analysis:reason"],
+  "the broken zone 35.047-35.080 held on retest": ["analysis:reason"],
+  "the broken zone 35.587-35.602 failed on retest": ["analysis:reason"],
+  "the broken zone 35.587-35.630 failed on retest": ["analysis:reason"],
+  "the broken zone 35.630-35.644 failed on retest": ["analysis:reason"],
+  "the broken zone 35.697-35.726 held on retest": ["analysis:reason"],
+  "the broken zone 35.831-35.831 held on retest": ["analysis:reason"],
+  "the broken zone 35.908-35.918 held on retest": ["analysis:reason"],
+  "the broken zone 35.945-35.985 failed on retest": ["analysis:reason"],
+  "the broken zone 36.022-36.041 failed on retest": ["analysis:reason"],
+  "the bullish break of 1063.0-1063.5 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1112.0-1114.0 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1297.0-1299.0 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1334.0-1336.0 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1334.0-1336.5 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1336.5-1337.5 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1337.5-1340.5 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1343.5-1345.5 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1345.5-1346.0 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1349.5-1350.5 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1354.0-1356.0 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 1355.0-1356.0 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 35.047-35.055 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 35.622-35.636 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 35.759-35.759 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 35.945-35.963 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 35.945-35.968 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 35.954-35.985 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 35.963-35.985 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 35.985-36.022 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the bullish break of 36.031-36.041 failed and price returned inside the zone": [
+    "analysis:reason"
+  ],
+  "the case is FORMING; outstanding: BIAS_TIMEFRAME_AGREES, SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, STRUCTURE_SUPPORTS": [
+    "analysis:detail"
+  ],
+  "the case is FORMING; outstanding: BIAS_TIMEFRAME_AGREES, SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, STRUCTURE_SUPPORTS, BREAKOUT_OR_RETEST_RESOLVED": [
+    "analysis:detail"
+  ],
+  "the case is WAITING_FOR_CONFIRMATION; outstanding: SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, BREAKOUT_OR_RETEST_RESOLVED": [
+    "analysis:detail"
+  ],
+  "the case is WAITING_FOR_CONFIRMATION; outstanding: SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, STRUCTURE_SUPPORTS": [
+    "analysis:detail"
+  ],
+  "the case is WAITING_FOR_CONFIRMATION; outstanding: SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, STRUCTURE_SUPPORTS, BREAKOUT_OR_RETEST_RESOLVED": [
+    "analysis:detail"
+  ],
+  "the close 1029.5 is below VWAP 1035.0000, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1029.5 is below VWAP 1035.7127, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1050.5 is above VWAP 1038.8623, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1050.5 is above VWAP 1043.3333, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1077.5 is above VWAP 1070.7121, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1077.5 is above VWAP 1072.3333, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1129.0 is below VWAP 1137.8333, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1129.0 is below VWAP 1143.5466, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1341.5 is above VWAP 1326.8293, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1529.5 is below VWAP 1568.3333, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 1529.5 is below VWAP 1607.8317, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 35.491 is below VWAP 35.6043, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 35.491 is below VWAP 35.7079, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 35.584 is above VWAP 35.5065, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 35.584 is below VWAP 35.7055, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 35.846 is below VWAP 35.9299, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 35.857 is below VWAP 35.9402, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the close 36.072 is above VWAP 35.9725, which is anchored to the UTC calendar day because verified session hours are unavailable": [
+    "analysis:reason"
+  ],
+  "the development sample is insufficient (16 completed trades, INSUFFICIENT_SAMPLE); a sensitivity read on it is not evidence": [
+    "validation:reasons"
+  ],
+  "the holdout sample is insufficient to read an expectancy": ["validation:reasons"],
+  "the holdout sample is insufficient to read risk": ["validation:reasons"],
+  "the result is concentrated in BREAKOUT": ["validation:reasons"],
+  "venue: no venue is recorded on an instrument identity": [
+    "performance.breakdowns:unavailable_breakdowns"
+  ],
+  "waiting on: SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, BREAKOUT_OR_RETEST_RESOLVED": [
+    "analysis:reason"
+  ],
+  "waiting on: SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, STRUCTURE_SUPPORTS": [
+    "analysis:reason"
+  ],
+  "waiting on: SETUP_TIMEFRAME_AGREES, ENTRY_TIMEFRAME_AGREES, STRUCTURE_SUPPORTS, BREAKOUT_OR_RETEST_RESOLVED": [
+    "analysis:reason"
+  ]
+}

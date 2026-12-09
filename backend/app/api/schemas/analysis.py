@@ -231,6 +231,13 @@ class ChartSeriesResponse(BaseModel):
     overlays: tuple[ChartOverlayResponse, ...] = ()
     """Indicator series aligned one-to-one with ``candles`` (§11)."""
 
+    oscillators: tuple[ChartOscillatorResponse, ...] = ()
+    """RSI and MACD, aligned one-to-one with ``candles`` like the overlays.
+
+    Additive (bilingual frontend workstream). The same Phase 1 series the
+    technical panel reads its latest value from, sliced to the display window;
+    nothing is recomputed for the chart."""
+
     analysed_count: int = 0
     """Every candle the engines read for this timeframe."""
 
@@ -282,6 +289,16 @@ class TechnicalPanelResponse(BaseModel):
     timeframe: str
     role: str
     readings: tuple[TechnicalReadingResponse, ...] = ()
+
+
+class ChartOscillatorResponse(BaseModel):
+    """A separate pane under the price chart: one oscillator's aligned lines."""
+
+    model_config = _PUBLIC
+
+    key: str
+    label: str
+    series: tuple[ChartOverlayResponse, ...] = ()
 
 
 class ChartOverlayResponse(BaseModel):
@@ -553,6 +570,19 @@ class AnalysisResponse(BaseModel):
 
     Assembled *after* everything else and never fed back in. A Why explanation
     describes an existing conclusion; it never creates one."""
+
+    translations: TranslationsResponse = Field(default_factory=lambda: TranslationsResponse())
+    """Additive presentation help: English server sentence -> its translation.
+
+    Only sentences the Why engine can render in another language appear here;
+    everything else is shown in English and marked as such by the client. No
+    identifier, digest or financial value is derived from this table."""
+
+
+class TranslationsResponse(BaseModel):
+    model_config = _PUBLIC
+
+    tr: dict[str, str] = Field(default_factory=dict)
 
 
 class AnalysisErrorResponse(BaseModel):

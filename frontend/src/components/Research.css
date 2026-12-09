@@ -1,0 +1,82 @@
+/*
+ * Shared presentation for the research screens (Backtesting, Strategy
+ * Validation, Market Replay): an aligned definition list for facts and
+ * technical detail, and the collapsed technical-details disclosure.
+ */
+
+.research-facts {
+  display: grid;
+  grid-template-columns: minmax(10rem, max-content) 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.research-facts__row {
+  display: contents;
+}
+
+.research-facts dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  align-self: baseline;
+}
+
+.research-facts dd {
+  margin: 0;
+  align-self: baseline;
+  overflow-wrap: anywhere;
+}
+
+.research-facts code,
+.research-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.research-details {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.research-details summary {
+  cursor: pointer;
+}
+
+.research-details > :not(summary) {
+  margin: var(--space-2) 0 0;
+}
+
+.research-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.research-pager__status {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.research-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.research-progress progress {
+  width: 8rem;
+}
+
+@media (max-width: 480px) {
+  .research-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .research-facts dd {
+    margin-bottom: var(--space-2);
+  }
+}

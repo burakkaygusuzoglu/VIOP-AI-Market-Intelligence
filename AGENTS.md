@@ -27,6 +27,16 @@ name stays **VIOP Intelligence**; a rename is postponed, do not start it.
   backtest and validation with `PRODUCT_METADATA_UNAVAILABLE`. Only the isolated
   Research Demo (`docker-compose.demo.yml`, synthetic `TEST_FIXTURE` data) runs
   them, and nothing it shows is market evidence.
+- **Live Simulation and Shadow Mode are enabled only in the Research Demo.**
+  `docker-compose.demo.yml` sets `LIVE_SIMULATION_ENABLED: 'true'`. The normal
+  stack stays off by default. The stream is a simulated historical replay, never
+  real-time market data.
+- **The UI is bilingual, English by default (D-007).**
+  - Every visible string goes through `useT()` with both `en` and `tr` entries.
+  - Backend prose is translated only by stable code, by the Why engine's
+    `translations.tr`, or by an exact sentence in
+    `frontend/src/i18n/serverText.ts`. Never by substring.
+  - Untranslated server text is shown in English with `lang="en"`.
 - No real Anthropic call has been made; Vision/Synthesis are `NOT_CONFIGURED`.
   Verify AI adapters with mocks only. No paid API calls.
 - One work package at a time; stop and report at the end of each.

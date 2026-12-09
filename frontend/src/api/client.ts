@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { activeLocale } from '../i18n/locale';
 
 /**
  * Thin fetch wrapper that validates every response against a schema.
@@ -6,10 +7,24 @@ import type { z } from 'zod';
  * Unvalidated data must never reach application state, so the parse step is
  * part of the transport rather than left to each call site.
  */
+/**
+ * What went wrong, as data the UI can localise.
+ *
+ * `message` stays the server's own text (or a technical description) for
+ * diagnostics; it is English and never the only thing a user is shown.
+ * `code` is the server's stable machine code when it sent one, and `kind`
+ * says which failure this is, so `describeApiError` can choose a message in
+ * the user's language without reading the prose.
+ */
+export type ApiErrorKind = 'network' | 'bad-response' | 'http' | 'validation';
+
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number | null,
+    readonly code: string | null = null,
+    readonly kind: ApiErrorKind = status === null ? 'network' : 'http',
+    readonly problemCount: number | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -26,7 +41,7 @@ export async function getJson<TSchema extends z.ZodTypeAny>(
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'Accept-Language': activeLocale() },
       ...init,
     });
   } catch (cause) {
@@ -37,7 +52,7 @@ export async function getJson<TSchema extends z.ZodTypeAny>(
   try {
     payload = await response.json();
   } catch {
-    throw new ApiError('response was not valid JSON', response.status);
+    throw new ApiError('response was not valid JSON', response.status, null, 'bad-response');
   }
 
   const parsed = schema.safeParse(payload);
@@ -53,12 +68,14 @@ export async function getJson<TSchema extends z.ZodTypeAny>(
   // must still parse. So the schema is tried first, and the status only decides
   // how to report a body that did not match.
   if (!response.ok) {
-    throw new ApiError(detailOf(payload) ?? `request failed (${response.status})`, response.status);
+    throw httpError(payload, response.status);
   }
 
   throw new ApiError(
     `response did not match the expected schema: ${parsed.error.message}`,
     response.status,
+    null,
+    'bad-response',
   );
 }
 
@@ -81,7 +98,14 @@ export async function postJson<TSchema extends z.ZodTypeAny>(
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      // The display language travels as a header, never in the body: a
+      // financial request is the same JSON in every language, and only an AI
+      // narrative (written by the server) follows the reader's language.
+      headers: {
+        Accept: 'application/json',
+        'Accept-Language': activeLocale(),
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(body),
       ...init,
     });
@@ -94,11 +118,11 @@ export async function postJson<TSchema extends z.ZodTypeAny>(
   try {
     payload = await response.json();
   } catch {
-    throw new ApiError('response was not valid JSON', response.status);
+    throw new ApiError('response was not valid JSON', response.status, null, 'bad-response');
   }
 
   if (!response.ok) {
-    throw new ApiError(detailOf(payload) ?? `request failed (${response.status})`, response.status);
+    throw httpError(payload, response.status);
   }
 
   const parsed = schema.safeParse(payload);
@@ -106,12 +130,42 @@ export async function postJson<TSchema extends z.ZodTypeAny>(
     throw new ApiError(
       `response did not match the expected schema: ${parsed.error.message}`,
       response.status,
+      null,
+      'bad-response',
     );
   }
   return parsed.data;
 }
 
 /** Pull the backend's own user-facing message out of an error body. */
+function httpError(payload: unknown, status: number): ApiError {
+  const message = detailOf(payload) ?? `request failed (${status})`;
+  const problems = validationProblemCount(payload);
+  if (problems !== null) return new ApiError(message, status, null, 'validation', problems);
+  return new ApiError(message, status, codeOf(payload), 'http');
+}
+
+/** The server's machine code: `{"detail": {"code": ...}}` or `{"code": ...}`. */
+function codeOf(payload: unknown): string | null {
+  if (typeof payload !== 'object' || payload === null) return null;
+  const record = payload as { code?: unknown; detail?: unknown };
+  if (typeof record.code === 'string') return record.code;
+  const detail = record.detail;
+  if (typeof detail === 'object' && detail !== null && !Array.isArray(detail)) {
+    const code = (detail as { code?: unknown }).code;
+    if (typeof code === 'string') return code;
+  }
+  return null;
+}
+
+function validationProblemCount(payload: unknown): number | null {
+  if (typeof payload !== 'object' || payload === null) return null;
+  const detail = (payload as { detail?: unknown }).detail;
+  if (!Array.isArray(detail)) return null;
+  const omitted = (payload as { omitted_error_count?: unknown }).omitted_error_count;
+  return detail.length + (typeof omitted === 'number' ? omitted : 0);
+}
+
 function detailOf(payload: unknown): string | null {
   if (typeof payload !== 'object' || payload === null) return null;
   const detail = (payload as { detail?: unknown }).detail;

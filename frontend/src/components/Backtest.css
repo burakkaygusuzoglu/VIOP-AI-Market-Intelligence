@@ -1,5 +1,5 @@
 /*
- * Backtesting workspace (Phase 12 Part 2A).
+ * Backtesting workspace.
  *
  * Reuses the application's existing tokens rather than introducing a palette.
  * Outcome is never carried by colour alone: every status chip also carries its
@@ -97,10 +97,57 @@
   padding: 0.75rem 1rem 1rem;
 }
 
+.backtest__form legend {
+  padding: 0 var(--space-2);
+  font-weight: var(--weight-medium);
+}
+
+/* Label above control, aligned in a two-column grid on wide screens. */
+.backtest__form fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+  align-items: start;
+}
+
+.backtest__form fieldset > legend + * {
+  margin-top: var(--space-1);
+}
+
+.backtest__form fieldset > .backtest__hint,
+.backtest__form fieldset > .backtest__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.backtest__field {
+  display: grid;
+  gap: var(--space-1);
+}
+
 .backtest__form label {
-  display: block;
-  margin-top: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.backtest__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+/* The one primary action of the screen. */
+.backtest__run {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+  font-weight: var(--weight-medium);
+  padding: var(--space-2) var(--space-5);
+}
+
+.backtest__run:hover:not(:disabled) {
+  background: #1e53e5;
 }
 
 .backtest__form input,
@@ -118,8 +165,6 @@
   max-width: 68ch;
 }
 
-.backtest__params,
-.backtest__kv,
 .backtest__ledger {
   list-style: none;
   margin: 0.5rem 0 0;
@@ -128,8 +173,6 @@
   gap: 0.25rem;
 }
 
-.backtest__params li,
-.backtest__kv li,
 .backtest__ledger li {
   display: flex;
   gap: 0.75rem;
@@ -137,11 +180,60 @@
   flex-wrap: wrap;
 }
 
+.backtest__strategy {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  margin: 0 0 1rem;
+}
+
+.backtest__strategy > h3 {
+  margin-top: 0;
+}
+
+.backtest__subheading {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-base);
+}
+
+.backtest__params dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.backtest__raw-key {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
 .backtest__pin {
-  font-size: 0.8rem;
-  border: 1px solid var(--color-border, #d7dde5);
-  border-radius: 999px;
-  padding: 0 0.5rem;
+  font-size: var(--text-xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.backtest__next-heading {
+  margin-bottom: 0;
+  font-weight: var(--weight-medium);
+}
+
+.backtest__next {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+}
+
+.backtest__table-wrap {
+  overflow-x: auto;
+}
+
+.backtest__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .backtest__table {
@@ -156,6 +248,11 @@
   padding: 0.4rem 0.5rem;
   text-align: left;
   vertical-align: top;
+}
+
+.backtest__table th.backtest__num,
+.backtest__table td.backtest__num {
+  text-align: right;
 }
 
 .backtest__status {
@@ -179,12 +276,6 @@
   color: var(--color-warning, #8a6d1f);
 }
 
-.backtest__totals {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
-}
-
 .backtest__pager {
   display: flex;
   gap: 0.5rem;
@@ -194,10 +285,6 @@
 @media (max-width: 640px) {
   .backtest__panel {
     padding: 0.75rem 0.5rem;
-  }
-
-  .backtest__totals {
-    grid-template-columns: 1fr;
   }
 
   .backtest__table {

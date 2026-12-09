@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { deploymentQueryKey, fetchDeployment } from '../api/deployment';
 import { DeploymentContext, useDeployment, type DeploymentState } from './deploymentContext';
+import { useT } from '../i18n';
+import { ServerText } from './ServerText';
 import './ResearchDemo.css';
 
 /**
@@ -38,11 +40,11 @@ export function DeploymentProvider({ children }: { children: ReactNode }) {
 
 export function ResearchDemoBanner() {
   const state = useDeployment();
+  const t = useT().shell.demo;
   if (state.kind === 'unknown') {
     return (
       <div className="research-demo-banner research-demo-banner--unknown" role="note">
-        <strong>Deployment mode could not be confirmed.</strong> Treat every result on this page as
-        unverified until the connection to the backend is restored.
+        <strong>{t.unknownTitle}</strong> {t.unknownBody}
       </div>
     );
   }
@@ -51,24 +53,21 @@ export function ResearchDemoBanner() {
     <section
       className="research-demo-banner"
       role="region"
-      aria-label="Research Demo disclosure"
+      aria-label={t.region}
       data-testid="research-demo-banner"
     >
       <p className="research-demo-banner__title">
-        <span className="research-demo-banner__tag">RESEARCH DEMO</span> — Synthetic data, not real
-        market evidence.
+        <span className="research-demo-banner__tag">{t.tag}</span> — {t.title}
       </p>
       <details className="research-demo-banner__details">
-        <summary>What this means and what the demo cannot show</summary>
-        <p>{state.info.disclosure}</p>
-        <ul>
-          {state.info.limitations.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
+        <summary>{t.details}</summary>
+        <DemoDisclosureText
+          disclosure={state.info.disclosure}
+          limitations={state.info.limitations}
+        />
         <p>
-          Synthetic instruments: {state.info.synthetic_symbols.join(', ')} · contract trust policy:{' '}
-          {state.info.trust_policy}
+          {t.instruments(state.info.synthetic_symbols.join(', '))} ·{' '}
+          {t.trustPolicy(state.info.trust_policy)}
         </p>
       </details>
     </section>
@@ -77,25 +76,23 @@ export function ResearchDemoBanner() {
 
 export function SyntheticDemoBadge() {
   const state = useDeployment();
+  const t = useT().shell.demo;
   // A result must never look like a normal, verified one just because the
   // deployment answer failed or was malformed: mark it as unconfirmed instead.
   if (state.kind === 'unknown') {
     return (
       <span
         className="synthetic-demo-badge synthetic-demo-badge--unknown"
-        title="The deployment mode could not be confirmed. Treat this result as unverified."
+        title={t.unconfirmedTitle}
       >
-        MODE UNCONFIRMED
+        {t.unconfirmed}
       </span>
     );
   }
   if (state.kind !== 'demo') return null;
   return (
-    <span
-      className="synthetic-demo-badge"
-      title="Computed by the real engines from synthetic candles and TEST_FIXTURE contract metadata. Not real market evidence."
-    >
-      SYNTHETIC DEMO
+    <span className="synthetic-demo-badge" title={t.badgeTitle}>
+      {t.badge}
     </span>
   );
 }
@@ -103,20 +100,40 @@ export function SyntheticDemoBadge() {
 /** The compact, always-visible disclosure inside the sticky navigation. */
 export function ResearchDemoNavTag() {
   const state = useDeployment();
+  const t = useT().shell.demo;
   if (state.kind === 'unknown') {
     return (
       <span
         className="research-demo-navtag synthetic-demo-badge--unknown"
         data-testid="research-demo-navtag"
       >
-        MODE UNCONFIRMED
+        {t.unconfirmed}
       </span>
     );
   }
   if (state.kind !== 'demo') return null;
   return (
     <span className="research-demo-navtag" data-testid="research-demo-navtag">
-      RESEARCH DEMO · synthetic data
+      {t.navTag}
     </span>
+  );
+}
+
+function DemoDisclosureText({
+  disclosure,
+  limitations,
+}: {
+  disclosure: string | null;
+  limitations: readonly string[];
+}) {
+  return (
+    <>
+      {disclosure ? <ServerText as="p" text={disclosure} /> : null}
+      <ul>
+        {limitations.map((item) => (
+          <ServerText as="li" key={item} text={item} />
+        ))}
+      </ul>
+    </>
   );
 }

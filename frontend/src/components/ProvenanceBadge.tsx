@@ -1,5 +1,6 @@
 import type { Provenance } from '../domain/models';
 import { isAuthoritative } from '../domain/models';
+import { useT } from '../i18n';
 import './ProvenanceBadge.css';
 
 /**
@@ -15,31 +16,12 @@ import './ProvenanceBadge.css';
  * provenance and does not soften one.
  */
 
-const LABEL: Record<Provenance, string> = {
-  CALCULATED: 'Calculated',
-  STRUCTURED_DATA: 'Market data',
-  USER_CONFIRMED: 'User confirmed',
-  VISION_READ: 'Read from image',
-  AI_INFERENCE: 'AI inference',
-  UNVERIFIED: 'Unverified',
-  MISSING: 'Missing',
-};
-
-/**
- * The longer form, read by screen readers and shown on hover.
- *
- * A badge saying "Read from image" is honest but terse; this says why it
- * matters, which is the part a beginner needs.
+/*
+ * The label and its longer form (read by screen readers and shown on hover)
+ * live in the `analysis.provenance` messages. A badge saying "Read from image"
+ * is honest but terse; the description says why it matters, which is the part
+ * a beginner needs.
  */
-const DESCRIPTION: Record<Provenance, string> = {
-  CALCULATED: 'Calculated by deterministic Python. Authoritative value.',
-  STRUCTURED_DATA: 'Taken from verified market data. Authoritative value.',
-  USER_CONFIRMED: 'Confirmed by the user. Stronger than a raw reading, weaker than market data.',
-  VISION_READ: 'Read from a screenshot by a model. Not authoritative.',
-  AI_INFERENCE: 'A model inference from an image. The weakest source; not authoritative.',
-  UNVERIFIED: 'Unverified. Cannot be used as authoritative in a calculation.',
-  MISSING: 'This information is not available. It does not mean neutral or zero.',
-};
 
 const VARIANT: Record<Provenance, string> = {
   CALCULATED: 'calculated',
@@ -56,11 +38,12 @@ export interface ProvenanceBadgeProps {
 }
 
 export function ProvenanceBadge({ source }: ProvenanceBadgeProps) {
+  const p = useT().analysis.provenance;
   const authoritative = isAuthoritative(source);
   return (
     <span
       className={`provenance provenance--${VARIANT[source]}`}
-      title={DESCRIPTION[source]}
+      title={p.description[source]}
       data-authoritative={authoritative}
     >
       {/* Aria-hidden: the glyph repeats what the label already says, so a
@@ -68,13 +51,10 @@ export function ProvenanceBadge({ source }: ProvenanceBadgeProps) {
       <span className="provenance__mark" aria-hidden="true">
         {authoritative ? '◆' : '◇'}
       </span>
-      <span className="provenance__label">{LABEL[source]}</span>
+      <span className="provenance__label">{p.label[source]}</span>
       {/* Not authoritative is the safety-relevant half, so it is stated rather
           than left implied by a hollow diamond. */}
-      {!authoritative && <span className="provenance__caveat"> · not authoritative</span>}
+      {!authoritative && <span className="provenance__caveat"> · {p.notAuthoritative}</span>}
     </span>
   );
 }
-
-export const PROVENANCE_LABEL = LABEL;
-export const PROVENANCE_DESCRIPTION = DESCRIPTION;

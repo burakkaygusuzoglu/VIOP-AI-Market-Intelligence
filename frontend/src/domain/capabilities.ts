@@ -1,71 +1,68 @@
 /**
- * What the backend can actually do today (§2, §3).
+ * What the backend can actually do, and how that is presented to a person.
  *
  * The UI is not allowed to imply a capability the runtime cannot perform, and
  * the reliable way to enforce that is to make the claim a value rather than a
- * memory. Every screen that offers an action checks here first.
+ * memory. Two layers live here:
  *
- * Derived from the live OpenAPI surface and the composition root, not from
- * what the codebase *contains*. Phase 8 moved three entries, and the reasons
- * are worth keeping:
- *
- * * `deterministic-analysis` and `market-data` became `AVAILABLE_NOW` because
- *   `POST /api/analysis` now runs the Phase 1-4 engines over user-supplied
- *   OHLCV. They were `APPLICATION_ONLY` while the engines existed and no HTTP
- *   surface reached them - an internal Python function is not a product
- *   feature.
- * * `screenshot-analysis` left `ENDPOINT_NOT_WIRED` because the composition
- *   root now builds the analyzer when Vision is configured, proven by a test
- *   that installs no dependency override. It is `REQUIRES_CONFIGURATION`
- *   rather than `AVAILABLE_NOW`: this deployment has no credential.
- * * `synthesis` left `DEFERRED` because a trusted `SynthesisContext` now has a
- *   producer. It is an optional step inside the analysis flow, not an endpoint
- *   of its own.
+ * 1. `CAPABILITIES` - the engineering registry: each feature's development
+ *    state and HTTP surface. It never changes with the deployment and is never
+ *    shown to a user as primary text (its codes belong in a technical-details
+ *    disclosure).
+ * 2. `presentCapabilities()` - the user-facing category of each feature for
+ *    *this* deployment, derived from the authoritative runtime answer
+ *    (`/api/deployment`: mode plus the composed runtime flags). It fails
+ *    closed: an unconfirmed deployment never makes anything "available".
  */
 
+/** Development state of a feature, independent of any deployment. */
 export type CapabilityState =
-  /** Reachable over HTTP right now, and a call can actually succeed. */
+  /** Reachable over HTTP, and a call can succeed when its gate (if any) is open. */
   | 'AVAILABLE_NOW'
   /**
-   * The route exists and is documented, but no adapter is composed behind it,
-   * so every call returns a typed failure.
-   *
-   * This is deliberately distinct from `AVAILABLE_NOW`. A route in the OpenAPI
-   * document is not a working feature, and the difference is invisible unless
-   * someone traces the dependency to the composition root - which is exactly
-   * the kind of gap this matrix exists to keep out of the UI.
-   *
-   * No capability is in this state after Phase 8. The member is kept because
-   * it names a condition that recurs, and because deleting it would delete the
-   * distinction that caught the Phase 6 wiring gap.
+   * The route exists and is documented, but nothing is composed behind it in
+   * the normal application, so every call returns a typed refusal. Distinct
+   * from `AVAILABLE_NOW`: a route in the OpenAPI document is not a working
+   * feature.
    */
   | 'ENDPOINT_NOT_WIRED'
   /**
-   * Composed at the root **when configured**, and typed NOT_CONFIGURED when
-   * not. The difference from `ENDPOINT_NOT_WIRED` is that a credential would
-   * actually make it work: there is a configuration that reaches the provider,
-   * proven by a composition-root test that installs no dependency override.
-   *
-   * A UI may describe such a feature and must not offer it as working until
-   * the runtime says it is - which is why `isLive()` stays false here.
+   * Composed at the root only when configured, and typed NOT_CONFIGURED when
+   * not. The runtime flags decide; the UI never offers it as working until the
+   * runtime says it is.
    */
   | 'REQUIRES_CONFIGURATION'
-  /** Implemented and tested in the backend, but not exposed over HTTP. */
+  /** Implemented in the backend, but not exposed over HTTP. */
   | 'APPLICATION_ONLY'
-  /** Intentionally postponed to a later phase, with a known reason. */
+  /** Intentionally postponed, with a known reason. */
   | 'DEFERRED'
   /** No implementation exists at any layer. */
   | 'NOT_IMPLEMENTED';
 
+/** The runtime flag a feature depends on, as `/api/deployment` reports it. */
+export type RuntimeGate = 'live_simulation' | 'shadow_mode' | 'vision' | 'synthesis';
+
+/**
+ * What must be true for a feature to work beyond its development state.
+ *
+ * `contract-info` means it prices money: it needs contract information
+ * (multiplier, tick size). The normal application has no verified record, so
+ * it refuses; the Research Demo uses disclosed test-fixture information for
+ * synthetic instruments only.
+ */
+export type CapabilityGate = RuntimeGate | 'contract-info';
+
 export interface Capability {
   readonly id: string;
-  /** User-facing label, shown wherever the state is surfaced to a user. */
+  /** English engineering label. User-facing names come from the `capabilities` messages. */
   readonly label: string;
   readonly state: CapabilityState;
-  /** The HTTP surface, when there is one. */
+  /** The HTTP surface, when there is one. Technical detail only. */
   readonly endpoint: string | null;
-  /** Why it is in this state. Shown in the developer/audit view. */
+  /** Why it is in this state. English engineering note; never primary UI text. */
   readonly detail: string;
+  /** What else must hold, at runtime, for it to work. */
+  readonly gate?: CapabilityGate;
 }
 
 export const CAPABILITIES: readonly Capability[] = [
@@ -77,28 +74,12 @@ export const CAPABILITIES: readonly Capability[] = [
     detail: 'Liveness, readiness and component health.',
   },
   {
-    id: 'screenshot-analysis',
-    label: 'Screenshot analysis',
-    state: 'REQUIRES_CONFIGURATION',
-    endpoint: 'POST /api/screenshots/analyse',
-    detail:
-      'Phase 8 wired the composition root: when a vision model is configured, the real analyzer is built. When it is not, a typed 503 VISION_NOT_CONFIGURED is returned - a system status, not a market opinion. This deployment has no credential.',
-  },
-  {
-    id: 'screenshot-correction',
-    label: 'Observation correction',
-    state: 'AVAILABLE_NOW',
-    endpoint: 'POST /api/screenshots/corrections',
-    detail:
-      'CONFIRM / CORRECT / REJECT. The endpoint works and the original observation is never deleted; but because the vision analysis that produces observations is not connected, it is not yet reachable in the user flow.',
-  },
-  {
     id: 'deterministic-analysis',
     label: 'Deterministic market analysis',
     state: 'AVAILABLE_NOW',
     endpoint: 'POST /api/analysis',
     detail:
-      'The Phase 1-4 engines run over historical OHLCV data supplied by the user. The result is temporary: it is not saved and cannot be recalled.',
+      'The deterministic engines run over historical OHLCV data supplied by the user. The result is temporary: it is not saved and cannot be recalled.',
   },
   {
     id: 'market-data',
@@ -106,7 +87,25 @@ export const CAPABILITIES: readonly Capability[] = [
     state: 'AVAILABLE_NOW',
     endpoint: 'POST /api/analysis',
     detail:
-      'The user uploads a CSV. The system never downloads market data on its own; live data belongs to Phase 13 and external providers to Phase 15.',
+      'The user uploads a CSV. The system never downloads market data on its own; no licensed provider is connected.',
+  },
+  {
+    id: 'screenshot-analysis',
+    label: 'Screenshot analysis',
+    state: 'REQUIRES_CONFIGURATION',
+    endpoint: 'POST /api/screenshots/analyse',
+    detail:
+      'Built when a vision model is configured. When it is not, the server answers VISION_NOT_CONFIGURED - a system status, not a market opinion.',
+    gate: 'vision',
+  },
+  {
+    id: 'screenshot-correction',
+    label: 'Observation correction',
+    state: 'AVAILABLE_NOW',
+    endpoint: 'POST /api/screenshots/corrections',
+    detail:
+      'CONFIRM / CORRECT / REJECT. The original observation is never deleted; it is reachable in the user flow only when screenshot analysis produces observations.',
+    gate: 'vision',
   },
   {
     id: 'synthesis',
@@ -114,7 +113,84 @@ export const CAPABILITIES: readonly Capability[] = [
     state: 'REQUIRES_CONFIGURATION',
     endpoint: 'POST /api/analysis',
     detail:
-      'Phase 8 produced the real analysis context; synthesis is now an optional step of this flow. When it is not configured the deterministic analysis is still returned and the synthesis status is NOT_CONFIGURED. There is no separate synthesis endpoint.',
+      'An optional step of the analysis request. When it is not configured the deterministic analysis is still returned and the synthesis status is NOT_CONFIGURED. There is no separate synthesis endpoint.',
+    gate: 'synthesis',
+  },
+  {
+    id: 'paper-trading',
+    label: 'Paper trading (simulation)',
+    // The engine, the ledger, persistence and every route exist, but no
+    // verified contract metadata provider is composed in the normal
+    // application, so the server refuses every new position with
+    // PRODUCT_METADATA_UNAVAILABLE. Never AVAILABLE_NOW.
+    state: 'ENDPOINT_NOT_WIRED',
+    endpoint: 'POST /api/paper/positions',
+    detail:
+      'The simulation engine, event ledger and persistence are ready; but this deployment has no verified contract metadata provider, so the server refuses every new paper position. Real order execution is permanently disabled.',
+    gate: 'contract-info',
+  },
+  {
+    id: 'paper-performance',
+    label: 'Paper trading performance and journal (simulation)',
+    state: 'AVAILABLE_NOW',
+    endpoint: 'GET /api/paper/performance',
+    detail:
+      'Computed from the immutable event ledger of recorded paper positions. Metrics that cannot be computed are shown with their reason, never as zero.',
+  },
+  {
+    id: 'market-replay',
+    label: 'Market replay (deterministic simulation)',
+    state: 'AVAILABLE_NOW',
+    endpoint: 'POST /api/replay/sessions',
+    detail:
+      "You step candle by candle through immutable historical data you uploaded. Every number is produced for the session's historical market time; no candle that closes after that moment is read. Opening a paper position in a session is refused because this deployment has no verified contract metadata.",
+  },
+  {
+    id: 'backtesting',
+    label: 'Backtesting (simulation)',
+    state: 'ENDPOINT_NOT_WIRED',
+    endpoint: 'POST /api/backtest/runs',
+    detail:
+      'Fixed rules over stored datasets. Runs price positions, so they need contract metadata; the normal application refuses them until a verified record exists.',
+    gate: 'contract-info',
+  },
+  {
+    id: 'strategy-validation',
+    label: 'Strategy validation',
+    state: 'ENDPOINT_NOT_WIRED',
+    endpoint: 'POST /api/validation/runs',
+    detail:
+      'Walk-forward, holdout, Monte Carlo and sensitivity over backtest runs. Needs the same contract metadata as backtesting.',
+    gate: 'contract-info',
+  },
+  {
+    id: 'simulated-live-stream',
+    label: 'Live monitoring (simulated historical stream)',
+    // Stored historical datasets played back through the live pipeline. Its
+    // provenance is SIMULATED_HISTORICAL_STREAM, so it never makes
+    // `live-analysis` (a real exchange feed) any less unimplemented.
+    state: 'AVAILABLE_NOW',
+    endpoint: 'POST /api/live/sessions',
+    detail:
+      'Previously uploaded historical datasets are played back through the live streaming pipeline. It is not connected to an exchange and prices are not current prices. Composed only when the deployment enables it.',
+    gate: 'live_simulation',
+  },
+  {
+    id: 'shadow-mode',
+    label: 'Shadow mode',
+    state: 'AVAILABLE_NOW',
+    endpoint: 'POST /api/shadow/runs',
+    detail:
+      'Observes signals on a simulated stream and records later outcomes without opening any position. Depends on the simulated live stream.',
+    gate: 'shadow_mode',
+  },
+  {
+    id: 'source-status',
+    label: 'Data sources and verification status',
+    state: 'AVAILABLE_NOW',
+    endpoint: 'GET /api/sources/capabilities',
+    detail:
+      'Source status per category, verified contract metadata, session calendar status and review history. Read-only: verification is recorded by a local operator command, never from the browser.',
   },
   {
     id: 'persisted-analysis',
@@ -128,75 +204,29 @@ export const CAPABILITIES: readonly Capability[] = [
     label: 'Analysis history',
     state: 'NOT_IMPLEMENTED',
     endpoint: null,
-    detail: 'Requires persistence.',
+    detail: 'Requires analysis persistence.',
   },
   {
     id: 'live-analysis',
     label: 'Live analysis',
     state: 'NOT_IMPLEMENTED',
     endpoint: null,
-    detail: 'There is no live market data provider.',
+    detail: 'There is no licensed live market data provider.',
   },
   {
-    id: 'simulated-live-stream',
-    label: 'Live monitoring (simulated historical stream)',
-    // Phase 13 Part 2A. Real routes, a real stream and the real Part 1 market
-    // state - over *stored historical* datasets. Its provenance is
-    // SIMULATED_HISTORICAL_STREAM and its market currency HISTORICAL, so it is
-    // available now without making `live-analysis` (a real exchange feed) any
-    // less unimplemented. Local development only: production composes none.
-    state: 'AVAILABLE_NOW',
-    endpoint: 'POST /api/live/sessions',
-    detail:
-      'Previously uploaded historical datasets are played back through the live streaming pipeline. It is not connected to an exchange and prices are not current prices. It is enabled only in local development; without authentication it is disabled in any public deployment.',
+    id: 'watchlist',
+    label: 'Watchlist',
+    state: 'NOT_IMPLEMENTED',
+    endpoint: null,
+    detail: 'Requires live market data.',
   },
   {
-    id: 'paper-trading',
-    label: 'Paper trading (simulation)',
-    // Phase 9. The engine, the ledger, persistence and every route exist and are
-    // reachable, but no verified contract metadata provider is composed, so the
-    // server refuses every new position with PRODUCT_METADATA_UNAVAILABLE. That is
-    // exactly ENDPOINT_NOT_WIRED: a documented route whose calls return a typed
-    // failure. Not AVAILABLE_NOW, and never offered as if it were.
-    state: 'ENDPOINT_NOT_WIRED',
-    endpoint: 'POST /api/paper/positions',
+    id: 'setup-performance',
+    label: 'Strategy and setup performance',
+    state: 'NOT_IMPLEMENTED',
+    endpoint: null,
     detail:
-      'The simulation engine, event ledger and persistence are ready; but this deployment has no verified contract metadata provider, so the server refuses every new paper position. Real order execution is permanently disabled (master specification 120).',
-  },
-  {
-    id: 'paper-performance',
-    label: 'Paper trading performance and journal (simulation)',
-    // Phase 10. The analytics read the append-only ledger, so the endpoint works
-    // whatever is in it: with no positions it truthfully reports that nothing has
-    // completed. Writing a note works as soon as a position exists.
-    state: 'AVAILABLE_NOW',
-    endpoint: 'GET /api/paper/performance',
-    detail:
-      'Computed from the immutable event ledger of recorded paper positions. Metrics that cannot be computed are shown with their reason, never as zero. Notes and tags belong to the user and change no financial value.',
-  },
-  {
-    id: 'market-replay',
-    label: 'Market replay (deterministic simulation)',
-    // Phase 11. The session, the cursor and every read are reachable and work
-    // against real storage; opening a position inside a replay goes through the
-    // Phase 9 engine and is refused for the same reason it is elsewhere - no
-    // verified contract metadata is composed here.
-    state: 'AVAILABLE_NOW',
-    endpoint: 'POST /api/replay/sessions',
-    detail:
-      "You step candle by candle through immutable historical data you uploaded. Every number is produced for the session's historical market time; no candle that closes after that moment is read. Opening a paper position in a session is refused because this deployment has no verified contract metadata.",
-  },
-  {
-    id: 'source-status',
-    label: 'Data sources and verification status',
-    // Phase 15 Part 2B. Read-only routes over what this process composed and the
-    // durable verification journal. Always answers: with no provider, every
-    // category reads NOT_CONFIGURED. Writes happen only through the local
-    // operator command, never over HTTP.
-    state: 'AVAILABLE_NOW',
-    endpoint: 'GET /api/sources/capabilities',
-    detail:
-      'Source status per category, verified contract metadata, session calendar status and review history. Read-only: verification cannot be done from the browser, only with the operator command on the server. No real data provider is connected.',
+      'Positions are not recorded against an analysis, so setup and regime performance cannot be derived.',
   },
 ] as const;
 
@@ -204,15 +234,19 @@ export function capability(id: string): Capability | undefined {
   return CAPABILITIES.find((item) => item.id === id);
 }
 
-/** Whether a feature may be offered as a working action in the product UI. */
+/**
+ * Whether a feature is reachable at all, before any deployment gate.
+ *
+ * This is the static development state only. Whether it works *here* is
+ * `presentCapabilities()`'s answer; gated features (contract information,
+ * runtime flags) must be checked there before being offered.
+ */
 export function isLive(id: string): boolean {
   return capability(id)?.state === 'AVAILABLE_NOW';
 }
 
 /**
- * Whether any runtime path can produce an analysis to display.
- *
- * True since Phase 8. It stays a function rather than becoming a constant so
+ * Whether any runtime path can produce an analysis to display. A function so
  * the shell keeps asking the matrix rather than remembering the answer.
  */
 export function analysisIsAvailable(): boolean {
@@ -221,21 +255,17 @@ export function analysisIsAvailable(): boolean {
 
 /**
  * Whether a capability is described but gated on deployment configuration.
- *
- * Distinct from `isLive`: the UI may explain such a feature and must not
- * present it as working. The runtime's own typed status is the authority.
+ * The UI may explain such a feature and must not present it as working.
  */
 export function requiresConfiguration(id: string): boolean {
   return capability(id)?.state === 'REQUIRES_CONFIGURATION';
 }
 
 /**
- * v1.0.0: the same registry as the Research Demo actually behaves.
- *
- * The demo composes disclosed TEST_FIXTURE contract metadata for SYNTH-*
- * instruments, so paper trading and replay positions work there. Describing
- * them with the normal application's refusal would be false; describing them
- * as verified would be worse. Only these entries differ.
+ * The Research Demo composes disclosed TEST_FIXTURE contract metadata for
+ * SYNTH-* instruments, so paper trading and replay positions work there.
+ * Describing them with the normal application's refusal would be false;
+ * describing them as verified would be worse.
  */
 const RESEARCH_DEMO_OVERRIDES: Readonly<Record<string, Partial<Capability>>> = {
   'paper-trading': {
@@ -257,33 +287,116 @@ export interface RuntimeFlags {
   readonly synthesis: boolean;
 }
 
-function runtimeOverrides(runtime: RuntimeFlags | undefined): Record<string, Partial<Capability>> {
-  return {
-    'simulated-live-stream': runtime?.live_simulation
-      ? {}
-      : {
-          state: 'REQUIRES_CONFIGURATION',
-          detail:
-            'Off in this deployment. It runs only in local development with LIVE_SIMULATION_ENABLED=true; Shadow mode depends on it.',
-        },
-    'screenshot-analysis': runtime?.vision ? { state: 'AVAILABLE_NOW' } : {},
-    synthesis: runtime?.synthesis ? { state: 'AVAILABLE_NOW' } : {},
-  };
-}
-
 /**
- * The registry for this deployment: the demo's honest variant where it
- * applies, and optional capabilities marked available only when the backend
- * reports them composed. With no runtime answer they stay unavailable.
+ * The engineering registry for a deployment: the demo's honest variant where
+ * it applies, and gated runtime features marked `REQUIRES_CONFIGURATION`
+ * unless the backend reports them composed. Kept for screens that read a
+ * single entry's state; the user-facing view is `presentCapabilities()`.
  */
 export function capabilitiesFor(
   researchDemo: boolean,
   runtime?: RuntimeFlags,
 ): readonly Capability[] {
-  const optional = runtimeOverrides(runtime);
+  return CAPABILITIES.map((item) => {
+    const merged = { ...item, ...(researchDemo ? RESEARCH_DEMO_OVERRIDES[item.id] : undefined) };
+    const gate = item.gate;
+    if (gate === undefined || gate === 'contract-info') return merged;
+    const state: CapabilityState =
+      runtime?.[gate] === true ? 'AVAILABLE_NOW' : 'REQUIRES_CONFIGURATION';
+    return { ...merged, state };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// User-facing presentation
+// ---------------------------------------------------------------------------
+
+/** How a feature is described to a person in this deployment. */
+export type CapabilityCategory =
+  /** Works here. */
+  | 'AVAILABLE'
+  /** Works only on the Research Demo's synthetic instruments. */
+  | 'DEMO_ONLY'
+  /** Off in this installation; a local setup step can enable it. */
+  | 'OPTIONAL_SETUP'
+  /** Prices money and needs verified contract information this installation lacks. */
+  | 'NEEDS_VERIFIED_INFO'
+  /** Built, but nothing is composed behind it right now. */
+  | 'TEMPORARILY_UNAVAILABLE'
+  /** Not part of this release. */
+  | 'OUTSIDE_RELEASE'
+  /** The deployment could not be confirmed, so nothing is claimed. */
+  | 'UNKNOWN';
+
+/** The deployment as the shell knows it. `UNKNOWN` covers loading and failure. */
+export type DeploymentMode = 'NORMAL' | 'RESEARCH_DEMO' | 'UNKNOWN';
+
+export interface PresentedCapability {
+  readonly id: string;
+  readonly category: CapabilityCategory;
+  /** The engineering state and route, for a technical-details disclosure only. */
+  readonly state: CapabilityState;
+  readonly endpoint: string | null;
+}
+
+/** Display order of categories, most useful first. */
+export const CATEGORY_ORDER: readonly CapabilityCategory[] = [
+  'AVAILABLE',
+  'DEMO_ONLY',
+  'NEEDS_VERIFIED_INFO',
+  'OPTIONAL_SETUP',
+  'TEMPORARILY_UNAVAILABLE',
+  'UNKNOWN',
+  'OUTSIDE_RELEASE',
+];
+
+function categoryOf(
+  item: Capability,
+  mode: DeploymentMode,
+  runtime: RuntimeFlags | undefined,
+): CapabilityCategory {
+  if (
+    item.state === 'NOT_IMPLEMENTED' ||
+    item.state === 'DEFERRED' ||
+    item.state === 'APPLICATION_ONLY'
+  ) {
+    return 'OUTSIDE_RELEASE';
+  }
+  // Fail closed: without a confirmed deployment nothing is "available".
+  if (mode === 'UNKNOWN') return 'UNKNOWN';
+  const gate = item.gate;
+  if (gate === 'contract-info') {
+    return mode === 'RESEARCH_DEMO' ? 'DEMO_ONLY' : 'NEEDS_VERIFIED_INFO';
+  }
+  if (gate !== undefined) {
+    // An absent runtime answer means "not composed", never "available".
+    return runtime?.[gate] === true ? 'AVAILABLE' : 'OPTIONAL_SETUP';
+  }
+  switch (item.state) {
+    case 'AVAILABLE_NOW':
+      return 'AVAILABLE';
+    case 'REQUIRES_CONFIGURATION':
+      return 'OPTIONAL_SETUP';
+    default:
+      return 'TEMPORARILY_UNAVAILABLE';
+  }
+}
+
+/**
+ * Every capability, categorised for this deployment.
+ *
+ * Derived only from what `/api/deployment` reported: its mode and runtime
+ * flags. A loading or failed deployment answer is `UNKNOWN`, and then no
+ * feature is presented as available.
+ */
+export function presentCapabilities(
+  mode: DeploymentMode,
+  runtime?: RuntimeFlags,
+): readonly PresentedCapability[] {
   return CAPABILITIES.map((item) => ({
-    ...item,
-    ...(researchDemo ? RESEARCH_DEMO_OVERRIDES[item.id] : undefined),
-    ...optional[item.id],
+    id: item.id,
+    category: categoryOf(item, mode, runtime),
+    state: item.state,
+    endpoint: item.endpoint,
   }));
 }

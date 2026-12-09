@@ -8,7 +8,20 @@ import {
   metadataSchema,
   reviewPageSchema,
 } from '../api/sources';
+import type { DeploymentResponse } from '../api/deployment';
+import { DeploymentContext } from '../components/deploymentContext';
+import { setActiveLocale } from '../i18n/locale';
+import { englishLeftovers, renderTr } from '../test/i18n';
 import { SourcesScreen } from './Sources';
+
+const DEMO_INFO: DeploymentResponse = {
+  mode: 'RESEARCH_DEMO',
+  synthetic_data: true,
+  trust_policy: 'RESEARCH_DEMO',
+  synthetic_symbols: ['SYNTH-IDX'],
+  disclosure: null,
+  limitations: [],
+};
 
 /**
  * The source-verification workspace against a stubbed transport (Part 2B).
@@ -242,6 +255,7 @@ const HAPPY: Routes = {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  setActiveLocale('en');
 });
 
 async function show(mode: 'BEGINNER' | 'PRO' = 'BEGINNER', routes: Routes = HAPPY) {
@@ -271,7 +285,50 @@ describe('the workspace says what is not here', () => {
 
     expect(screen.getByText(/No real exchange data provider is connected/)).toBeVisible();
     expect(screen.getByText('Not connected')).toBeVisible();
-    expect(screen.getByText('DISABLED')).toBeVisible();
+    // Financial use of verified records is off: stated in product language.
+    expect(
+      screen.getByText('Verified records used in calculations').nextElementSibling,
+    ).toHaveTextContent('No');
+    expect(screen.getByText('None — features that price positions are refused')).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/market_data_provider=|verification_writes=/);
+  });
+
+  it('presents the demo accurately: test-fixture information, never verified', async () => {
+    stubApi(HAPPY);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <DeploymentContext.Provider value={{ kind: 'demo', info: DEMO_INFO }}>
+          <SourcesScreen mode="BEGINNER" onBack={() => undefined} />
+        </DeploymentContext.Provider>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('heading', { name: 'This deployment' });
+
+    expect(screen.getByText('Verified contract records').nextElementSibling).toHaveTextContent('0');
+    expect(
+      screen.getByText('Test fixture for SYNTH-* only, never labelled verified'),
+    ).toBeVisible();
+    expect(screen.getByText(/invented test-fixture contract information/)).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/DISABLED/);
+  });
+
+  it('keeps raw codes and operator commands in technical details in Pro', async () => {
+    await show('PRO');
+    expect(screen.getByText('LOCAL_OPERATOR_COMMAND_ONLY').closest('details')).not.toBeNull();
+    await openTab('Sources');
+    expect(screen.getAllByText('No provider is configured for Session calendar.')).toHaveLength(1);
+    expect(
+      screen.getByText(/no provider is configured for SESSION_CALENDAR/).closest('details'),
+    ).not.toBeNull();
+    await openTab('Review history');
+    await screen.findByText(/reviewer \(asserted\)/);
+    expect(screen.getByText(/python -m app\.operator/).closest('details')).not.toBeNull();
+    expect(
+      screen.getByText(
+        /Verification is recorded by a local operator command, not from this screen/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('lists every external category as not configured, never available', async () => {
@@ -479,5 +536,65 @@ describe('ordering', () => {
     expect(screen.getByRole('heading', { name: 'NEW_FAST' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'OLD_SLOW' })).not.toBeInTheDocument();
     expect(screen.getByText(/Sources conflict/)).toBeVisible();
+  });
+});
+
+describe('Turkish', () => {
+  async function showTr(mode: 'BEGINNER' | 'PRO') {
+    stubApi(HAPPY);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = renderTr(
+      <QueryClientProvider client={client}>
+        <DeploymentContext.Provider value={{ kind: 'demo', info: DEMO_INFO }}>
+          <SourcesScreen mode={mode} onBack={() => undefined} />
+        </DeploymentContext.Provider>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('heading', { name: 'Bu kurulum' });
+    return view;
+  }
+
+  it('renders every tab in Turkish with no English left over', async () => {
+    for (const mode of ['BEGINNER', 'PRO'] as const) {
+      const { container, unmount } = await showTr(mode);
+      expect(screen.getByRole('heading', { name: 'Veri Kaynakları' })).toBeInTheDocument();
+      expect(screen.getByText('Bağlı değil')).toBeInTheDocument();
+      expect(englishLeftovers(container)).toEqual([]);
+
+      await openTab('Kaynaklar');
+      expect(screen.getAllByText('Yapılandırılmadı').length).toBe(6);
+      expect(englishLeftovers(container)).toEqual([]);
+
+      await openTab('Sözleşme bilgileri');
+      await userEvent.type(screen.getByLabelText('Sözleşme sembolü'), 'TEST_FIXTURE_FUT');
+      await userEvent.click(screen.getByRole('button', { name: 'Sorgula' }));
+      expect(await screen.findByText('Doğrulanmış bir kayıt geçerli')).toBeInTheDocument();
+      expect(englishLeftovers(container)).toEqual([]);
+
+      await openTab('Seans takvimi');
+      await userEvent.type(screen.getByLabelText('Sözleşme sembolü'), 'TEST_FIXTURE_FUT');
+      await userEvent.click(screen.getByRole('button', { name: 'Sorgula' }));
+      expect(await screen.findByText('Bilinmiyor — doğrulanmış takvim yok')).toBeInTheDocument();
+      expect(englishLeftovers(container)).toEqual([]);
+
+      await openTab('İnceleme geçmişi');
+      expect(
+        await screen.findByText(/inceleyen \(beyan\): Borsa Istanbul Official/),
+      ).toBeInTheDocument();
+      expect(englishLeftovers(container)).toEqual([]);
+      unmount();
+    }
+  });
+
+  it('shows a load failure in Turkish, keeping the server text as a diagnostic', async () => {
+    stubApi({});
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = renderTr(
+      <QueryClientProvider client={client}>
+        <SourcesScreen mode="BEGINNER" />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Kaynak durumu yüklenemedi/);
+    expect(englishLeftovers(container)).toEqual([]);
   });
 });

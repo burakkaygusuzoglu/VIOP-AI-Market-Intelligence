@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
+import { LocaleProvider, loadLocale } from './i18n';
+import { readStoredLocale } from './i18n/locale';
 import './styles/tokens.css';
 
 const queryClient = new QueryClient({
@@ -20,10 +22,20 @@ if (!container) {
   throw new Error('Root element #root is missing from index.html');
 }
 
-createRoot(container).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
-  </StrictMode>,
-);
+// A stored Turkish choice is loaded before the first render, so a returning
+// reader never sees the interface in English first. A failed load falls back
+// to English rather than blocking the application.
+const root = createRoot(container);
+void loadLocale(readStoredLocale())
+  .catch(() => undefined)
+  .finally(() =>
+    root.render(
+      <StrictMode>
+        <QueryClientProvider client={queryClient}>
+          <LocaleProvider>
+            <App />
+          </LocaleProvider>
+        </QueryClientProvider>
+      </StrictMode>,
+    ),
+  );

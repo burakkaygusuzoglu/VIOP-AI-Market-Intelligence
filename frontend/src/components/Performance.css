@@ -221,18 +221,6 @@
   font-size: var(--text-sm);
 }
 
-.perf-sparkline {
-  width: 100%;
-  height: 80px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.perf-sparkline polyline {
-  stroke: var(--color-text);
-}
-
 /*
  * position: relative makes this the containing block of any absolutely
  * positioned label inside, so a visually hidden header cannot escape the
@@ -368,4 +356,37 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   margin: 0;
+}
+
+.perf-screen__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.perf-error p,
+.journal-error p,
+.perf-empty p {
+  margin: 0 0 var(--space-1);
+}
+
+/* The date and fill-time rules are long; they stay one click away. */
+.perf-rules {
+  margin: 0 0 var(--space-3);
+}
+
+.perf-rules summary {
+  cursor: pointer;
+  color: var(--color-text-muted);
+}
+
+.perf-rules[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+.perf-metric__reason {
+  display: block;
 }

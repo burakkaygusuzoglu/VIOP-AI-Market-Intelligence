@@ -15,6 +15,7 @@ import type { AnalysisResponseDto } from '../api/analysis';
 export function analysisDto(overrides: { symbol?: string } = {}): AnalysisResponseDto {
   const symbol = overrides.symbol ?? 'TEST_FIXTURE_FUT';
   return {
+    translations: { tr: {} },
     identity: {
       analysis_id: '7acfbbdd12e6aa9f0000000000000000',
       symbol,
@@ -75,6 +76,22 @@ export function analysisDto(overrides: { symbol?: string } = {}): AnalysisRespon
         // Aligned one-to-one with the two drawn candles; `null` is a
         // warm-up gap the chart breaks the line at rather than filling.
         overlays: [{ key: 'ema_9', label: 'EMA 9', values: [null, '100.5'] }],
+        oscillators: [
+          {
+            key: 'rsi',
+            label: 'RSI 14',
+            series: [{ key: 'rsi', label: 'RSI 14', values: [null, '61.25'] }],
+          },
+          {
+            key: 'macd',
+            label: 'MACD 12,26,9',
+            series: [
+              { key: 'macd', label: 'MACD', values: [null, '0.42'] },
+              { key: 'signal', label: 'Signal', values: [null, '0.30'] },
+              { key: 'histogram', label: 'Histogram', values: [null, '0.12'] },
+            ],
+          },
+        ],
         // The analysed dataset is larger than the drawn window on purpose.
         analysed_count: 220,
         omitted_count: 218,

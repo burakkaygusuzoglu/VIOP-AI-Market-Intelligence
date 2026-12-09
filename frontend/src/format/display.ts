@@ -31,8 +31,9 @@
  */
 
 import type { NumericFact, NumericUnit, Provenance } from '../domain/models';
+import { activeLocale, INTL_TAG, type Locale } from '../i18n/locale';
 
-export const DISPLAY_FORMAT_VERSION = 'display-format/v1';
+export const DISPLAY_FORMAT_VERSION = 'display-format/v2';
 
 /**
  * Decimal places per semantic unit.
@@ -83,9 +84,37 @@ const DECIMALS: Record<NumericUnit, number | null> = {
  */
 export const MISSING_DISPLAY = '—';
 
-const UNIT_SUFFIX: Partial<Record<NumericUnit, string>> = {
-  percentage: '%',
+/**
+ * Separators per language. Fixed rather than read from `Intl` so the output is
+ * identical in every browser and in tests: English `12,450.75`, Turkish
+ * `12.450,75`. Applied to a decimal *string*: no float is ever involved, so the
+ * digits shown are exactly the digits the server sent (after any rounding
+ * policy below, which is string arithmetic too).
+ */
+const SEPARATORS: Record<Locale, { readonly group: string; readonly decimal: string }> = {
+  en: { group: ',', decimal: '.' },
+  tr: { group: '.', decimal: ',' },
 };
+
+/** Group a plain decimal string's integer digits and swap the decimal point for
+ * the locale's. Anything that is not a plain decimal is returned unchanged. */
+export function localizeDecimal(plain: string, locale: Locale = activeLocale()): string {
+  const trimmed = plain.trim();
+  if (!PLAIN_DECIMAL.test(trimmed)) return trimmed;
+  const { group, decimal } = SEPARATORS[locale];
+  const negative = trimmed.startsWith('-');
+  const unsigned = negative ? trimmed.slice(1) : trimmed;
+  const [whole = '0', fraction] = unsigned.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, group);
+  const body = fraction === undefined ? grouped : `${grouped}${decimal}${fraction}`;
+  return negative ? `-${body}` : body;
+}
+
+/** A percentage in the locale's convention: `12.5%` / `%12,5`. */
+function withPercent(localized: string, locale: Locale): string {
+  if (locale !== 'tr') return `${localized}%`;
+  return localized.startsWith('-') ? `-%${localized.slice(1)}` : `%${localized}`;
+}
 
 /**
  * A plain decimal this module is willing to reformat.
@@ -167,11 +196,19 @@ export function formatValue(raw: string | null | undefined, unit: NumericUnit): 
 
   const places = DECIMALS[unit];
   const rounded = places === null ? trimmed : roundDecimalString(trimmed, places);
-  const suffix = UNIT_SUFFIX[unit] ?? '';
-  return `${rounded}${suffix}`;
+  const locale = activeLocale();
+  const localized = localizeDecimal(rounded, locale);
+  return unit === 'percentage' ? withPercent(localized, locale) : localized;
 }
 
 /** A score, always rendered against its total so it cannot read as a percent (§9). */
+/** A decimal string for display in the active language, unrounded. Use for
+ * values the server already rounded (prices, P&L) - the digits are kept. */
+export function formatDecimal(raw: string | null | undefined): string {
+  if (raw === null || raw === undefined || raw.trim() === '') return MISSING_DISPLAY;
+  return localizeDecimal(raw);
+}
+
 export function formatScore(score: number | null, outOf: number): string {
   if (score === null) return MISSING_DISPLAY;
   return `${score} / ${outOf}`;
@@ -274,7 +311,7 @@ export function formatTimestamp(iso: string | null): string {
   if (!iso) return MISSING_DISPLAY;
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
-  const formatted = new Intl.DateTimeFormat('en-GB', {
+  const formatted = new Intl.DateTimeFormat(INTL_TAG[activeLocale()], {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'UTC',

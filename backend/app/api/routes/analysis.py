@@ -28,6 +28,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.api.concurrency import ANALYSIS, capability_slot
 from app.api.dependencies import get_clock
+from app.api.language import with_narrative_language
 from app.api.schemas.analysis import (
     AnalysisRequestBody,
     AnalysisResponse,
@@ -137,7 +138,12 @@ async def analyse(
                 detail={"code": error.code, "detail": str(error)},
             ) from error
 
-        synthesis = await synthesise(outcome, synthesizer, synthesis_settings, clock)
+        synthesis = await synthesise(
+            outcome,
+            synthesizer,
+            with_narrative_language(synthesis_settings, request.headers.get("accept-language")),
+            clock,
+        )
         return project(outcome, synthesis)
 
 

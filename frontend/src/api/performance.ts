@@ -103,6 +103,8 @@ export const performanceSchema = z.object({
       terminal_time: z.string(),
       amount: z.string(),
       cumulative: z.string(),
+      // Distance below the running peak, from the domain's drawdown curve.
+      drawdown: z.string().nullable().default(null),
     }),
   ),
   analysis_linkage: z.string(),
@@ -290,18 +292,26 @@ export async function saveAnnotation(
   try {
     payload = await response.json();
   } catch {
-    throw new ApiError('response was not valid JSON', response.status);
+    throw new ApiError('response was not valid JSON', response.status, null, 'bad-response');
   }
   if (!response.ok) {
-    const detail = (payload as { detail?: { detail?: string } })?.detail;
+    const detail = (payload as { detail?: { detail?: string; code?: string } })?.detail;
+    // The machine code lets the screen describe the refusal in the reader's
+    // language; the server's sentence stays the diagnostic.
     throw new ApiError(
       typeof detail?.detail === 'string' ? detail.detail : `request failed (${response.status})`,
       response.status,
+      typeof detail?.code === 'string' ? detail.code : null,
     );
   }
   const parsed = annotationSchema.safeParse(payload);
   if (!parsed.success) {
-    throw new ApiError('response did not match the expected schema', response.status);
+    throw new ApiError(
+      'response did not match the expected schema',
+      response.status,
+      null,
+      'bad-response',
+    );
   }
   return parsed.data;
 }

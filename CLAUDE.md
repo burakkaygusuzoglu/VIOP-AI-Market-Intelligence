@@ -50,9 +50,16 @@ summary.
 - **Strategy Validation Parts 1–2** are committed (`0b4b3f1`), as are the
   Anthropic SDK repair (`2a16248`) and the English product standardization
   (`43f57ac`). CI is green on `43f57ac`.
-- **The product is English-first (D-002).** Residual Turkish: the `Sistem durumu` label and `tr-TR` date formats (WP3). The Turkish dictionary
-  and term column remain in code, but nothing selects them. API codes, enums
-  and database fields are unchanged. The Phase 8 parity test maps current
+- **The product is bilingual, English by default (D-007 amends D-002).**
+  - Every user-visible frontend string goes through `useT()` and has `en`
+    and `tr` entries. Parity is enforced by the types and `i18n.test.tsx`.
+  - Never add a hard-coded UI string.
+  - Never translate backend prose by substring matching. Use a stable code,
+    the Why engine's `translations.tr`, or an exact whole-sentence entry in
+    `frontend/src/i18n/serverText.ts`; otherwise show the English with
+    `lang="en"`.
+  - Locale never changes a financial value, an id or a digest.
+  - API codes, enums and database fields are unchanged. The Phase 8 parity test maps current
   English prose back through
   `backend/tests/unit/multi_asset/phase8_prose_en.json`; the golden baseline
   itself is never rewritten.
@@ -69,6 +76,9 @@ summary.
   - Never weaken the fail-closed settings rules.
   - Never let anything but `app/main.py` import `app.adapters.demo`.
   - Never present demo results as market evidence.
+  - Live Simulation and Shadow Mode are enabled in the demo compose only
+    (`LIVE_SIMULATION_ENABLED: 'true'`). They replay stored history as a
+    simulated stream and are never real-time data. The normal stack stays off.
 - **No real-market profitability has been demonstrated.** The demo's own
   validation is `INSUFFICIENT_EVIDENCE` (12 holdout trades).
 - **No real Anthropic API call has been made.** Vision and Synthesis are
@@ -81,6 +91,11 @@ summary.
   released; `PROJECT_STATE.md` §9–§13 hold the evidence and the human steps.
 - **Cloud deployment is out of scope (D-001).** Do not propose AWS, Azure,
   public hosting or cloud CD. GitHub Actions CI stays.
+- **The bilingual frontend and the frontend quality closure
+  (`PROJECT_STATE.md` §16–§17) await human visual acceptance.** They are not
+  committed. Server prose is localized only through whole-sentence catalogue
+  shapes with stable ids (`frontend/src/i18n/serverTemplates.ts`); never add
+  fragment matching.
 - **Phase 16** has not started and is not authorized.
 
 ## Never

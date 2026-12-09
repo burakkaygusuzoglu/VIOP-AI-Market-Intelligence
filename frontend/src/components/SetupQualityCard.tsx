@@ -1,5 +1,6 @@
 import type { SetupQuality } from '../domain/models';
 import { formatScore, MISSING_DISPLAY } from '../format/display';
+import { useT } from '../i18n';
 import './SetupQualityCard.css';
 
 /**
@@ -50,18 +51,19 @@ function litSegments(score: number | null, outOf: number): number {
 }
 
 export function SetupQualityCard({ quality }: SetupQualityCardProps) {
+  const q = useT().analysis.quality;
   const { score, outOf, label } = quality;
   const filled = litSegments(score, outOf);
 
   return (
     <section className="quality" aria-labelledby="quality-heading">
       <h3 className="quality__heading" id="quality-heading">
-        Setup Quality
+        {q.heading}
       </h3>
 
       <p className="quality__value">
         <span className="quality__score">{formatScore(score, outOf)}</span>
-        <span className="quality__kind">sezgisel puan</span>
+        <span className="quality__kind">{q.kind}</span>
       </p>
 
       {/* Segmented, not a progress bar. `aria-hidden` because the value is
@@ -77,8 +79,8 @@ export function SetupQualityCard({ quality }: SetupQualityCardProps) {
       </div>
 
       <p className="quality__caveat">
-        This is <strong>not a probability</strong>. It does not express a chance of winning; it is a
-        weighted assessment of the setup's measurable characteristics.
+        {q.caveatBefore} <strong>{q.caveatStrong}</strong>
+        {q.caveatAfter}
       </p>
 
       {/* The engine's own classification constant, shown as such.
@@ -90,15 +92,11 @@ export function SetupQualityCard({ quality }: SetupQualityCardProps) {
           set apart instead. */}
       {label && (
         <p className="quality__tag">
-          <span className="quality__tag-note">Engine label:</span>{' '}
+          <span className="quality__tag-note">{q.engineLabel}</span>{' '}
           <code className="quality__tag-value">{label}</code>
         </p>
       )}
-      {score === null && (
-        <p className="quality__missing">
-          No score could be produced ({MISSING_DISPLAY}). This does not mean the setup is poor.
-        </p>
-      )}
+      {score === null && <p className="quality__missing">{q.missing(MISSING_DISPLAY)}</p>}
     </section>
   );
 }

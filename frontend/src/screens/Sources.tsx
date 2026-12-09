@@ -9,18 +9,21 @@ import {
   SYMBOL_PATTERN,
   type CalendarDto,
   type CapabilitiesDto,
-  type CapabilityStatus,
   type MetadataDto,
   type MetadataQuery,
   type ReviewPageDto,
-  type SourceAuthority,
-  type SourceCategory,
 } from '../api/sources';
 import type { ExperienceMode } from '../components/AnalysisDashboard';
+import { useDeployment } from '../components/deploymentContext';
+import { ServerText } from '../components/ServerText';
+import { formatDecimal, formatTimestamp } from '../format/display';
+import { DateEcho } from '../components/DateEcho';
+import { useLocale, useT } from '../i18n';
+import { describeError } from '../i18n/describeError';
 import '../components/Sources.css';
 
 /**
- * The source-verification and provider-capability workspace (Phase 15 Part 2B).
+ * The source-verification and provider-capability workspace.
  *
  * Read-only by construction. The backend exposes no route that submits,
  * approves or verifies a fact - this application has no authentication, so a
@@ -28,121 +31,56 @@ import '../components/Sources.css';
  * has no such control either. Where a person would expect a "Verify" button,
  * it explains the local operator process instead.
  *
- * Beginner and Pro show the same statuses; Pro adds the codes, references,
- * timestamps and flags behind them. Every word of status arrives from the
- * server: nothing here decides that a source is available or a fact current.
+ * Beginner and Pro show the same statuses; Pro adds the references,
+ * timestamps and flags behind them. Every status arrives from the server as a
+ * code and is translated here; server prose is shown through `ServerText`.
  */
 
 type Tab = 'overview' | 'sources' | 'metadata' | 'calendar' | 'reviews';
 
 const TABS: readonly Tab[] = ['overview', 'sources', 'metadata', 'calendar', 'reviews'];
 
-const TAB_LABEL: Record<Tab, string> = {
-  overview: 'Overview',
-  sources: 'Sources',
-  metadata: 'Contract metadata',
-  calendar: 'Session calendar',
-  reviews: 'Review history',
-};
-
-const CATEGORY_LABEL: Record<SourceCategory, string> = {
-  MARKET_DATA: 'Market data (prices)',
-  CONTRACT_METADATA: 'Contract metadata',
-  OPEN_INTEREST: 'Open interest',
-  NEWS: 'News',
-  MARKET_BREADTH: 'Market breadth',
-  SESSION_CALENDAR: 'Session calendar',
-};
-
-const CATEGORY_HINT: Record<SourceCategory, string> = {
-  MARKET_DATA: 'Prices and volume. Requires a licensed data provider.',
-  CONTRACT_METADATA:
-    'Multiplier, tick size, expiry. No calculation uses them unless verified from an official document.',
-  OPEN_INTEREST: 'The number of open contracts. It cannot be derived from trading volume.',
-  NEWS: 'A licensed news feed. No invented headline is ever shown.',
-  MARKET_BREADTH: 'Advancing/declining distribution. Requires a defined universe and denominator.',
-  SESSION_CALENDAR:
-    'Trading hours, holidays, special sessions. Without a verified record no session claim is made.',
-};
-
-const CAPABILITY_LABEL: Record<CapabilityStatus, string> = {
-  NOT_CONFIGURED: 'Not configured',
-  NOT_LICENSED: 'Not licensed',
-  UNAVAILABLE: 'Unavailable',
-  AVAILABLE: 'Available',
-  STALE: 'Stale',
-};
-
-const VERDICT_LABEL: Record<string, string> = {
-  USABLE: 'A verified record applies',
-  MISSING: 'No verified record',
-  WRONG_CONTRACT: 'The record belongs to another contract',
-  NOT_AUTHORITATIVE: 'The source is not authoritative',
-  NOT_IN_EFFECT: 'No record in effect on this date',
-  NOT_YET_KNOWN: 'The system did not yet know this record at that date',
-  STALE: 'Verification is out of date; it must be re-verified',
-  EXPIRED: 'The contract has expired',
-  CONFLICTING: 'Sources conflict — no value was chosen',
-};
-
-const FIELD_LABEL: Record<MetadataDto['fields'][number]['name'], string> = {
-  multiplier: 'Multiplier',
-  tick_size: 'Tick size',
-  tick_value: 'Tick value',
-  expiry_date: 'Expiry date',
-  initial_margin: 'Initial margin',
-  maintenance_margin: 'Maintenance margin',
-};
-
-const FIELD_STATE_LABEL: Record<MetadataDto['fields'][number]['state'], string> = {
-  VERIFIED: 'Verified',
-  MISSING: 'Not stated in the record',
-  NOT_REVIEWABLE: 'Cannot be verified in this version',
-  UNAVAILABLE: 'Unknown',
-};
-
-const AUTHORITY_LABEL: Record<SourceAuthority, string> = {
-  EXCHANGE_OFFICIAL: 'Official exchange document',
-  LICENSED_PROVIDER: 'Licensed provider',
-  SECONDARY: 'Secondary source (not authoritative)',
-  UNKNOWN: 'Unknown source (not authoritative)',
-};
-
-const RESULT_LABEL: Record<'APPROVED' | 'REJECTED' | 'REFUSED', string> = {
-  APPROVED: 'Approved',
-  REJECTED: 'Rejected',
-  REFUSED: 'Approval request refused at the boundary',
-};
-
-const CHECK_LABEL: Record<keyof MetadataDto['checks'], string> = {
-  source_claims_value: 'A source states a value',
-  operator_examined_evidence: 'The operator declared they examined the document',
-  source_authority_assessed: 'Source authority was assessed',
-  applicable_to_contract: 'The record belongs to this contract',
-  applicable_at_market_time: 'The record is in effect at the requested market time',
-  known_by_requested_time: 'The system knew the record by that time',
-  current: 'Verification is current',
-  financial_use_enabled: 'Usable in financial calculations',
-};
-
 /** The most review entries this screen keeps in memory at once. */
 const RETAINED_REVIEWS = 200;
 
-function yesNo(value: boolean): string {
-  return value ? 'Yes' : 'No';
+function useYesNo(): (value: boolean) => string {
+  const t = useT();
+  return (value) => (value ? t.common.yes : t.common.no);
 }
 
 function when(iso: string | null): string {
-  return iso ?? '—';
+  return iso ? formatTimestamp(iso) : '—';
+}
+
+/** A failure in the reader's language; the server's own words stay one click away. */
+function ErrorNote({ error, fallback }: { readonly error: unknown; readonly fallback: string }) {
+  const t = useT();
+  const { message, code, diagnostic } = describeError(error, t);
+  return (
+    <div className="sources-error" role="alert">
+      <p>
+        {fallback} {message}
+      </p>
+      {code || diagnostic ? (
+        <details>
+          <summary>{t.common.technicalDetails}</summary>
+          {code ? <code>{code}</code> : null}
+          {diagnostic ? <p lang="en">{diagnostic}</p> : null}
+        </details>
+      ) : null}
+    </div>
+  );
 }
 
 export interface SourcesScreenProps {
   readonly mode: ExperienceMode;
-  /** Optional: the shell's primary navigation already offers Dashboard. */
+  /** Optional: the shell's primary navigation already offers the overview. */
   readonly onBack?: () => void;
 }
 
 export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
+  const t = useT();
+  const s = t.sources;
   const [tab, setTab] = useState<Tab>('overview');
   const pro = mode === 'PRO';
   const capabilities = useQuery({
@@ -152,25 +90,24 @@ export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
 
   return (
     <div className="sources-screen">
-      <section className="sources-banner" role="note" aria-label="Source status notice">
-        <p className="sources-banner__title">DATA SOURCES AND VERIFICATION — READ ONLY</p>
+      <section className="sources-banner" role="note" aria-label={s.banner.region}>
+        <p className="sources-banner__title">{s.banner.title}</p>
         <p>
-          <strong>No real exchange data provider is connected</strong> in this deployment. No live
-          exchange price is shown. Verified contract metadata is <strong>not used</strong> in
-          financial calculations; the Risk Engine makes its own decision.
+          <strong>{s.banner.lead}</strong>
+          {s.banner.body}
         </p>
       </section>
 
       <div className="sources-screen__row">
         {onBack ? (
           <button type="button" onClick={onBack}>
-            Back to dashboard
+            {s.back}
           </button>
         ) : null}
-        <h2 className="sources-screen__heading">Data Sources</h2>
+        <h2 className="sources-screen__heading">{s.title}</h2>
       </div>
 
-      <div className="sources-tabs" role="tablist" aria-label="Source views">
+      <div className="sources-tabs" role="tablist" aria-label={s.tabs.label}>
         {TABS.map((name, index) => (
           <button
             key={name}
@@ -206,26 +143,20 @@ export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
               document.getElementById(`sources-tab-${next}`)?.focus();
             }}
           >
-            {TAB_LABEL[name]}
+            {s.tabs[name]}
           </button>
         ))}
       </div>
 
       <p className="visually-hidden" role="status" aria-live="polite">
         {capabilities.isLoading
-          ? 'Loading source status.'
+          ? s.live.loading
           : capabilities.data
-            ? `Showing ${TAB_LABEL[tab]}. No real data provider is connected.`
+            ? s.live.showing(s.tabs[tab])
             : ''}
       </p>
 
-      {capabilities.isError && (
-        <p className="sources-error" role="alert">
-          {capabilities.error instanceof Error
-            ? capabilities.error.message
-            : 'Source status could not be read.'}
-        </p>
-      )}
+      {capabilities.isError && <ErrorNote error={capabilities.error} fallback={s.loadError} />}
 
       <div
         id={`sources-panel-${tab}`}
@@ -247,119 +178,149 @@ export function SourcesScreen({ mode, onBack }: SourcesScreenProps) {
 // ---------------------------------------------------------------------------
 
 function Overview({ dto, pro }: { dto: CapabilitiesDto | undefined; pro: boolean }) {
-  if (!dto) return <p className="sources-empty">Loading…</p>;
+  const t = useT();
+  const o = t.sources.overview;
+  const demo = useDeployment().kind === 'demo';
+  if (!dto) return <p className="sources-empty">{t.common.loading}</p>;
   const unavailable = dto.categories.filter((c) => c.status !== 'AVAILABLE');
   return (
     <div className="sources-grid">
       <section className="sources-card" aria-labelledby="sources-deployment">
-        <h3 id="sources-deployment">This deployment</h3>
+        <h3 id="sources-deployment">{o.deployment}</h3>
         <dl className="sources-facts">
-          <dt>Real data provider</dt>
-          <dd>Not connected</dd>
-          <dt>Simulated historical stream</dt>
-          <dd>{dto.deployment.simulated_market_data ? 'On (not exchange data)' : 'Off'}</dd>
-          <dt>Session calendar source</dt>
-          <dd>{dto.deployment.calendar_source_composed ? 'Present' : 'None'}</dd>
-          <dt>Financial use</dt>
-          <dd>DISABLED</dd>
-          <dt>Verified contract records</dt>
-          <dd>{dto.journal.records}</dd>
+          <dt>{o.realProvider}</dt>
+          <dd>{o.notConnected}</dd>
+          <dt>{o.stream}</dt>
+          <dd>{dto.deployment.simulated_market_data ? o.streamOn : o.streamOff}</dd>
+          <dt>{o.calendarSource}</dt>
+          <dd>{dto.deployment.calendar_source_composed ? o.present : o.none}</dd>
+          <dt>{o.verifiedRecords}</dt>
+          <dd>{formatDecimal(String(dto.journal.records))}</dd>
+          <dt>{o.usedInCalculations}</dt>
+          <dd>{o.usedNo}</dd>
+          <dt>{o.pricingInfo}</dt>
+          <dd>{demo ? o.pricingDemo : o.pricingNormal}</dd>
         </dl>
-        {pro && (
-          <p className="sources-code">
-            market_data_provider={dto.deployment.market_data_provider} · verification_writes=
-            {dto.deployment.verification_writes} · reviewer_identity=
-            {dto.deployment.reviewer_identity}
+        {demo && (
+          <p className="sources-note" role="note">
+            {o.demoNote}
           </p>
         )}
+        {pro && (
+          <details className="sources-technical">
+            <summary>{t.common.technicalDetails}</summary>
+            <dl className="sources-facts">
+              <dt>{o.technical.provider}</dt>
+              <dd>
+                <code>{dto.deployment.market_data_provider}</code>
+              </dd>
+              <dt>{o.technical.writes}</dt>
+              <dd>
+                {o.technical.writesValue} <code>{dto.deployment.verification_writes}</code>
+              </dd>
+              <dt>{o.technical.reviewer}</dt>
+              <dd>
+                {o.technical.reviewerValue} <code>{dto.deployment.reviewer_identity}</code>
+              </dd>
+            </dl>
+          </details>
+        )}
+      </section>
+
+      <section className="sources-card sources-explain" aria-labelledby="sources-have">
+        <h3 id="sources-have">{o.whatYouHave}</h3>
+        <ul>
+          {(['csv', 'synthetic', 'stream', 'contract'] as const).map((key) => (
+            <li key={key}>
+              <strong>{o.have[key].title}</strong>
+              {o.have[key].body}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {!pro && (
         <section className="sources-card sources-explain" aria-labelledby="sources-why">
-          <h3 id="sources-why">Why does this matter?</h3>
+          <h3 id="sources-why">{o.why}</h3>
           <ul>
-            <li>
-              <strong>Price data and contract metadata are different things.</strong> A price feed
-              does not state a contract&apos;s multiplier or tick size; those are verified
-              separately from the exchange&apos;s official documents.
-            </li>
-            <li>
-              <strong>A wrong multiplier produces a wrong result that looks right.</strong> So
-              unverified information never enters any risk or position calculation.
-            </li>
-            <li>
-              <strong>Without a session calendar there is no session claim.</strong> The system
-              never guesses trading hours; without a verified record it says &quot;unknown&quot;.
-            </li>
-            <li>
-              <strong>No live exchange price is shown,</strong> because no licensed provider is
-              connected. The live monitoring screen only plays back stored historical data.
-            </li>
+            {(['different', 'wrong', 'calendar', 'live'] as const).map((key) => (
+              <li key={key}>
+                <strong>{o.whyItems[key].title}</strong>
+                {o.whyItems[key].body}
+              </li>
+            ))}
           </ul>
         </section>
       )}
 
       <section className="sources-card" aria-labelledby="sources-missing">
-        <h3 id="sources-missing">Sources currently unavailable</h3>
-        <ul className="sources-list">
-          {unavailable.map((c) => (
-            <li key={c.category}>
-              <span className="sources-list__name">{CATEGORY_LABEL[c.category]}</span>
-              <span className={`sources-status sources-status--${c.status}`}>
-                {CAPABILITY_LABEL[c.status]}
-              </span>
-              {pro && <code className="sources-code">{c.status}</code>}
-            </li>
-          ))}
-        </ul>
+        <h3 id="sources-missing">{o.missing}</h3>
+        {unavailable.length === 0 ? (
+          <p className="sources-empty">{o.allPresent}</p>
+        ) : (
+          <ul className="sources-list">
+            {unavailable.map((c) => (
+              <li key={c.category}>
+                <span className="sources-list__name">{t.sources.category[c.category]}</span>
+                <span className={`sources-status sources-status--${c.status}`}>
+                  {t.sources.status[c.status]}
+                </span>
+                {pro && <code className="sources-code">{c.status}</code>}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
 }
 
 function Categories({ dto, pro }: { dto: CapabilitiesDto | undefined; pro: boolean }) {
-  if (!dto) return <p className="sources-empty">Loading…</p>;
+  const t = useT();
+  const s = t.sources;
+  const yesNo = useYesNo();
+  if (!dto) return <p className="sources-empty">{t.common.loading}</p>;
   const flags = ['configured', 'licensed', 'connected', 'available', 'fresh', 'verified'] as const;
-  const flagLabel: Record<(typeof flags)[number], string> = {
-    configured: 'Configured',
-    licensed: 'Licensed',
-    connected: 'Connected',
-    available: 'Data arriving',
-    fresh: 'Fresh',
-    verified: 'Verified record',
-  };
   return (
     <div className="sources-table-wrap">
       <table className="sources-table">
-        <caption>
-          Each category is assessed separately. &quot;Configured&quot;, &quot;licensed&quot;,
-          &quot;connected&quot; and &quot;fresh&quot; are not the same thing.
-        </caption>
+        <caption>{s.table.caption}</caption>
         <thead>
           <tr>
-            <th scope="col">Category</th>
-            <th scope="col">Status</th>
+            <th scope="col">{s.table.category}</th>
+            <th scope="col">{s.table.status}</th>
             {pro &&
               flags.map((f) => (
                 <th key={f} scope="col">
-                  {flagLabel[f]}
+                  {s.table.flags[f]}
                 </th>
               ))}
-            {pro && <th scope="col">Adapter in this build</th>}
+            {pro && <th scope="col">{s.table.adapter}</th>}
           </tr>
         </thead>
         <tbody>
           {dto.categories.map((c) => (
             <tr key={c.category}>
               <th scope="row">
-                {CATEGORY_LABEL[c.category]}
-                {!pro && <span className="sources-hint">{CATEGORY_HINT[c.category]}</span>}
+                {s.category[c.category]}
+                {!pro && <span className="sources-hint">{s.categoryHint[c.category]}</span>}
               </th>
               <td>
                 <span className={`sources-status sources-status--${c.status}`}>
-                  {CAPABILITY_LABEL[c.status]}
+                  {s.status[c.status]}
                 </span>
-                {pro && <span className="sources-hint">{c.reason}</span>}
+                {pro && (
+                  <>
+                    <span className="sources-hint">
+                      {s.statusReason[c.status](s.category[c.category])}
+                    </span>
+                    <details className="sources-technical">
+                      <summary>{t.common.technicalDetails}</summary>
+                      <code>{c.category}</code> <code>{c.status}</code>
+                      <ServerText as="p" className="sources-hint" text={c.reason} />
+                    </details>
+                  </>
+                )}
               </td>
               {pro && flags.map((f) => <td key={f}>{yesNo(c[f])}</td>)}
               {pro && <td>{yesNo(c.adapter_in_build)}</td>}
@@ -382,6 +343,7 @@ function SymbolForm({
   onSubmit: (symbol: string) => void;
   extra?: ReactNode;
 }) {
+  const t = useT();
   const id = useId();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -389,9 +351,7 @@ function SymbolForm({
     event.preventDefault();
     const symbol = value.trim();
     if (!SYMBOL_PATTERN.test(symbol)) {
-      setError(
-        'A symbol may contain only letters, digits, dots, underscores and hyphens (at most 32).',
-      );
+      setError(t.sources.form.invalidSymbol);
       return;
     }
     setError(null);
@@ -399,10 +359,16 @@ function SymbolForm({
   };
   return (
     <form className="sources-form" onSubmit={submit} aria-label={label}>
-      <label htmlFor={id}>Contract symbol</label>
-      <input id={id} value={value} onChange={(e) => setValue(e.target.value)} maxLength={32} />
+      <label htmlFor={id}>{t.sources.form.symbol}</label>
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        maxLength={32}
+        data-i18n-exempt
+      />
       {extra}
-      <button type="submit">Look up</button>
+      <button type="submit">{t.sources.form.lookup}</button>
       {error && (
         <p className="sources-error" role="alert">
           {error}
@@ -413,6 +379,9 @@ function SymbolForm({
 }
 
 function Metadata({ pro }: { pro: boolean }) {
+  const t = useT();
+  const { locale } = useLocale();
+  const m = t.sources.metadata;
   const [query, setQuery] = useState<MetadataQuery | null>(null);
   const [retrospective, setRetrospective] = useState(false);
   const [day, setDay] = useState('');
@@ -426,7 +395,7 @@ function Metadata({ pro }: { pro: boolean }) {
   return (
     <div className="sources-stack">
       <SymbolForm
-        label="Contract metadata lookup"
+        label={m.formLabel}
         onSubmit={(symbol) =>
           setQuery(
             day
@@ -436,8 +405,16 @@ function Metadata({ pro }: { pro: boolean }) {
         }
         extra={
           <>
-            <label htmlFor={dayId}>Market date (UTC, optional)</label>
-            <input id={dayId} type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+            <label htmlFor={dayId}>{m.date}</label>
+            <input
+              id={dayId}
+              type="date"
+              lang={locale}
+              aria-describedby={`${dayId}-echo`}
+              value={day}
+              onChange={(e) => setDay(e.target.value)}
+            />
+            <DateEcho id={`${dayId}-echo`} value={day} kind="date" />
             <label className="sources-check" htmlFor={retroId}>
               <input
                 id={retroId}
@@ -445,63 +422,55 @@ function Metadata({ pro }: { pro: boolean }) {
                 checked={retrospective}
                 onChange={(e) => setRetrospective(e.target.checked)}
               />
-              Look back (with what is known today)
+              {m.retrospective}
             </label>
           </>
         }
       />
-      {result.isError && (
-        <p className="sources-error" role="alert">
-          {result.error instanceof Error
-            ? result.error.message
-            : 'The lookup could not be completed.'}
-        </p>
-      )}
+      {result.isError && <ErrorNote error={result.error} fallback={t.sources.form.lookupError} />}
       {result.data && <MetadataResult dto={result.data} pro={pro} />}
-      {!query && (
-        <p className="sources-empty">
-          Enter a contract symbol. The system derives no value from the symbol; it only shows
-          records published for that contract in the verification journal.
-        </p>
-      )}
+      {!query && <p className="sources-empty">{m.empty}</p>}
     </div>
   );
 }
 
 function MetadataResult({ dto, pro }: { dto: MetadataDto; pro: boolean }) {
+  const t = useT();
+  const s = t.sources;
+  const m = s.metadata;
+  const yesNo = useYesNo();
+  const verdict = (s.verdict as Readonly<Record<string, string>>)[dto.verdict];
   return (
-    <section className="sources-card" aria-label={`${dto.symbol} contract metadata`}>
-      <h3>{dto.symbol}</h3>
+    <section className="sources-card" aria-label={m.resultLabel(dto.symbol)}>
+      <h3 data-i18n-exempt>{dto.symbol}</h3>
       <p className={`sources-verdict sources-verdict--${dto.verdict}`}>
-        {VERDICT_LABEL[dto.verdict] ?? dto.verdict}
-        {pro && <code className="sources-code"> {dto.verdict}</code>}
+        {verdict ?? <code>{dto.verdict}</code>}
+        {pro && verdict && <code className="sources-code"> {dto.verdict}</code>}
       </p>
       <p className="sources-note">
-        {dto.retrospective
-          ? 'Retrospective view: what is known today about that period. It does not mean the system knew this at that date.'
-          : `As known: the records the system held as of ${when(dto.known_by)}.`}
+        {dto.retrospective ? m.retrospectiveNote : m.asKnown(when(dto.known_by))}
       </p>
-      <p className="sources-note">Financial use: DISABLED. The Risk Engine keeps its own veto.</p>
-      {pro && <p className="sources-hint">{dto.reason}</p>}
+      <p className="sources-note">{m.calculationNote}</p>
+      {pro && <ServerText as="p" className="sources-hint" text={dto.reason} />}
 
       <div className="sources-table-wrap">
         <table className="sources-table">
           <thead>
             <tr>
-              <th scope="col">Field</th>
-              <th scope="col">Status</th>
-              <th scope="col">Value</th>
-              {pro && <th scope="col">Source</th>}
-              {pro && <th scope="col">Verified at</th>}
+              <th scope="col">{m.field}</th>
+              <th scope="col">{m.status}</th>
+              <th scope="col">{m.value}</th>
+              {pro && <th scope="col">{m.source}</th>}
+              {pro && <th scope="col">{m.verifiedAt}</th>}
             </tr>
           </thead>
           <tbody>
             {dto.fields.map((f) => (
               <tr key={f.name}>
-                <th scope="row">{FIELD_LABEL[f.name]}</th>
-                <td>{FIELD_STATE_LABEL[f.state]}</td>
-                <td>{f.value ?? '—'}</td>
-                {pro && <td>{f.source ?? '—'}</td>}
+                <th scope="row">{s.field[f.name]}</th>
+                <td>{s.fieldState[f.state]}</td>
+                <td>{f.value === null ? '—' : formatDecimal(f.value)}</td>
+                {pro && <td data-i18n-exempt>{f.source ?? '—'}</td>}
                 {pro && <td>{when(f.verified_at)}</td>}
               </tr>
             ))}
@@ -510,13 +479,21 @@ function MetadataResult({ dto, pro }: { dto: MetadataDto; pro: boolean }) {
       </div>
 
       {dto.conflicts.length > 0 && (
-        <div className="sources-conflicts" role="note" aria-label="Source conflicts">
-          <h4>Conflicts</h4>
+        <div className="sources-conflicts" role="note" aria-label={m.conflictsLabel}>
+          <h4>{m.conflicts}</h4>
           <ul>
             {dto.conflicts.map((c) => (
               <li key={`${c.fact}-${c.chosen_record}-${c.other_record}`}>
-                {c.fact}: {c.chosen_record} = {c.chosen_value} / {c.other_record} = {c.other_value}
-                {pro && <span className="sources-hint"> — {c.resolution}</span>}
+                <span data-i18n-exempt>
+                  {c.fact}: {c.chosen_record} = {formatDecimal(c.chosen_value)} / {c.other_record} ={' '}
+                  {formatDecimal(c.other_value)}
+                </span>
+                {pro && (
+                  <>
+                    {' — '}
+                    <ServerText className="sources-hint" text={c.resolution} />
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -525,27 +502,34 @@ function MetadataResult({ dto, pro }: { dto: MetadataDto; pro: boolean }) {
 
       {pro && (
         <>
-          <h4>Separate checks</h4>
+          <h4>{m.checks}</h4>
           <ul className="sources-checks">
-            {(Object.keys(CHECK_LABEL) as (keyof MetadataDto['checks'])[]).map((key) => (
+            {(Object.keys(s.check) as (keyof MetadataDto['checks'])[]).map((key) => (
               <li key={key}>
-                {CHECK_LABEL[key]}: <strong>{yesNo(dto.checks[key])}</strong>
+                {s.check[key]}: <strong>{yesNo(dto.checks[key])}</strong>
               </li>
             ))}
           </ul>
-          <h4>Records ({dto.records.length})</h4>
+          <h4>{m.records(dto.records.length)}</h4>
           {dto.records.length === 0 ? (
-            <p className="sources-empty">No record has been published for this contract.</p>
+            <p className="sources-empty">{m.noRecords}</p>
           ) : (
             <ul className="sources-records">
               {dto.records.map((r) => (
                 <li key={r.record_id}>
-                  <code>{r.record_id}</code> · {AUTHORITY_LABEL[r.authority]} · {r.reference}
+                  <code>{r.record_id}</code> · {s.authority[r.authority]} ·{' '}
+                  <code>{r.reference}</code>
                   <br />
-                  In effect: {r.effective_from} → {r.effective_until ?? 'open-ended'} · Verified:{' '}
-                  {r.verified_at} · Known to the system: {when(r.known_at)}
-                  {r.corrects && <> · Corrects record: {r.corrects}</>}
-                  {dto.superseded.includes(r.record_id) && <> · (corrected, not in use)</>}
+                  {m.inEffect}: {when(r.effective_from)} →{' '}
+                  {r.effective_until ? when(r.effective_until) : m.openEnded} · {m.verified}:{' '}
+                  {when(r.verified_at)} · {m.knownAt}: {when(r.known_at)}
+                  {r.corrects && (
+                    <>
+                      {' '}
+                      · {m.corrects}: <code>{r.corrects}</code>
+                    </>
+                  )}
+                  {dto.superseded.includes(r.record_id) && <> · {m.superseded}</>}
                 </li>
               ))}
             </ul>
@@ -559,6 +543,8 @@ function MetadataResult({ dto, pro }: { dto: MetadataDto; pro: boolean }) {
 // ---------------------------------------------------------------------------
 
 function Calendar({ pro }: { pro: boolean }) {
+  const t = useT();
+  const c = t.sources.calendar;
   const [symbol, setSymbol] = useState<string | null>(null);
   const result = useQuery({
     queryKey: ['source-calendar', symbol],
@@ -567,52 +553,35 @@ function Calendar({ pro }: { pro: boolean }) {
   });
   return (
     <div className="sources-stack">
-      {!pro && (
-        <p className="sources-note">
-          Trading hours, holidays and special sessions change with exchange announcements. The
-          system never guesses them; without a verified calendar record the answer is
-          &quot;unknown&quot;, and data gaps in live monitoring are not counted as session breaks.
-        </p>
-      )}
-      <SymbolForm label="Session calendar lookup" onSubmit={setSymbol} />
-      {result.isError && (
-        <p className="sources-error" role="alert">
-          {result.error instanceof Error
-            ? result.error.message
-            : 'The lookup could not be completed.'}
-        </p>
-      )}
+      {!pro && <p className="sources-note">{c.intro}</p>}
+      <SymbolForm label={c.formLabel} onSubmit={setSymbol} />
+      {result.isError && <ErrorNote error={result.error} fallback={t.sources.form.lookupError} />}
       {result.data && <CalendarResult dto={result.data} pro={pro} />}
     </div>
   );
 }
 
-const SESSION_LABEL: Record<CalendarDto['status'], string> = {
-  IN_SESSION: 'In session',
-  OUT_OF_SESSION: 'Out of session',
-  UNAVAILABLE: 'Unknown — no verified calendar',
-};
-
 function CalendarResult({ dto, pro }: { dto: CalendarDto; pro: boolean }) {
+  const c = useT().sources.calendar;
   return (
-    <section className="sources-card" aria-label={`${dto.symbol} session status`}>
-      <h3>{dto.symbol}</h3>
-      <p className={`sources-verdict sources-verdict--${dto.status}`}>
-        {SESSION_LABEL[dto.status]}
-      </p>
+    <section className="sources-card" aria-label={c.resultLabel(dto.symbol)}>
+      <h3 data-i18n-exempt>{dto.symbol}</h3>
+      <p className={`sources-verdict sources-verdict--${dto.status}`}>{c.status[dto.status]}</p>
       <p className="sources-note">
-        Calendar source: {dto.calendar_source_composed ? 'present' : 'none in this deployment'}
+        {c.source}: {dto.calendar_source_composed ? c.sourcePresent : c.sourceNone}
       </p>
       {pro && (
         <dl className="sources-facts">
-          <dt>Code</dt>
-          <dd>{dto.status}</dd>
-          <dt>At</dt>
-          <dd>{dto.at}</dd>
-          <dt>Reason</dt>
-          <dd>{dto.reason}</dd>
-          <dt>Source</dt>
-          <dd>{dto.source ?? '—'}</dd>
+          <dt>{c.code}</dt>
+          <dd>
+            <code>{dto.status}</code>
+          </dd>
+          <dt>{c.at}</dt>
+          <dd>{when(dto.at)}</dd>
+          <dt>{c.reason}</dt>
+          <ServerText as="dd" text={dto.reason} />
+          <dt>{c.sourceLabel}</dt>
+          <dd data-i18n-exempt>{dto.source ?? '—'}</dd>
         </dl>
       )}
     </section>
@@ -622,32 +591,33 @@ function CalendarResult({ dto, pro }: { dto: CalendarDto; pro: boolean }) {
 // ---------------------------------------------------------------------------
 
 function Reviews({ pro }: { pro: boolean }) {
+  const t = useT();
+  const r = t.sources.reviews;
   const [pages, setPages] = useState<number[]>([0]);
   return (
     <div className="sources-stack">
       <section className="sources-card sources-explain" aria-labelledby="sources-process">
-        <h3 id="sources-process">How is a fact verified?</h3>
+        <h3 id="sources-process">{r.howTitle}</h3>
         <p>
-          This application has no authentication, so no approval can be given from the browser.
-          Verification is done with a local command by an operator who has access to the server: the
-          operator opens the official document, checks the value, the contract, the effective date
-          and the publisher, and declares this explicitly. The reviewer name is an{' '}
-          <strong>assertion</strong>, not proof of identity.
+          {r.how1}
+          <strong>{r.assertion}</strong>
+          {r.how1End}
         </p>
-        <p>
-          Information uploaded by CSV is never treated as verified, and an official-looking link
-          grants no authority on its own. Records are never deleted or changed; a correction is a
-          new record.
-        </p>
+        <p>{r.how2}</p>
         {pro && (
-          <pre className="sources-command">
-            python -m app.operator.fact_review submit --id … --symbol … --fact MULTIPLIER --value …
-            --reference … --authority EXCHANGE_OFFICIAL --effective-from … --submitted-by …{'\n'}
-            python -m app.operator.fact_review decide --id … --reviewer … --outcome APPROVED
-            --document-checked{'\n'}
-            python -m app.operator.fact_review publish --record-id … --underlying … --name …
-            --multiplier … --tick-size …
-          </pre>
+          <details className="sources-technical">
+            <summary>{t.common.technicalDetails}</summary>
+            <p className="sources-note">{r.commandNote}</p>
+            <pre className="sources-command">
+              python -m app.operator.fact_review submit --id … --symbol … --fact MULTIPLIER --value
+              … --reference … --authority EXCHANGE_OFFICIAL --effective-from … --submitted-by …
+              {'\n'}
+              python -m app.operator.fact_review decide --id … --reviewer … --outcome APPROVED
+              --document-checked{'\n'}
+              python -m app.operator.fact_review publish --record-id … --underlying … --name …
+              --multiplier … --tick-size …
+            </pre>
+          </details>
         )}
       </section>
       {pages.map((after, index) => (
@@ -677,34 +647,33 @@ function ReviewPage({
   canLoadMore: boolean;
   onMore: (next: number) => void;
 }) {
+  const t = useT();
+  const s = t.sources;
+  const r = s.reviews;
+  const yesNo = useYesNo();
   const page = useQuery({
     queryKey: ['source-reviews', after],
     queryFn: ({ signal }) => getReviewPage(after, signal),
   });
-  if (page.isError)
-    return (
-      <p className="sources-error" role="alert">
-        {page.error instanceof Error ? page.error.message : 'The review history could not be read.'}
-      </p>
-    );
-  if (!page.data) return <p className="sources-empty">Loading…</p>;
+  if (page.isError) return <ErrorNote error={page.error} fallback={r.loadError} />;
+  if (!page.data) return <p className="sources-empty">{t.common.loading}</p>;
   const dto: ReviewPageDto = page.data;
-  if (after === 0 && dto.items.length === 0)
-    return <p className="sources-empty">There are no verification entries yet.</p>;
+  if (after === 0 && dto.items.length === 0) return <p className="sources-empty">{r.empty}</p>;
   return (
     <>
-      {after === 0 && <p className="sources-note">{dto.total} submission(s) in total.</p>}
+      {after === 0 && <p className="sources-note">{r.total(dto.total)}</p>}
       <ol className="sources-reviews">
         {dto.items.map((item) => (
           <li key={item.submission_id}>
             <p>
-              <strong>{item.symbol}</strong> · {item.fact} = {item.claimed_value ?? '—'} ·{' '}
-              {AUTHORITY_LABEL[item.authority]}
+              <strong data-i18n-exempt>{item.symbol}</strong> · {r.fact[item.fact]} ={' '}
+              {item.claimed_value === null ? '—' : formatDecimal(item.claimed_value)} ·{' '}
+              {s.authority[item.authority]}
             </p>
             <p>
               {item.decision
-                ? `${RESULT_LABEL[item.decision.result]} — reviewer (asserted): ${item.decision.reviewer}`
-                : 'Awaiting decision'}
+                ? r.reviewer(r.result[item.decision.result], item.decision.reviewer)
+                : r.awaiting}
               {item.decision?.refusal_code && (
                 <>
                   {' '}
@@ -714,15 +683,19 @@ function ReviewPage({
             </p>
             {pro && (
               <p className="sources-hint">
-                #{item.sequence} · {item.submission_id} · source: {item.reference} · origin:{' '}
-                {item.origin} · in effect: {when(item.effective_from)} →{' '}
-                {item.effective_until ?? 'open-ended'} · submitted: {item.submitted_at} (asserted,{' '}
-                {item.submitted_by}) · journalled: {item.recorded_at}
+                #{item.sequence} · <code>{item.submission_id}</code> · {r.source}:{' '}
+                <code>{item.reference}</code> · {r.origin}: {r.originKind[item.origin]} ·{' '}
+                {r.inEffect}: {when(item.effective_from)} →{' '}
+                {item.effective_until ? when(item.effective_until) : s.metadata.openEnded} ·{' '}
+                {r.submitted}: {when(item.submitted_at)} ({r.asserted},{' '}
+                <span data-i18n-exempt>{item.submitted_by}</span>) · {r.journalled}:{' '}
+                {when(item.recorded_at)}
                 {item.decision && (
                   <>
                     {' '}
-                    · decision: {item.decision.decided_at} · document checked:{' '}
-                    {yesNo(item.decision.document_checked)} · {item.decision.reviewer_identity}
+                    · {r.decision}: {when(item.decision.decided_at)} · {r.documentChecked}:{' '}
+                    {yesNo(item.decision.document_checked)} ·{' '}
+                    <code>{item.decision.reviewer_identity}</code>
                   </>
                 )}
               </p>
@@ -732,14 +705,11 @@ function ReviewPage({
       </ol>
       {last && dto.next_after !== null && canLoadMore && (
         <button type="button" onClick={() => onMore(dto.next_after as number)}>
-          Show more
+          {r.more}
         </button>
       )}
       {last && dto.next_after !== null && !canLoadMore && (
-        <p className="sources-note">
-          At most {RETAINED_REVIEWS} entries are kept on screen; use the operator command&apos;s
-          history output for all of them.
-        </p>
+        <p className="sources-note">{r.cap(RETAINED_REVIEWS)}</p>
       )}
     </>
   );

@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setActiveLocale } from '../i18n/locale';
+import { englishLeftovers, renderTr } from '../test/i18n';
 import { ScreenshotSlots } from './ScreenshotSlots';
 
 /**
@@ -107,18 +109,30 @@ describe('slots and upload state', () => {
     }
   });
 
-  it('says up front that Vision is not configured here', () => {
-    render(<ScreenshotSlots expectedSymbol="X" />);
-    expect(screen.getByText(/VISION_NOT_CONFIGURED/)).toBeInTheDocument();
-    expect(screen.getByText(/says nothing\s+about the market/)).toBeInTheDocument();
+  it('says up front that the optional AI reading needs setup, not that it failed', () => {
+    const { container } = render(<ScreenshotSlots expectedSymbol="X" />);
+    const note = screen.getByRole('note');
+    expect(note).toHaveTextContent('Optional AI insights — setup required.');
+    expect(note).toHaveTextContent(/says nothing about the market/);
+    // Product language: no raw status code and no "this phase" jargon.
+    expect(container.textContent).not.toMatch(/VISION_NOT_CONFIGURED|typed|in this phase/);
   });
 
-  it('states what happens to the file you chose', () => {
+  it('states what happens to the file you chose', async () => {
     // This assertion used to pin "no crop or zoom is applied", which was true
     // when written and stopped being true when the crop shipped. The guarantee
     // that survives is narrower and stronger: the original is neither changed
     // nor sent, and the file actually read is named.
+    const user = userEvent.setup();
     render(<ScreenshotSlots expectedSymbol="X" />);
+
+    // The crop mechanics are folded away behind one control; the scope
+    // guarantee (see visionSeparation.test.tsx) is not.
+    expect(screen.queryByText(/your original file is not\s+changed and not sent/)).toBeNull();
+    const toggle = screen.getByRole('button', { name: 'How cropping and zoom work' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
     const note = screen.getByText(/your original file is not\s+changed and not sent/);
 
@@ -218,9 +232,9 @@ describe('the correction workflow (§16)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    expect(screen.getAllByRole('button', { name: 'CONFIRM' })).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'CORRECT' })).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'REJECT' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Confirm' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Correct' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Reject' })).toHaveLength(2);
   });
 
   it('shows the original observation beside the result, never overwriting it', async () => {
@@ -228,7 +242,7 @@ describe('the correction workflow (§16)', () => {
     const { container } = render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(firstAction('CONFIRM'));
+    await user.click(firstAction('Confirm'));
     await waitFor(() => expect(screen.getByText('Original observation')).toBeInTheDocument());
 
     const outcome = container.querySelector('.shot__outcome');
@@ -241,7 +255,7 @@ describe('the correction workflow (§16)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(firstAction('CONFIRM'));
+    await user.click(firstAction('Confirm'));
     await waitFor(() =>
       expect(screen.getByText(/not above verified market data/)).toBeInTheDocument(),
     );
@@ -252,7 +266,7 @@ describe('the correction workflow (§16)', () => {
     const { container } = render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(firstAction('CONFIRM'));
+    await user.click(firstAction('Confirm'));
     await waitFor(() => expect(screen.getByText('Effective source')).toBeInTheDocument());
 
     expect(container.textContent).not.toContain('STRUCTURED_MARKET_DATA');
@@ -283,7 +297,7 @@ describe('the correction workflow (§16)', () => {
     render(<ScreenshotSlots expectedSymbol="X" />);
     await upload(user);
 
-    await user.click(firstAction('CORRECT'));
+    await user.click(firstAction('Correct'));
     await user.type(screen.getByLabelText('Correct value'), '61');
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
@@ -394,5 +408,40 @@ describe('crop produces a derived artifact, not a visual lie (§8)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     expect(revokeObjectURL).toHaveBeenCalled();
+  });
+});
+
+describe('in Turkish', () => {
+  afterEach(() => setActiveLocale('en'));
+
+  it('describes an unconfigured provider in Turkish, keeping the server text under technical details', async () => {
+    const user = userEvent.setup();
+    stub(() => ({
+      ok: false,
+      status: 503,
+      body: {
+        detail: { code: 'VISION_NOT_CONFIGURED', detail: 'The vision service is not configured.' },
+      },
+    }));
+
+    const { container } = renderTr(<ScreenshotSlots expectedSymbol="X" />);
+    expect(englishLeftovers(container)).toEqual([]);
+
+    await user.upload(screen.getByLabelText('1H (Yön eğilimi) ekran görüntüsü'), png());
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Sistem durumu:');
+    // The server's own English wording is kept, but only under the collapsed
+    // technical details; the message a Turkish reader sees first is Turkish.
+    expect(alert.querySelector('details code')).toHaveTextContent(
+      'The vision service is not configured.',
+    );
+    const summaryText = (alert.textContent ?? '').replace(
+      alert.querySelector('details')?.textContent ?? '',
+      '',
+    );
+    expect(summaryText).not.toMatch(/vision service/i);
+    expect(alert.querySelector('details')).not.toHaveAttribute('open');
   });
 });

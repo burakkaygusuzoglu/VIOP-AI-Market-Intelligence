@@ -1,5 +1,5 @@
 /*
- * Shadow research workspace (Phase 14 Part 2A).
+ * Shadow Mode workspace.
  *
  * Built on the Live workspace's layout, banner, chips and tabs so the two
  * screens read as one family. Nothing here carries meaning by colour alone:
@@ -99,4 +99,28 @@
 .shadow-screen input:focus-visible {
   outline: 2px solid var(--color-focus, currentColor);
   outline-offset: 2px;
+}
+
+.shadow-block {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.shadow-sizing h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base, 1rem);
+}
+
+.shadow-sizing p {
+  margin: 0;
+}
+
+.shadow-create__empty {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.shadow-create__empty p {
+  margin: 0;
 }

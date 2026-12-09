@@ -1,7 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { requestAnalysis, type AnalysisRequestPayload } from './api/analysis';
-import { ApiError } from './api/client';
 import { mapAnalysis } from './api/mapAnalysis';
 import { BrandMark } from './components/BrandMark';
 import { ModeToggle } from './components/ModeToggle';
@@ -11,18 +10,24 @@ import {
   ResearchDemoNavTag,
 } from './components/ResearchDemo';
 import type { AnalysisReadModel } from './domain/models';
-import { AnalysisWorkspace, type ExperienceMode } from './screens/AnalysisWorkspace';
-import { AnalyzeMarket } from './screens/AnalyzeMarket';
+import type { ExperienceMode, PlannedLevels } from './screens/AnalysisWorkspace';
 import { Dashboard } from './screens/Dashboard';
-import { PaperTrading } from './screens/PaperTrading';
-import { PerformanceScreen } from './screens/Performance';
-import { BacktestScreen } from './screens/Backtest';
-import { ReplayScreen } from './screens/Replay';
-import { LiveScreen } from './screens/Live';
-import { ShadowScreen } from './screens/Shadow';
-import { SourcesScreen } from './screens/Sources';
-import { ValidationScreen } from './screens/Validation';
-import { useTranslations } from './i18n';
+import {
+  AnalysisWorkspace,
+  AnalyzeMarket,
+  BacktestScreen,
+  LiveScreen,
+  PaperTrading,
+  PerformanceScreen,
+  preloadScreens,
+  ReplayScreen,
+  ShadowScreen,
+  SourcesScreen,
+  ValidationScreen,
+} from './screens/screens';
+import { useT, type T } from './i18n';
+import { describeError } from './i18n/describeError';
+import { LanguageSwitcher } from './components/LanguageSwitcher';
 
 /**
  * The workstation shell.
@@ -69,42 +74,24 @@ type Screen =
   | 'sources'
   | 'validation';
 
-const NAV_GROUPS: readonly {
-  title: string;
-  items: readonly { screen: Screen; label: string }[];
-}[] = [
-  {
-    title: 'Workspace',
-    items: [
-      { screen: 'dashboard', label: 'Dashboard' },
-      { screen: 'analyze', label: 'Market Analysis' },
-      { screen: 'paper', label: 'Paper Trading' },
-      { screen: 'performance', label: 'Performance & Journal' },
-      { screen: 'replay', label: 'Replay' },
-    ],
-  },
-  {
-    title: 'Research',
-    items: [
-      { screen: 'backtest', label: 'Backtesting' },
-      { screen: 'validation', label: 'Strategy Validation' },
-    ],
-  },
-  {
-    title: 'System',
-    items: [
-      { screen: 'sources', label: 'Data Sources' },
-      { screen: 'live', label: 'Live Simulation' },
-      { screen: 'shadow', label: 'Shadow Mode' },
-    ],
-  },
+type NavGroup = keyof T['shell']['nav']['groups'];
+
+const NAV_GROUPS: readonly { group: NavGroup; screens: readonly Screen[] }[] = [
+  { group: 'overview', screens: ['dashboard'] },
+  { group: 'workspace', screens: ['analyze', 'paper', 'performance', 'replay'] },
+  { group: 'research', screens: ['backtest', 'validation', 'live', 'shadow'] },
+  { group: 'system', screens: ['sources'] },
 ];
 
 export function App() {
-  const t = useTranslations();
+  const t = useT();
   const [mode, setMode] = useState<ExperienceMode>('BEGINNER');
   const [screen, setScreen] = useState<Screen>('dashboard');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [analysis, setAnalysis] = useState<AnalysisReadModel | null>(null);
+  // The entry and stop the user submitted with that analysis. They are the
+  // user's own inputs, kept only to draw them on the chart.
+  const [planned, setPlanned] = useState<PlannedLevels>({ entry: null, stop: null });
 
   const latestTicket = useRef(0);
   const inFlight = useRef<AbortController | null>(null);
@@ -117,13 +104,18 @@ export function App() {
 
       const ticket = ++latestTicket.current;
       const dto = await requestAnalysis(payload, controller.signal);
-      return { ticket, model: mapAnalysis(dto) };
+      return {
+        ticket,
+        model: mapAnalysis(dto),
+        planned: { entry: payload.entry_price ?? null, stop: payload.stop_price ?? null },
+      };
     },
     onSuccess: (result) => {
       // The guard. A response from an older submission is discarded rather
       // than rendered over a newer one.
       if (result.ticket !== latestTicket.current) return;
       setAnalysis(result.model);
+      setPlanned(result.planned);
       setScreen('workspace');
     },
   });
@@ -144,73 +136,112 @@ export function App() {
     reset();
   }, [reset]);
 
-  const error =
-    mutation.error instanceof ApiError
-      ? mutation.error.message
-      : mutation.error
-        ? 'The analysis request could not be completed.'
-        : null;
+  const error = mutation.error ? describeError(mutation.error, t).message : null;
+
+  // Other screens' chunks are fetched once the overview has painted, so a
+  // navigation is instant without making the first load pay for them.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void preloadScreens().catch(() => undefined), 300);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // A new screen starts at its top, not at the previous screen's scroll depth.
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [screen]);
+
+  // The browser tab names the screen, in the reader's language.
+  const screenTitle = t.shell.nav.screens[screen];
+  useEffect(() => {
+    document.title = t.shell.documentTitle(screenTitle);
+  }, [t, screenTitle]);
 
   return (
     <DeploymentProvider>
       <main className={`app app--${mode === 'PRO' ? 'pro' : 'beginner'}`}>
+        <a className="skip-link" href="#app-content">
+          {t.shell.skipToContent}
+        </a>
         <ResearchDemoBanner />
         <header className="app__header">
           <div className="app__brand">
             <BrandMark size={40} />
             <div>
-              <h1 className="app__title">{t.appName}</h1>
-              <p className="app__tagline">{t.tagline}</p>
+              <h1 className="app__title">{t.shell.appName}</h1>
+              <p className="app__tagline">{t.shell.tagline}</p>
             </div>
           </div>
           <div className="app__header-controls">
             <span className="app__mode-chip" aria-hidden="true">
-              {mode === 'PRO' ? 'Pro view · technical detail' : 'Beginner view · guided'}
+              {mode === 'PRO' ? t.shell.mode.chipPro : t.shell.mode.chipBeginner}
             </span>
             <ModeToggle mode={mode} onChange={setMode} />
+            <LanguageSwitcher />
           </div>
         </header>
 
         {/* One persistent way to move between screens. The analysis workspace
             has no entry of its own: it belongs to "Market Analysis". */}
         <div className="app__workspace">
-          <nav className="app-nav" aria-label="Primary">
-            {NAV_GROUPS.map((group) => (
-              <div className="app-nav__group" key={group.title}>
-                <p className="app-nav__group-title" id={`nav-${group.title}`}>
-                  {group.title}
-                </p>
-                <ul className="app-nav__list" aria-labelledby={`nav-${group.title}`}>
-                  {group.items.map((item) => {
-                    const current =
-                      screen === item.screen ||
-                      (item.screen === 'analyze' && screen === 'workspace');
-                    return (
-                      <li key={item.screen}>
-                        <button
-                          type="button"
-                          className={`app-nav__item${current ? ' app-nav__item--current' : ''}`}
-                          aria-current={current ? 'page' : undefined}
-                          onClick={() => {
-                            if (screen === 'analyze' || screen === 'workspace') cancel();
-                            if (item.screen === 'analyze' && analysis && screen !== 'analyze') {
-                              setScreen('workspace');
-                              return;
-                            }
-                            setScreen(item.screen);
-                          }}
-                        >
-                          {item.label}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
+          <nav className="app-nav" aria-label={t.shell.nav.label}>
+            {/* Below the sidebar breakpoint the destinations fold into a menu,
+                so no label is ever clipped on a phone. */}
+            <button
+              type="button"
+              className="app-nav__toggle"
+              aria-expanded={menuOpen}
+              aria-controls="app-nav-groups"
+              aria-label={menuOpen ? t.shell.nav.closeMenu : t.shell.nav.openMenu}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span className="app-nav__toggle-icon" aria-hidden="true">
+                {menuOpen ? '✕' : '☰'}
+              </span>
+              <span>{screenTitle}</span>
+            </button>
+            <div
+              id="app-nav-groups"
+              className={`app-nav__groups${menuOpen ? ' app-nav__groups--open' : ''}`}
+            >
+              {NAV_GROUPS.map((group) => (
+                <div className="app-nav__group" key={group.group}>
+                  <p className="app-nav__group-title" id={`nav-${group.group}`}>
+                    {t.shell.nav.groups[group.group]}
+                  </p>
+                  <ul className="app-nav__list" aria-labelledby={`nav-${group.group}`}>
+                    {group.screens.map((target) => {
+                      const item = { screen: target, label: t.shell.nav.screens[target] };
+                      const current =
+                        screen === item.screen ||
+                        (item.screen === 'analyze' && screen === 'workspace');
+                      return (
+                        <li key={item.screen}>
+                          <button
+                            type="button"
+                            className={`app-nav__item${current ? ' app-nav__item--current' : ''}`}
+                            aria-current={current ? 'page' : undefined}
+                            onClick={() => {
+                              setMenuOpen(false);
+                              if (screen === 'analyze' || screen === 'workspace') cancel();
+                              if (item.screen === 'analyze' && analysis && screen !== 'analyze') {
+                                setScreen('workspace');
+                                return;
+                              }
+                              setScreen(item.screen);
+                            }}
+                          >
+                            {item.label}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
             <ResearchDemoNavTag />
           </nav>
-          <div className="app__content">
+          <div className="app__content" id="app-content" tabIndex={-1}>
             {screen === 'dashboard' && (
               <Dashboard
                 onAnalyse={() => setScreen('analyze')}
@@ -225,49 +256,72 @@ export function App() {
               />
             )}
 
-            {screen === 'paper' && <PaperTrading mode={mode} />}
+            {/* Screens arrive in their own chunks; until one is ready, a single
+                localized line stands in for it. */}
+            <Suspense
+              fallback={
+                <p className="panel screen-loading" role="status">
+                  {t.common.loading}
+                </p>
+              }
+            >
+              {screen === 'paper' && <PaperTrading mode={mode} />}
 
-            {screen === 'replay' && <ReplayScreen mode={mode} />}
+              {screen === 'replay' && <ReplayScreen mode={mode} />}
 
-            {screen === 'backtest' && <BacktestScreen mode={mode} />}
+              {screen === 'backtest' && <BacktestScreen mode={mode} />}
 
-            {screen === 'live' && <LiveScreen mode={mode} />}
+              {screen === 'live' && (
+                <LiveScreen
+                  mode={mode}
+                  onOpenReplay={() => setScreen('replay')}
+                  onOpenShadow={() => setScreen('shadow')}
+                />
+              )}
 
-            {screen === 'shadow' && <ShadowScreen mode={mode} />}
+              {screen === 'shadow' && (
+                <ShadowScreen
+                  mode={mode}
+                  onOpenReplay={() => setScreen('replay')}
+                  onOpenLive={() => setScreen('live')}
+                />
+              )}
 
-            {screen === 'sources' && <SourcesScreen mode={mode} />}
+              {screen === 'sources' && <SourcesScreen mode={mode} />}
 
-            {screen === 'validation' && <ValidationScreen mode={mode} />}
+              {screen === 'validation' && <ValidationScreen mode={mode} />}
 
-            {screen === 'performance' && <PerformanceScreen mode={mode} />}
+              {screen === 'performance' && <PerformanceScreen mode={mode} />}
 
-            {screen === 'analyze' && (
-              <AnalyzeMarket
-                onAnalyse={analyse}
-                onCancel={cancel}
-                busy={mutation.isPending}
-                error={error}
-              />
-            )}
+              {screen === 'analyze' && (
+                <AnalyzeMarket
+                  onAnalyse={analyse}
+                  onCancel={cancel}
+                  busy={mutation.isPending}
+                  error={error}
+                />
+              )}
 
-            {screen === 'workspace' && analysis && (
-              <AnalysisWorkspace
-                analysis={analysis}
-                mode={mode}
-                onBack={() => {
-                  setAnalysis(null);
-                  setScreen('analyze');
-                }}
-              />
-            )}
+              {screen === 'workspace' && analysis && (
+                <AnalysisWorkspace
+                  analysis={analysis}
+                  planned={planned}
+                  mode={mode}
+                  onBack={() => {
+                    setAnalysis(null);
+                    setScreen('analyze');
+                  }}
+                />
+              )}
+            </Suspense>
 
             <section className="panel">
-              <h2 className="panel__title">{t.executionMode.title}</h2>
+              <h2 className="panel__title">{t.shell.executionMode.title}</h2>
               <p className="status-badge status-badge--degraded">
                 <span className="status-badge__dot" aria-hidden="true" />
-                {t.executionMode.value}
+                {t.shell.executionMode.value}
               </p>
-              <p className="notice notice--warning">{t.executionMode.detail}</p>
+              <p className="notice notice--warning">{t.shell.executionMode.detail}</p>
             </section>
           </div>
         </div>

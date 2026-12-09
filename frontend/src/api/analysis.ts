@@ -87,6 +87,12 @@ const technicalPanelSchema = z.object({
   readings: z.array(technicalReadingSchema).default([]),
 });
 
+const oscillatorSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  series: z.array(overlaySchema).default([]),
+});
+
 const chartSeriesSchema = z.object({
   timeframe: z.string(),
   candles: z.array(candleSchema),
@@ -96,6 +102,7 @@ const chartSeriesSchema = z.object({
   omitted_zone_count: z.number().default(0),
   window_policy: z.string().default(''),
   overlays: z.array(overlaySchema).default([]),
+  oscillators: z.array(oscillatorSchema).default([]),
 });
 
 const evidenceSchema = z.object({
@@ -252,6 +259,12 @@ export const analysisResponseSchema = z.object({
   missing: z.array(z.string()).default([]),
   technical: z.array(technicalPanelSchema).default([]),
   why: z.array(whySchema).default([]),
+  /**
+   * The server's own Turkish renderings of sentences in this response, keyed
+   * by the exact English sentence. Additive and optional: an older server
+   * sends none, and every sentence then shows in English, marked as such.
+   */
+  translations: z.object({ tr: z.record(z.string(), z.string()).default({}) }).default({ tr: {} }),
 });
 
 export type AnalysisResponseDto = z.infer<typeof analysisResponseSchema>;

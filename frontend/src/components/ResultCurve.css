@@ -1,0 +1,104 @@
+.result-curve {
+  margin: var(--space-2) 0 var(--space-3);
+  min-width: 0;
+}
+
+.result-curve__readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  min-height: 1.6em;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.result-curve__readout b {
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.result-curve__readout-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.result-curve__plot {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.result-curve__plot:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.result-curve__plot svg {
+  display: block;
+  width: 100%;
+  height: 300px;
+  touch-action: pan-y;
+}
+
+.result-curve__pane-label {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.result-curve__axis {
+  fill: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.result-curve__zero {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.result-curve__line {
+  fill: none;
+  stroke: var(--color-neutral);
+  stroke-width: 1.75;
+}
+
+/* A winning close is a filled dot, a losing one hollow: not colour alone. */
+.result-curve__dot--up {
+  fill: var(--color-bullish);
+}
+
+.result-curve__dot--down {
+  fill: var(--color-surface);
+  stroke: var(--color-bearish);
+  stroke-width: 1.5;
+}
+
+.result-curve__bar--up {
+  fill: var(--color-bullish);
+  opacity: 0.75;
+}
+
+.result-curve__bar--down {
+  fill: var(--color-bearish);
+  opacity: 0.75;
+}
+
+.result-curve__drawdown {
+  fill: var(--color-bearish);
+  opacity: 0.25;
+  stroke: var(--color-bearish);
+  stroke-width: 1;
+}
+
+.result-curve__cursor {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 3 3;
+}
+
+.result-curve__note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}

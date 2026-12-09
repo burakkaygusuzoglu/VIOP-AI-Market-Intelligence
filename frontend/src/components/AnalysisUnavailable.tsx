@@ -1,5 +1,6 @@
-import { CAPABILITIES, type CapabilityState } from '../domain/capabilities';
+import { CAPABILITIES } from '../domain/capabilities';
 import type { SystemStatus } from '../domain/models';
+import { useT } from '../i18n';
 import { FinalActionCard } from './FinalActionCard';
 import './AnalysisUnavailable.css';
 
@@ -22,23 +23,14 @@ import './AnalysisUnavailable.css';
  * backend, and which are not built at all.
  */
 
-/**
- * Turkish label per state.
- *
- * Keyed by `CapabilityState`, not by `string`, so adding a state without a
- * label is a type error rather than a blank badge. The first version of this
- * map was `Record<string, string>` and would have rendered
- * `ENDPOINT_NOT_WIRED` as empty text - a capability silently losing its
- * caveat, which is the exact failure this screen exists to prevent.
+/*
+ * State names, capability names and their one-line explanations live in the
+ * `analysis.unavailable` messages, written for a user rather than for whoever
+ * wired the backend. The state table there is keyed by `CapabilityState`, so
+ * adding a state without a label is a type error rather than a blank badge.
+ * A capability this build has no wording for is shown with its own label,
+ * marked as English.
  */
-const STATE_LABEL: Record<CapabilityState, string> = {
-  AVAILABLE_NOW: 'Available',
-  ENDPOINT_NOT_WIRED: 'Endpoint exists, no provider connected',
-  REQUIRES_CONFIGURATION: 'Requires configuration',
-  APPLICATION_ONLY: 'Application-internal only',
-  DEFERRED: 'Deferred',
-  NOT_IMPLEMENTED: 'Not implemented',
-};
 
 export interface AnalysisUnavailableProps {
   readonly status?: SystemStatus;
@@ -49,33 +41,31 @@ export function AnalysisUnavailable({
   status = 'ANALYSIS_UNAVAILABLE',
   detail,
 }: AnalysisUnavailableProps) {
+  const u = useT().analysis.unavailable;
+  const names: Readonly<Record<string, string>> = u.names;
+  const details: Readonly<Record<string, string>> = u.details;
   return (
     <div className="unavailable">
       <FinalActionCard
         action={null}
         systemStatus={status}
         allowedActions={[]}
-        detail={
-          detail ??
-          'No runtime path that produces a deterministic analysis is connected in this deployment yet. ' +
-            'There is no result to show - this is not an opinion about the market.'
-        }
+        detail={detail ?? u.defaultDetail}
       />
 
       <section className="unavailable__matrix" aria-labelledby="capability-heading">
         <h3 className="unavailable__heading" id="capability-heading">
-          Capabilities that actually work today
+          {u.heading}
         </h3>
-        <p className="unavailable__intro">
-          The interface never presents something the backend cannot do. The list below describes
-          what is reachable at runtime, not what the code contains.
-        </p>
+        <p className="unavailable__intro">{u.intro}</p>
         <ul className="unavailable__list">
           {CAPABILITIES.map((item) => (
             <li key={item.id} className={`unavailable__item unavailable__item--${item.state}`}>
-              <span className="unavailable__name">{item.label}</span>
-              <span className="unavailable__state">{STATE_LABEL[item.state]}</span>
-              <span className="unavailable__detail">{item.detail}</span>
+              <span className="unavailable__name" {...(names[item.id] ? {} : { lang: 'en' })}>
+                {names[item.id] ?? item.label}
+              </span>
+              <span className="unavailable__state">{u.states[item.state]}</span>
+              {details[item.id] && <span className="unavailable__detail">{details[item.id]}</span>}
             </li>
           ))}
         </ul>

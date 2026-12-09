@@ -1,5 +1,7 @@
-import type { EvidenceDirection, EvidenceItem, EvidenceStrength } from '../domain/models';
+import type { EvidenceDirection, EvidenceItem } from '../domain/models';
+import { useT } from '../i18n';
 import { ProvenanceBadge } from './ProvenanceBadge';
+import { ServerText } from './ServerText';
 import './EvidencePanel.css';
 
 /**
@@ -28,19 +30,6 @@ import './EvidencePanel.css';
  * reason, however similarly they read.
  */
 
-const DIRECTION_LABEL: Record<EvidenceDirection, string> = {
-  BULLISH: 'Bullish',
-  BEARISH: 'Bearish',
-  NEUTRAL: 'Neutral',
-  UNAVAILABLE: 'No data',
-};
-
-const STRENGTH_LABEL: Record<EvidenceStrength, string> = {
-  WEAK: 'weak',
-  MODERATE: 'moderate',
-  STRONG: 'strong',
-};
-
 export interface EvidencePanelProps {
   readonly evidence: readonly EvidenceItem[];
   /** Pro mode shows the content-derived reference id used in audit trails. */
@@ -56,26 +45,34 @@ function Column({
   items: readonly EvidenceItem[];
   showRaw: boolean;
 }) {
+  const t = useT();
+  const categories: Readonly<Record<string, string>> = t.analysis.evidenceCategory;
   const key = direction.toLowerCase();
   return (
     <div className={`evidence__column evidence__column--${key}`}>
       <h4 className="evidence__column-heading">
-        {DIRECTION_LABEL[direction]}
+        {t.analysis.direction[direction]}
         <span className="evidence__count">({items.length})</span>
       </h4>
       {items.length === 0 ? (
         // Not "no evidence against", which would read as a clean bill of
         // health. Nothing was recorded on this side; that is all it means.
-        <p className="evidence__empty">No evidence recorded on this side.</p>
+        <p className="evidence__empty">{t.analysis.evidence.empty}</p>
       ) : (
         <ul className="evidence__list">
           {items.map((item) => (
             <li key={item.id} className="evidence__item">
-              <p className="evidence__reason">{item.reason}</p>
+              <ServerText as="p" className="evidence__reason" text={item.reason} />
               <p className="evidence__meta">
-                <span className="evidence__category">{item.category}</span>
+                {/* A category is a code. Known ones are named; an unknown one is
+                    shown as the identifier it is. */}
+                {categories[item.category] ? (
+                  <span className="evidence__category">{categories[item.category]}</span>
+                ) : (
+                  <code className="evidence__category">{item.category}</code>
+                )}
                 {item.timeframe && <span className="evidence__timeframe">{item.timeframe}</span>}
-                <span className="evidence__strength">{STRENGTH_LABEL[item.strength]}</span>
+                <span className="evidence__strength">{t.analysis.strength[item.strength]}</span>
                 <ProvenanceBadge source={item.source} />
               </p>
               {showRaw && <code className="evidence__id">{item.id}</code>}
@@ -88,6 +85,7 @@ function Column({
 }
 
 export function EvidencePanel({ evidence, showRaw = false }: EvidencePanelProps) {
+  const e = useT().analysis.evidence;
   if (evidence.length === 0) return null;
 
   const bullish = evidence.filter((item) => item.direction === 'BULLISH');
@@ -99,12 +97,9 @@ export function EvidencePanel({ evidence, showRaw = false }: EvidencePanelProps)
   return (
     <section className="evidence" aria-labelledby="evidence-heading">
       <h3 className="evidence__heading" id="evidence-heading">
-        Evidence
+        {e.heading}
       </h3>
-      <p className="evidence__note">
-        Supporting and opposing evidence are listed separately; they do not cancel out and are never
-        reduced to a single score.
-      </p>
+      <p className="evidence__note">{e.note}</p>
       <div className="evidence__columns">
         <Column direction="BULLISH" items={bullish} showRaw={showRaw} />
         <Column direction="BEARISH" items={bearish} showRaw={showRaw} />

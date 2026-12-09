@@ -547,6 +547,21 @@ def max_drawdown_absolute(points: Sequence[TimelinePoint], basis: PnlBasis) -> M
     return available(worst, basis=basis, sample_size=len(points))
 
 
+def drawdown_curve(points: Sequence[TimelinePoint]) -> tuple[Decimal, ...]:
+    """The distance below the running peak at each point of the realized curve.
+
+    Exactly the quantity whose maximum `max_drawdown_absolute` reports - the
+    same zero origin, the same peak - so a drawdown chart and the headline
+    figure cannot disagree. Zero at a new peak, never negative.
+    """
+    peak = ZERO
+    curve: list[Decimal] = []
+    for point in points:
+        peak = max(peak, point.cumulative)
+        curve.append(peak - point.cumulative)
+    return tuple(curve)
+
+
 def streaks(sample: Sequence[PositionOutcome], basis: PnlBasis) -> Streaks:
     """Runs of wins and losses in terminal-market-time order.
 

@@ -1,6 +1,8 @@
 import type { NumericFact } from '../domain/models';
 import { formatFact } from '../format/display';
+import { useT } from '../i18n';
 import { ProvenanceBadge } from './ProvenanceBadge';
+import { ServerText } from './ServerText';
 import './NumericFactValue.css';
 
 /**
@@ -39,24 +41,28 @@ export interface NumericFactValueProps {
 }
 
 export function NumericFactValue({ fact, showRaw = false }: NumericFactValueProps) {
+  const t = useT();
   const formatted = formatFact(fact);
 
   return (
     <div className="numeric-fact">
-      <dt className="numeric-fact__label">{formatted.label}</dt>
+      <dt className="numeric-fact__label">
+        {/* The label is written by the server, like any of its sentences. */}
+        <ServerText text={formatted.label} />
+      </dt>
       <dd className="numeric-fact__body">
         <span
           className="numeric-fact__value"
           /* A sighted-mouse convenience only. The guaranteed route to the
              exact value is Pro mode, below - see the note above. */
-          title={formatted.wasRounded ? `Exact value: ${formatted.raw}` : undefined}
+          title={formatted.wasRounded ? t.common.exactValue(formatted.raw) : undefined}
         >
           {formatted.display}
         </span>
         <ProvenanceBadge source={fact.source} />
         {showRaw && formatted.wasRounded && (
           <span className="numeric-fact__raw">
-            ham: <code>{formatted.raw}</code>
+            {t.analysis.fact.exact} <code>{formatted.raw}</code>
           </span>
         )}
       </dd>

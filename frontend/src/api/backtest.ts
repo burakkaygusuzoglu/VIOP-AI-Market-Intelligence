@@ -302,8 +302,9 @@ export function createBacktestRun(
   );
 }
 
-export function listBacktestRuns(limit = 20, signal?: AbortSignal) {
-  return getJson(`${BASE}/runs?limit=${limit}`, runListSchema, init(signal));
+/** One page of run history, newest first. `offset` pages through older runs. */
+export function listBacktestRuns(limit = 20, signal?: AbortSignal, offset = 0) {
+  return getJson(`${BASE}/runs?offset=${offset}&limit=${limit}`, runListSchema, init(signal));
 }
 
 export function getBacktestRun(runId: string, signal?: AbortSignal): Promise<BacktestRunDto> {

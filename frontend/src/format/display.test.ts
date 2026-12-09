@@ -91,7 +91,7 @@ describe('precision follows semantics, not the data (§6)', () => {
     ['contracts', '4.0', '4'],
     ['score', '72', '72'],
     ['indicator', '61.2700000001', '61.27'],
-    ['currency', '1000.005', '1000.01'],
+    ['currency', '1000.005', '1,000.01'],
     ['ratio', '2.4499', '2.45'],
     ['percentage', '61.27', '61.3%'],
   ] as const)('formats a %s value %s as %s', (unit, raw, expected) => {
@@ -193,7 +193,9 @@ describe('a unit suffix is only ever attached to a number', () => {
 describe('very large and very small values stay exact', () => {
   it('rounds an 18-digit value without float corruption', () => {
     // Beyond Number.MAX_SAFE_INTEGER. A float path would have lost digits.
-    expect(formatValue('123456789012345678.987654321', 'indicator')).toBe('123456789012345678.99');
+    expect(formatValue('123456789012345678.987654321', 'indicator')).toBe(
+      '123,456,789,012,345,678.99',
+    );
   });
 
   it('collapses a sub-precision value to zero without inventing a sign', () => {
@@ -203,7 +205,7 @@ describe('very large and very small values stay exact', () => {
 
   it('keeps a price exactly as sent, at any magnitude', () => {
     expect(formatValue('123456789012345678.987654321', 'price')).toBe(
-      '123456789012345678.987654321',
+      '123,456,789,012,345,678.987654321',
     );
     expect(formatValue('0.00000001', 'price')).toBe('0.00000001');
   });
@@ -236,6 +238,6 @@ describe('a value the system says it does not have is never dressed up', () => {
 
 describe('the policy is versioned', () => {
   it('states its version', () => {
-    expect(DISPLAY_FORMAT_VERSION).toBe('display-format/v1');
+    expect(DISPLAY_FORMAT_VERSION).toBe('display-format/v2');
   });
 });

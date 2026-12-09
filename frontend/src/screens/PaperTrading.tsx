@@ -1,31 +1,36 @@
 import { SyntheticDemoBadge } from '../components/ResearchDemo';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  ApiError,
-  getPaperPosition,
-  listPaperPositions,
-  type PaperPositionDto,
-} from '../api/paper';
+import { getPaperPosition, listPaperPositions, type PaperPositionDto } from '../api/paper';
 import { PaperCreateForm } from '../components/PaperCreateForm';
+import { PaperErrorNotice } from '../components/PaperErrorNotice';
 import { PaperPositionDetail } from '../components/PaperPositionDetail';
 import { capabilitiesFor } from '../domain/capabilities';
 import { useDeployment } from '../components/deploymentContext';
-import { DIRECTION_LABEL, STATE_LABEL, mapPaperSummary } from '../domain/paper';
+import {
+  directionLabel,
+  isTerminal,
+  mapPaperSummary,
+  neverEntered,
+  stateLabel,
+  type PaperSummary,
+} from '../domain/paper';
 import { formatTimestamp, formatValue } from '../format/display';
+import { useT } from '../i18n';
 import type { ExperienceMode } from './AnalysisWorkspace';
 import '../components/PaperTrading.css';
 
 /**
- * The paper-trading surface (Phase 9). Simulation only.
+ * The paper-trading surface. Simulation only.
  *
  * ## It says what it is, first
  *
  * The first thing on the screen is that nothing here is a real order. The
- * second, when it applies, is that this deployment cannot open new positions -
- * no verified contract metadata is configured, so the server refuses every
- * plan. The form is still shown, because the server is the authority and its
- * refusal explains itself; the screen never pretends the refusal will not come.
+ * second, when it applies, is that this installation cannot open new positions
+ * - no verified contract information is configured, so the server refuses every
+ * plan. The plan form is then not offered at all: the screen says why and what
+ * to do instead, rather than presenting a form whose every submission fails.
+ * The server stays the authority either way; nothing here weakens its checks.
  *
  * ## A late answer cannot overwrite a newer view
  *
@@ -40,11 +45,20 @@ export interface PaperTradingProps {
 const LIST_KEY = ['paper', 'positions'] as const;
 
 export function PaperTrading({ mode }: PaperTradingProps) {
+  const t = useT();
+  const p = t.paper;
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const researchDemo = useDeployment().kind === 'demo';
-  const paper = capabilitiesFor(researchDemo).find((item) => item.id === 'paper-trading');
+  const deployment = useDeployment();
+  const capability = capabilitiesFor(deployment.kind === 'demo').find(
+    (item) => item.id === 'paper-trading',
+  );
+  // An unconfirmed deployment may be either kind; the server decides, so the
+  // form stays available there. Only a confirmed normal installation, whose
+  // registry entry says every plan is refused, withholds it.
+  const refused = deployment.kind === 'normal' && capability?.state !== 'AVAILABLE_NOW';
+  const canCreate = !refused && deployment.kind !== 'loading';
 
   const list = useQuery({
     queryKey: LIST_KEY,
@@ -62,104 +76,137 @@ export function PaperTrading({ mode }: PaperTradingProps) {
     void queryClient.invalidateQueries({ queryKey: LIST_KEY });
   };
 
-  const listError =
-    list.error instanceof ApiError
-      ? list.error.message
-      : list.error
-        ? 'The list could not be loaded.'
-        : null;
   const items = list.data?.items.map(mapPaperSummary) ?? [];
   const shown =
     selected !== null && detail.data && detail.data.id === selected ? detail.data : null;
 
+  const quantityText = (item: PaperSummary): string => {
+    if (neverEntered(item.state)) return p.list.notEntered(item.quantity);
+    if (isTerminal(item.state)) return p.list.allClosed(item.quantity);
+    return p.list.openOf(item.remaining, item.quantity);
+  };
+
+  const columns = p.list;
+
   return (
     <div className="paper-screen">
-      <section className="paper-screen__banner" role="note" aria-label="Simulation notice">
-        <p className="paper-screen__banner-title">PAPER TRADING — SIMULATION</p>
-        <p>
-          No real order is created, transmitted or sent to a broker here. Fills are simulated only
-          from closed historical bars you upload, using explicitly stated rules.
-        </p>
+      <h2 className="paper-screen__title">
+        {p.title} <SyntheticDemoBadge />
+      </h2>
+      <section className="paper-screen__banner" role="note" aria-label={p.banner.region}>
+        <p className="paper-screen__banner-title">{p.banner.title}</p>
+        <p>{p.banner.body}</p>
       </section>
 
-      {paper && paper.state !== 'AVAILABLE_NOW' && (
-        <p className="paper-screen__notice" role="note">
-          {paper.detail}
-        </p>
+      {refused && (
+        <section className="paper-screen__notice" role="note" aria-labelledby="paper-refused">
+          <h3 className="paper-screen__notice-title" id="paper-refused">
+            {p.unavailable.title}
+          </h3>
+          <p>{p.unavailable.body}</p>
+          <p>{p.unavailable.next}</p>
+        </section>
       )}
 
       <section className="paper-screen__list" aria-labelledby="paper-list-heading">
         <div className="paper-screen__row">
-          <h2 className="paper-screen__heading" id="paper-list-heading">
-            Paper positions <SyntheticDemoBadge />
-          </h2>
-          <button type="button" onClick={() => setCreating((value) => !value)}>
-            {creating ? 'Close plan' : 'New simulation plan'}
-          </button>
+          <h3 className="paper-screen__heading" id="paper-list-heading">
+            {columns.heading}
+          </h3>
+          {canCreate && (
+            <button
+              type="button"
+              aria-expanded={creating}
+              onClick={() => setCreating((value) => !value)}
+            >
+              {creating ? columns.closePlan : columns.newPlan}
+            </button>
+          )}
         </div>
 
-        {listError && (
-          <p className="paper-detail__error" role="alert">
-            {listError}
-          </p>
+        {list.error && (
+          <PaperErrorNotice error={list.error} local={p.errors} className="paper-detail__error" />
         )}
-        {list.isPending && <p>Loading…</p>}
-        {!list.isPending && !listError && items.length === 0 && (
-          <p className="paper-screen__empty">No paper positions yet.</p>
+        {list.isPending && <p>{columns.loading}</p>}
+        {!list.isPending && !list.error && items.length === 0 && (
+          <div className="paper-screen__empty">
+            <p>{columns.empty}</p>
+            {canCreate && <p>{columns.emptyNext}</p>}
+          </div>
         )}
 
         {items.length > 0 && (
-          <div className="paper-table-scroll">
-            <table className="paper-table">
-              <caption>
-                {list.data?.total ?? 0} positions (newest first, at most 20 per page)
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Symbol</th>
-                  <th scope="col">Direction</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Remaining</th>
-                  <th scope="col">Realized gross</th>
-                  <th scope="col">Updated</th>
-                  <th scope="col">
-                    <span className="visually-hidden">Open</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id} aria-current={item.id === selected ? 'true' : undefined}>
-                    <th scope="row">{item.symbol}</th>
-                    <td>{DIRECTION_LABEL[item.direction] ?? item.direction}</td>
-                    <td>{STATE_LABEL[item.state]}</td>
-                    <td>
-                      {item.remaining} / {item.quantity}
-                    </td>
-                    <td>{formatValue(item.realizedGross, 'price')}</td>
-                    <td>{formatTimestamp(item.updatedAt)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => setSelected(item.id)}
-                        aria-label={`Open ${item.symbol} position`}
-                      >
-                        Open
-                      </button>
-                    </td>
+          <>
+            <p className="paper-table-hint">{columns.scrollHint}</p>
+            <div
+              className="paper-table-scroll"
+              role="region"
+              aria-labelledby="paper-positions-caption"
+              tabIndex={0}
+            >
+              <table className="paper-table paper-table--stacked">
+                <caption id="paper-positions-caption">
+                  {columns.caption(list.data?.total ?? 0)}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{columns.symbol}</th>
+                    <th scope="col">{columns.direction}</th>
+                    <th scope="col">{columns.status}</th>
+                    <th scope="col">{columns.contracts}</th>
+                    <th scope="col">{columns.realizedGross}</th>
+                    <th scope="col">{columns.updated}</th>
+                    <th scope="col">
+                      <span className="visually-hidden">{columns.actions}</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {items.map((item) => {
+                    const gross = formatValue(item.realizedGross, 'currency');
+                    return (
+                      <tr key={item.id} aria-current={item.id === selected ? 'true' : undefined}>
+                        <th scope="row" data-i18n-exempt>
+                          {item.symbol}
+                        </th>
+                        <td data-label={columns.direction}>{directionLabel(item.direction, p)}</td>
+                        <td data-label={columns.status}>{stateLabel(item.state, p)}</td>
+                        <td data-label={columns.contracts}>{quantityText(item)}</td>
+                        <td
+                          data-label={columns.realizedGross}
+                          title={
+                            gross !== item.realizedGross
+                              ? t.common.exactValue(item.realizedGross)
+                              : undefined
+                          }
+                        >
+                          {gross}
+                        </td>
+                        <td data-label={columns.updated}>{formatTimestamp(item.updatedAt)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => setSelected(item.id)}
+                            aria-label={columns.viewLabel(item.symbol)}
+                          >
+                            {columns.view}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 
-      {creating && (
+      {creating && canCreate && (
         <section className="paper-screen__create" aria-labelledby="paper-create-heading">
-          <h2 className="paper-screen__heading" id="paper-create-heading">
-            New simulation plan
-          </h2>
+          <h3 className="paper-screen__heading" id="paper-create-heading">
+            {p.create.heading}
+          </h3>
           <PaperCreateForm
             onCreated={(position) => {
               remember(position);
@@ -170,13 +217,9 @@ export function PaperTrading({ mode }: PaperTradingProps) {
         </section>
       )}
 
-      {selected !== null && detail.isPending && !shown && <p>Loading position…</p>}
+      {selected !== null && detail.isPending && !shown && <p>{t.common.loading}</p>}
       {detail.error && (
-        <p className="paper-detail__error" role="alert">
-          {detail.error instanceof ApiError
-            ? detail.error.message
-            : 'The position could not be loaded.'}
-        </p>
+        <PaperErrorNotice error={detail.error} local={p.errors} className="paper-detail__error" />
       )}
       {shown && <PaperPositionDetail position={shown} mode={mode} onUpdated={remember} />}
     </div>

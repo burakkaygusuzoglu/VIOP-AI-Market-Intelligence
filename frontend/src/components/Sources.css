@@ -271,3 +271,19 @@
   margin: 0;
   color: var(--color-blocked);
 }
+
+.sources-error p {
+  margin: 0;
+}
+
+.sources-error details,
+.sources-technical {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.sources-technical > summary,
+.sources-error summary {
+  cursor: pointer;
+}

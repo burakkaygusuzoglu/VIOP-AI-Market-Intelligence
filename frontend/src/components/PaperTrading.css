@@ -315,3 +315,141 @@
   display: grid;
   gap: var(--space-3);
 }
+
+.paper-screen__title {
+  margin: 0;
+  font-size: var(--text-xl, 1.375rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.paper-screen__notice p {
+  margin: var(--space-1) 0 0;
+}
+
+.paper-screen__notice-title {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.paper-screen__empty p {
+  margin: 0 0 var(--space-1);
+}
+
+.paper-form__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.paper-form__error p,
+.paper-detail__error p {
+  margin: 0;
+}
+
+.paper-form__error ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+}
+
+.paper-error__details {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.paper-error__details summary {
+  cursor: pointer;
+}
+
+/* The scroll wrapper is focusable so a keyboard can scroll it; show where it is. */
+.paper-table-scroll:focus-visible {
+  outline: 2px solid var(--color-focus, currentColor);
+  outline-offset: 2px;
+}
+
+/* Shown only where the table can overflow: wide screens see every column. */
+.paper-table-hint {
+  display: none;
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 1024px) {
+  .paper-table-hint {
+    display: block;
+  }
+}
+
+/*
+ * At 390px the seven-column list was cut off and its last column - the button
+ * that opens a position - could not be reached. On narrow screens each row
+ * becomes a card: the symbol on top, every other cell labelled by its column
+ * name (`data-label`), and the button at full width. No horizontal scrolling
+ * is needed, so nothing is hidden behind it.
+ */
+@media (max-width: 640px) {
+  .paper-table--stacked,
+  .paper-table--stacked tbody,
+  .paper-table--stacked tr,
+  .paper-table--stacked th,
+  .paper-table--stacked td {
+    display: block;
+    width: 100%;
+  }
+
+  .paper-table--stacked thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .paper-table--stacked tr {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .paper-table--stacked th,
+  .paper-table--stacked td {
+    border-bottom: 0;
+    padding: var(--space-1) 0;
+    white-space: normal;
+  }
+
+  .paper-table--stacked th[scope='row'] {
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+    overflow-wrap: anywhere;
+  }
+
+  .paper-table--stacked td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .paper-table--stacked td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .paper-table--stacked td button {
+    width: 100%;
+    min-height: 44px;
+    margin-top: var(--space-1);
+  }
+
+  /* Cards do not scroll sideways, so the hint no longer applies. */
+  .paper-table-hint {
+    display: none;
+  }
+}

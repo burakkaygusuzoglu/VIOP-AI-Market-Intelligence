@@ -64,7 +64,7 @@
 }
 
 .ladder__direction--unavailable {
-  color: var(--color-inactive);
+  color: var(--color-text-muted); /* AA: inactive grey is 3.5–4.2:1 as text */
 }
 
 .ladder__mark {

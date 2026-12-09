@@ -1,8 +1,10 @@
 import { useId, useState } from 'react';
 import { PLAYBACK_SPEEDS, type PlaybackSpeed } from '../domain/replay';
+import { formatDecimal } from '../format/display';
+import { useT } from '../i18n';
 
 /**
- * Replay transport controls (Phase 11).
+ * Replay transport controls.
  *
  * Every control here issues a *command*. None of them carries a market time, a
  * cursor or a candle, and the speed selector is not sent anywhere at all: it
@@ -30,6 +32,7 @@ export interface ReplayControlsProps {
 }
 
 export function ReplayControls(props: ReplayControlsProps) {
+  const c = useT().replay.controls;
   const speedId = useId();
   const stepsId = useId();
   const [steps, setSteps] = useState(10);
@@ -37,12 +40,11 @@ export function ReplayControls(props: ReplayControlsProps) {
 
   return (
     <section className="replay-controls" aria-labelledby="replay-controls-heading">
-      <h3 id="replay-controls-heading">Market replay controls</h3>
+      <h3 id="replay-controls-heading">{c.heading}</h3>
 
       {props.atEnd && (
         <p className="replay-controls__end" role="status">
-          Every candle in this dataset has been revealed. To watch the same data again, start a new
-          session; market replay only moves forward.
+          {c.end}
         </p>
       )}
 
@@ -53,20 +55,20 @@ export function ReplayControls(props: ReplayControlsProps) {
           disabled={props.atEnd || props.busy}
           onClick={() => props.onStep(1)}
         >
-          STEP ONE CANDLE
+          {c.stepOne}
         </button>
 
         {props.playing ? (
           <button type="button" onClick={props.onPause}>
-            PAUSE
+            {c.pause}
           </button>
         ) : (
           <button type="button" disabled={props.atEnd} onClick={props.onPlay}>
-            PLAY
+            {c.play}
           </button>
         )}
 
-        <label htmlFor={speedId}>Playback speed</label>
+        <label htmlFor={speedId}>{c.speed}</label>
         <select
           id={speedId}
           value={props.speed}
@@ -74,19 +76,16 @@ export function ReplayControls(props: ReplayControlsProps) {
         >
           {PLAYBACK_SPEEDS.map((value) => (
             <option key={value} value={value}>
-              {value}x
+              {c.speedValue(formatDecimal(String(value)))}
             </option>
           ))}
         </select>
       </div>
 
-      <p className="replay-controls__note">
-        Playback speed only changes the wait between commands. The same sequence of commands
-        produces the same candles, the same fills and the same results at any speed.
-      </p>
+      <p className="replay-controls__note">{c.speedNote}</p>
 
       <div className="replay-controls__row">
-        <label htmlFor={stepsId}>How many candles</label>
+        <label htmlFor={stepsId}>{c.howMany}</label>
         <input
           id={stepsId}
           type="number"
@@ -100,26 +99,25 @@ export function ReplayControls(props: ReplayControlsProps) {
           disabled={props.atEnd || props.busy}
           onClick={() => props.onStep(bounded)}
         >
-          STEP {bounded} CANDLES
+          {c.stepMany(String(bounded))}
         </button>
-        <span className="replay-controls__limit">At most {props.maxSteps} candles</span>
+        <span className="replay-controls__limit">
+          {c.limit(formatDecimal(String(props.maxSteps)))}
+        </span>
       </div>
 
       <div className="replay-controls__row">
         <button type="button" disabled={props.busy} onClick={props.onAnalyse}>
-          ANALYSE THIS MOMENT
+          {c.analyse}
         </button>
         <button type="button" disabled={props.busy} onClick={props.onMeasure}>
-          SESSION PERFORMANCE
+          {c.performance}
         </button>
         <button type="button" onClick={props.onClose}>
-          SESSION LIST
+          {c.list}
         </button>
       </div>
-      <p className="replay-controls__note">
-        The analysis runs only when you ask: stepping forward produces no analysis by itself and
-        starts no language model call.
-      </p>
+      <p className="replay-controls__note">{c.analysisNote}</p>
     </section>
   );
 }

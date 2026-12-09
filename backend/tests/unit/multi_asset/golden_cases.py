@@ -85,6 +85,17 @@ PHASE_8_5_ADDITIVE_KEYS: frozenset[str] = frozenset({"asset_class", "asset_class
 """Response keys Phase 8.5 added on purpose. Removed before digesting, so the
 digest proves that *nothing else* in a Phase 8 response changed."""
 
+BILINGUAL_ADDITIVE_KEYS: frozenset[str] = frozenset({"translations", "oscillators"})
+"""Added by the bilingual product workstream (D-007): the analysis response's
+English-sentence -> Turkish table, and the chart's RSI/MACD panes (the same
+Phase 1 series the technical panel already read, sliced to the drawn window).
+Presentation help only - built after ids and digests, never read back - so
+it is removed before digesting like the Phase 8.5 keys.
+`tests/unit/analysis_api/test_why_translations.py` proves the English response
+is unchanged by it."""
+
+_ADDITIVE_KEYS = PHASE_8_5_ADDITIVE_KEYS | BILINGUAL_ADDITIVE_KEYS
+
 
 # ----------------------------------------------------------------------
 # Serialisation
@@ -640,7 +651,7 @@ def _strip(node: Any) -> Any:
         return {
             key: _strip(value)
             for key, value in node.items()
-            if key not in PHASE_8_5_ADDITIVE_KEYS and key != "generated_at"
+            if key not in _ADDITIVE_KEYS and key != "generated_at"
         }
     if isinstance(node, list):
         return [_strip(item) for item in node]

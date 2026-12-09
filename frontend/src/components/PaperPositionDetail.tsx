@@ -9,13 +9,24 @@ import {
   type PaperEventDto,
   type PaperPositionDto,
 } from '../api/paper';
-import { DIRECTION_LABEL, STATE_LABEL, mapPaperPosition } from '../domain/paper';
-import { formatTimestamp, formatValue, MISSING_DISPLAY } from '../format/display';
+import {
+  directionLabel,
+  isTerminal,
+  mapPaperPosition,
+  neverEntered,
+  stateLabel,
+  type PaperMessages,
+} from '../domain/paper';
+import { formatDecimal, formatTimestamp, formatValue, MISSING_DISPLAY } from '../format/display';
+import { useT } from '../i18n';
+import { PaperErrorNotice } from './PaperErrorNotice';
+import { ServerText } from './ServerText';
 import type { ExperienceMode } from '../screens/AnalysisWorkspace';
 import './PaperTrading.css';
+import { FileField } from './FileField';
 
 /**
- * One paper position (Phase 9).
+ * One paper position.
  *
  * ## Beginner and Pro read one object
  *
@@ -37,20 +48,31 @@ export interface PaperPositionDetailProps {
   readonly onUpdated: (position: PaperPositionDto) => void;
 }
 
-const ACTION_LABEL: Record<PaperAction, string> = {
-  close: 'Close at the next bar',
-  'stop/breakeven': 'Move the stop to breakeven',
-  cancel: 'Cancel the plan',
-};
+function actionLabels(m: PaperMessages): Record<PaperAction, string> {
+  return {
+    close: m.detail.closeAction,
+    'stop/breakeven': m.detail.breakevenAction,
+    cancel: m.detail.cancelAction,
+  };
+}
+
+/** A code from a known table in words, or the code itself when it is new. */
+function named(table: Readonly<Record<string, string>>, code: string): string {
+  return table[code] ?? code;
+}
 
 export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPositionDetailProps) {
-  const position = mapPaperPosition(dto);
+  const t = useT();
+  const m = t.paper;
+  const l = m.detail;
+  const ACTION_LABEL = actionLabels(m);
+  const position = mapPaperPosition(dto, m);
   const isPro = mode === 'PRO';
   const headingId = useId();
   const fileId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   const [status, setStatus] = useState('');
   const [bars, setBars] = useState<readonly PaperEventDto[] | null>(null);
 
@@ -68,9 +90,9 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
     try {
       const updated = await work();
       onUpdated(updated);
-      setStatus(`${label}: ${STATE_LABEL[mapPaperPosition(updated).state]}.`);
+      setStatus(l.actionDone(label, stateLabel(mapPaperPosition(updated, m).state, m)));
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : `${label} could not be completed.`);
+      setError(cause instanceof ApiError ? cause : new Error(l.actionFailed(label)));
     } finally {
       setBusy(null);
     }
@@ -80,9 +102,9 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
     const reader = new FileReader();
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';
-      void run('Bars applied', () => postPaperObservations(dto.id, content, file.name));
+      void run(l.barsApplied, () => postPaperObservations(dto.id, content, file.name));
     };
-    reader.onerror = () => setError('The file could not be read.');
+    reader.onerror = () => setError(new Error(l.fileUnreadable));
     reader.readAsText(file);
   };
 
@@ -91,91 +113,113 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
       const page = await listPaperEvents(dto.id, 0);
       setBars(page.items.filter((item) => item.type === 'OBSERVATION_APPLIED'));
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'The events could not be loaded.');
+      setError(cause instanceof ApiError ? cause : new Error(l.eventsFailed));
     }
   };
 
   const price = (raw: string | null) => formatValue(raw, 'price');
+  // Money is shown with the generic money precision, so 0, 0.0 and 0.00 read
+  // the same; the exact server string is one hover away.
+  const money = (raw: string | null) => {
+    const shown = formatValue(raw, 'currency');
+    return raw !== null && shown !== raw ? (
+      <span title={t.common.exactValue(raw)}>{shown}</span>
+    ) : (
+      shown
+    );
+  };
+  const unitWord = (() => {
+    const unit = dto.provenance.unit;
+    if (unit === 'contract') return dto.quantity === 1 ? l.contractOne : l.contractMany;
+    return unit || l.unitsFallback;
+  })();
+  const targetStatus = (filled: boolean, fillPrice: string | null): string => {
+    if (filled) return l.targetFilled(price(fillPrice));
+    if (neverEntered(position.state)) return l.targetNotApplicable;
+    if (isTerminal(position.state)) return l.targetNotReached;
+    if (position.state === 'AMBIGUOUS_HALTED') return l.targetHalted;
+    return l.targetPending;
+  };
 
   return (
     <section className="paper-detail" aria-labelledby={headingId}>
       <header className="paper-detail__header">
         <h3 className="paper-detail__heading" id={headingId} ref={heading} tabIndex={-1}>
-          {dto.symbol} · {DIRECTION_LABEL[dto.direction] ?? dto.direction} <SyntheticDemoBadge />
+          <span data-i18n-exempt>{dto.symbol}</span> · {directionLabel(dto.direction, m)}{' '}
+          <SyntheticDemoBadge />
         </h3>
         <p className={`paper-state paper-state--${position.state}`}>
-          <span className="paper-state__tag">SIMULATION</span> {STATE_LABEL[position.state]}
+          <span className="paper-state__tag">{l.tag}</span> {stateLabel(position.state, m)}
         </p>
       </header>
 
       {position.state === 'AMBIGUOUS_HALTED' && (
         <p className="paper-detail__warning" role="alert">
-          A bar touched both the stop and a target; OHLC data does not say which came first. The
-          position was halted and no fill was simulated. Only a manual close is possible.
+          {l.halted}
         </p>
       )}
       {position.state === 'REJECTED' && (
         <p className="paper-detail__warning" role="alert">
-          The entry bar invalidated the plan; the position was never opened.
+          {l.rejected}
         </p>
       )}
 
       <dl className="paper-detail__grid">
         <div>
-          <dt>Quantity / remaining</dt>
-          <dd>
-            {dto.quantity} / {dto.remaining} {dto.provenance.unit || 'units'}
-          </dd>
+          <dt>{l.quantity}</dt>
+          <dd>{l.quantityValue(dto.quantity, dto.remaining, unitWord)}</dd>
         </div>
         <div>
-          <dt>Planned entry</dt>
+          <dt>{l.plannedEntry}</dt>
           <dd>{price(dto.intended_entry)}</dd>
         </div>
         <div>
-          <dt>Simulated entry fill</dt>
+          <dt>{l.entryFill}</dt>
           <dd>{price(dto.entry_fill_price)}</dd>
         </div>
         <div>
-          <dt>Stop (initial / current)</dt>
+          <dt>{l.stops}</dt>
           <dd>
             {price(dto.initial_stop)} / {price(dto.stop)}
           </dd>
         </div>
         <div>
-          <dt>Last mark price</dt>
+          <dt>{l.lastMark}</dt>
           <dd>{price(dto.last_mark)}</dd>
         </div>
         <div>
-          <dt>Realized gross P&amp;L</dt>
-          <dd>{price(dto.realized_gross)}</dd>
+          <dt>{l.realizedGross}</dt>
+          <dd>{money(dto.realized_gross)}</dd>
         </div>
         <div>
-          <dt>Fees</dt>
-          <dd>{dto.fees_total === null ? 'Not modelled' : price(dto.fees_total)}</dd>
+          <dt>{l.fees}</dt>
+          <dd>{dto.fees_total === null ? l.feesNotModelled : money(dto.fees_total)}</dd>
         </div>
         <div>
-          <dt>Realized net P&amp;L</dt>
+          <dt>{l.realizedNet}</dt>
+          <dd>{dto.realized_net === null ? l.netWithoutFees : money(dto.realized_net)}</dd>
+        </div>
+        <div>
+          <dt>{l.unrealizedGross}</dt>
           <dd>
-            {dto.realized_net === null
-              ? 'None, because fees are not modelled'
-              : price(dto.realized_net)}
+            {dto.unrealized_gross !== null
+              ? money(dto.unrealized_gross)
+              : isTerminal(position.state)
+                ? l.unrealizedNone
+                : MISSING_DISPLAY}
           </dd>
-        </div>
-        <div>
-          <dt>Unrealized gross P&amp;L</dt>
-          <dd>{dto.unrealized_gross === null ? MISSING_DISPLAY : price(dto.unrealized_gross)}</dd>
         </div>
       </dl>
 
       <div className="paper-table-scroll">
         <table className="paper-table">
-          <caption>Targets</caption>
+          <caption>{l.targets}</caption>
           <thead>
             <tr>
-              <th scope="col">#</th>
-              <th scope="col">Price</th>
-              <th scope="col">Quantity</th>
-              <th scope="col">Status</th>
+              <th scope="col">{l.targetIndex}</th>
+              <th scope="col">{l.targetPrice}</th>
+              <th scope="col">{l.targetQuantity}</th>
+              <th scope="col">{l.targetStatus}</th>
             </tr>
           </thead>
           <tbody>
@@ -183,8 +227,8 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
               <tr key={target.index}>
                 <th scope="row">{target.index}</th>
                 <td>{price(target.price)}</td>
-                <td>{target.quantity}</td>
-                <td>{target.filled ? `Filled (${price(target.fill_price)})` : 'Pending'}</td>
+                <td>{formatDecimal(String(target.quantity))}</td>
+                <td>{targetStatus(target.filled, target.fill_price)}</td>
               </tr>
             ))}
           </tbody>
@@ -195,11 +239,10 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
         {position.actions.canObserve && (
           <>
             <label htmlFor={fileId} className="paper-detail__upload">
-              Upload closed historical bars (CSV)
+              {l.upload}
             </label>
-            <input
+            <FileField
               id={fileId}
-              type="file"
               accept=".csv,text/csv"
               disabled={busy !== null}
               onChange={(event) => {
@@ -242,23 +285,22 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
           </button>
         )}
       </div>
-      {dto.close_pending && (
-        <p className="paper-detail__note">
-          Close requested: the remaining units will be simulated at the next bar&apos;s open.
-        </p>
-      )}
+      {dto.close_pending && <p className="paper-detail__note">{l.closePending}</p>}
 
       <p className="visually-hidden" role="status" aria-live="polite">
         {busy ? `${busy}…` : status}
       </p>
-      {error && (
+      {error instanceof ApiError && (
+        <PaperErrorNotice error={error} local={m.errors} className="paper-detail__error" />
+      )}
+      {error instanceof Error && !(error instanceof ApiError) && (
         <p className="paper-detail__error" role="alert">
-          {error}
+          {error.message}
         </p>
       )}
 
-      <section className="paper-detail__why" aria-label="What happened and why">
-        <h4 className="paper-detail__subheading">What happened and why</h4>
+      <section className="paper-detail__why" aria-label={l.why}>
+        <h4 className="paper-detail__subheading">{l.why}</h4>
         <ol className="paper-events">
           {position.events.map((event) => (
             <li
@@ -270,15 +312,18 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
               }
             >
               <p className="paper-events__title">
-                {event.important && <span className="paper-events__marker">Important: </span>}
+                {event.important && <span className="paper-events__marker">{l.important}</span>}
                 {event.title}
                 {event.marketTime && (
                   <span className="paper-events__time"> · {formatTimestamp(event.marketTime)}</span>
                 )}
               </p>
-              <p className="paper-events__detail">{event.detail}</p>
+              {event.detail && <p className="paper-events__detail">{event.detail}</p>}
+              {event.reason && (
+                <ServerText as="p" className="paper-events__detail" text={event.reason} />
+              )}
               {isPro && (
-                <dl className="paper-events__data">
+                <dl className="paper-events__data" data-i18n-exempt>
                   {Object.entries(event.data).map(([name, value]) => (
                     <div key={name}>
                       <dt>{name}</dt>
@@ -293,85 +338,105 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
       </section>
 
       {isPro && (
-        <section className="paper-detail__pro" aria-label="Simulation details">
-          <h4 className="paper-detail__subheading">Simulation rules and source</h4>
-          <dl className="paper-detail__grid">
+        <section className="paper-detail__pro" aria-label={l.proRegion}>
+          <h4 className="paper-detail__subheading">{l.proHeading}</h4>
+          <dl className="paper-detail__grid paper-detail__grid--pro">
             <div>
-              <dt>Rules version</dt>
-              <dd>{dto.simulation.rules_version}</dd>
-            </div>
-            <div>
-              <dt>Entry model</dt>
-              <dd>{dto.simulation.entry_model}</dd>
-            </div>
-            <div>
-              <dt>Stop fill model</dt>
-              <dd>{dto.simulation.stop_fill_model}</dd>
-            </div>
-            <div>
-              <dt>Target fill model</dt>
-              <dd>{dto.simulation.target_fill_model}</dd>
-            </div>
-            <div>
-              <dt>Same-bar policy</dt>
-              <dd>{dto.simulation.same_bar}</dd>
-            </div>
-            <div>
-              <dt>Slippage</dt>
+              <dt>{l.rulesVersion}</dt>
               <dd>
-                {dto.simulation.slippage_mode}
-                {dto.simulation.slippage_points ? ` (${dto.simulation.slippage_points})` : ''}
+                <code>{dto.simulation.rules_version}</code>
               </dd>
             </div>
             <div>
-              <dt>Fee</dt>
+              <dt>{l.entryModel}</dt>
               <dd>
-                {dto.simulation.fee_mode}
-                {dto.simulation.fee_per_unit
-                  ? ` (${dto.simulation.fee_per_unit}, user-defined)`
+                {named(m.model, dto.simulation.entry_model)}{' '}
+                <code>{dto.simulation.entry_model}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>{l.stopModel}</dt>
+              <dd>
+                {named(m.model, dto.simulation.stop_fill_model)}{' '}
+                <code>{dto.simulation.stop_fill_model}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>{l.targetModel}</dt>
+              <dd>
+                {named(m.model, dto.simulation.target_fill_model)}{' '}
+                <code>{dto.simulation.target_fill_model}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>{l.sameBarPolicy}</dt>
+              <dd>
+                {named(m.model, dto.simulation.same_bar)} <code>{dto.simulation.same_bar}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>{l.slippage}</dt>
+              <dd>
+                {named(m.model, dto.simulation.slippage_mode)}
+                {dto.simulation.slippage_points
+                  ? ` (${formatDecimal(dto.simulation.slippage_points)})`
                   : ''}
               </dd>
             </div>
             <div>
-              <dt>Source of fills</dt>
+              <dt>{l.fee}</dt>
               <dd>
-                {dto.provenance.fills} · {dto.provenance.market_data}
+                {dto.simulation.fee_per_unit
+                  ? l.feeUserDefined(formatDecimal(dto.simulation.fee_per_unit))
+                  : named(m.model, dto.simulation.fee_mode)}
               </dd>
             </div>
             <div>
-              <dt>Point value</dt>
+              <dt>{l.sourceOfFills}</dt>
               <dd>
-                {dto.provenance.point_value} ({dto.provenance.point_value_status})
+                {l.sourceOfFillsValue}{' '}
+                <code>
+                  {dto.provenance.fills} · {dto.provenance.market_data}
+                </code>
               </dd>
             </div>
             <div>
-              <dt>Asset class</dt>
+              <dt>{l.pointValue}</dt>
               <dd>
-                {dto.provenance.asset_class} ({dto.provenance.asset_class_status})
+                {formatDecimal(dto.provenance.point_value)} (
+                {named(m.verification, dto.provenance.point_value_status)})
               </dd>
             </div>
             <div>
-              <dt>Risk Engine</dt>
+              <dt>{l.assetClass}</dt>
               <dd>
-                {dto.risk.outcome} — {dto.risk.reason}
+                <code>
+                  {dto.provenance.asset_class} ({dto.provenance.asset_class_status})
+                </code>
               </dd>
             </div>
             <div>
-              <dt>Origin</dt>
-              <dd>{dto.origin}</dd>
+              <dt>{l.riskCheck}</dt>
+              <dd>
+                {named(m.riskOutcome, dto.risk.outcome)} — <ServerText text={dto.risk.reason} />
+              </dd>
+            </div>
+            <div>
+              <dt>{l.origin}</dt>
+              <dd>{named(m.origin, dto.origin)}</dd>
             </div>
           </dl>
           <button type="button" onClick={() => void loadBars()}>
-            Show applied bars ({dto.bars_applied})
+            {l.showBars(dto.bars_applied)}
           </button>
           {bars && (
             <div className="paper-table-scroll">
               <table className="paper-table">
-                <caption>Applied bars (first page)</caption>
+                <caption>{l.barsCaption}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Sequence</th>
-                    <th scope="col">Open time</th>
+                    <th scope="col">{l.sequence}</th>
+                    <th scope="col">{l.openTime}</th>
                     <th scope="col">O</th>
                     <th scope="col">H</th>
                     <th scope="col">L</th>
@@ -383,10 +448,10 @@ export function PaperPositionDetail({ position: dto, mode, onUpdated }: PaperPos
                     <tr key={item.sequence}>
                       <th scope="row">{item.sequence}</th>
                       <td>{formatTimestamp(item.market_time)}</td>
-                      <td>{item.data.open}</td>
-                      <td>{item.data.high}</td>
-                      <td>{item.data.low}</td>
-                      <td>{item.data.close}</td>
+                      <td>{formatDecimal(item.data.open)}</td>
+                      <td>{formatDecimal(item.data.high)}</td>
+                      <td>{formatDecimal(item.data.low)}</td>
+                      <td>{formatDecimal(item.data.close)}</td>
                     </tr>
                   ))}
                 </tbody>

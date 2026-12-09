@@ -1,5 +1,5 @@
 /*
- * Live Intelligence workspace (Phase 13 Part 2A).
+ * Live Simulation workspace, shared with Shadow Mode.
  *
  * No state is carried by colour alone: every status below is also written out
  * in text. The simulated-provenance banner uses the same "waiting" treatment
@@ -102,12 +102,42 @@
   gap: var(--space-2);
 }
 
-.live-sessions__list button {
+.live-session-card {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  width: 100%;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.live-session-card__open {
+  flex: 1 1 260px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
   text-align: left;
+  min-width: 0;
+}
+
+.live-session-card__state {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-2);
+}
+
+.live-session-card__state[data-lifecycle='RUNNING'] {
+  border-color: var(--color-neutral);
+}
+
+.live-session-card__time {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.live-session-card__remove {
+  flex: 0 0 auto;
 }
 
 .live-sessions__label {
@@ -282,4 +312,105 @@
 
 .live-analysis__note {
   color: var(--color-text-muted);
+}
+
+/* The page title and quiet states. */
+
+.live-screen__title {
+  margin: 0;
+}
+
+.live-screen__loading {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.live-notice__technical summary {
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.live-notice__technical p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.live-screen__error p {
+  margin: 0;
+}
+
+/* A switched-off feature: calm and expected, not an error. */
+
+.live-off {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: var(--space-4);
+  max-width: 75ch;
+}
+
+.live-off__badge {
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 2px solid var(--color-text-muted);
+  background:
+    linear-gradient(var(--color-text-muted), var(--color-text-muted)) 35% 50% / 4px 40% no-repeat,
+    linear-gradient(var(--color-text-muted), var(--color-text-muted)) 65% 50% / 4px 40% no-repeat;
+}
+
+.live-off__body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.live-off__body h3,
+.live-off__body p {
+  margin: 0;
+}
+
+.live-off__expected {
+  color: var(--color-text-muted);
+}
+
+.live-off__body button {
+  justify-self: start;
+}
+
+/* The enabled workflow, as numbered steps. */
+
+.live-steps {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: var(--space-3) var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.live-steps h3 {
+  margin: 0;
+}
+
+.live-steps__list {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+  max-width: 75ch;
+}
+
+.live-steps button {
+  justify-self: start;
+}
+
+.live-create__start {
+  justify-self: start;
 }

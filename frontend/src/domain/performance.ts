@@ -1,7 +1,10 @@
 import type { MetricDto, PerformanceDto } from '../api/performance';
+import { formatDecimal, formatTimestamp, formatValue, MISSING_DISPLAY } from '../format/display';
+import { performance as perfMessages } from '../i18n/messages/performance';
+import { activeLocale, INTL_TAG } from '../i18n/locale';
 
 /**
- * Turning a performance response into words (Phase 10).
+ * Turning a performance response into words.
  *
  * This module names things and decides how to *say* them. It does not compute
  * any of them: there is no addition, no division and no comparison of amounts
@@ -9,54 +12,55 @@ import type { MetricDto, PerformanceDto } from '../api/performance';
  * the reason it has none, never as zero or a dash with no explanation.
  */
 
-export const MISSING = '—';
+export const MISSING = MISSING_DISPLAY;
 
 export type MetricStatus = MetricDto['status'];
 
-export const BASIS_LABEL: Record<string, string> = {
-  REALIZED_GROSS: 'gross (fees excluded)',
-  REALIZED_NET: 'net (fees included)',
-};
+/** The performance namespace's messages, in either language. */
+export type PerformanceMessages = typeof perfMessages.en;
 
-export const OUTCOME_LABEL: Record<string, string> = {
-  WIN: 'Win',
-  LOSS: 'Loss',
-  BREAKEVEN: 'Breakeven',
-};
+/** A code from a known table in words, or the code itself when it is new. */
+export function codeLabel(table: Readonly<Record<string, string>>, code: string): string {
+  return table[code] ?? code;
+}
 
-export const POPULATION_LABEL: Record<string, string> = {
-  PENDING_ENTRY: 'Entry pending',
-  OPEN: 'Open',
-  PARTIALLY_CLOSED: 'Partially closed',
-  AMBIGUOUS_HALTED: 'Ambiguous bar — halted',
-  CLOSED: 'Closed',
-  CANCELLED: 'Cancelled',
-  REJECTED: 'Reddedildi',
-};
-
-export const DIRECTION_LABEL: Record<string, string> = {
-  LONG: 'Long',
-  SHORT: 'Short',
-};
-
-export const STATUS_LABEL: Record<MetricStatus, string> = {
-  AVAILABLE: 'Calculated',
-  UNAVAILABLE: 'Cannot be calculated',
-  PARTIAL_COVERAGE: 'Partial coverage',
-  NOT_IMPLEMENTED: 'Not in this data model',
-};
-
-/** The server's exact decimal string, or the word for "not applicable". */
-export function metricText(metric: MetricDto): string {
-  return metric.status === 'AVAILABLE' && metric.value !== null ? metric.value : MISSING;
+/** A metric status in words. */
+export function statusLabel(
+  status: MetricStatus,
+  m: PerformanceMessages = perfMessages.en,
+): string {
+  return m.status[status];
 }
 
 /**
- * A percentage the server computed, in English form (33.3333%). The digits are
- * the server's own: the interface never rounds or recomputes a financial value.
+ * The server's exact decimal string, in the reader's separators, or the
+ * missing-value dash. The digits are the server's own.
+ */
+export function metricText(metric: MetricDto): string {
+  return metric.status === 'AVAILABLE' && metric.value !== null
+    ? formatDecimal(metric.value)
+    : MISSING;
+}
+
+/**
+ * A percentage the server computed, shown with the display policy's precision
+ * (33.3%, not 33.3333%). Rounding here is display only; the exact value is
+ * offered beside it by the caller, and nothing is recomputed.
  */
 export function percentText(metric: MetricDto): string {
-  return metric.status === 'AVAILABLE' && metric.value !== null ? `${metric.value}%` : MISSING;
+  return metric.status === 'AVAILABLE' && metric.value !== null
+    ? formatValue(metric.value, 'percentage')
+    : MISSING;
+}
+
+/** The exact percentage behind a rounded one, for a tooltip. */
+export function percentExact(
+  metric: MetricDto,
+  m: PerformanceMessages = perfMessages.en,
+): string | undefined {
+  return metric.status === 'AVAILABLE' && metric.value !== null
+    ? m.exactPercent(formatDecimal(metric.value))
+    : undefined;
 }
 
 /** Why a metric has no value. Always the server's sentence, never invented here. */
@@ -74,39 +78,45 @@ export interface StreakSentence {
 }
 
 /** "Currently on a 3-trade winning streak" - from the server's own counts. */
-export function streakSentence(dto: PerformanceDto): StreakSentence {
+export function streakSentence(
+  dto: PerformanceDto,
+  m: PerformanceMessages = perfMessages.en,
+): StreakSentence {
   const { current_kind: kind, current_length: length } = dto.streaks;
   if (kind === null || length === 0) {
-    return { text: 'There is no active streak.', kind: null };
+    return { text: m.streak.none, kind: null };
   }
-  const word = kind === 'WIN' ? 'winning' : 'losing';
-  return { text: `Currently on a ${length}-trade ${word} streak.`, kind };
+  return { text: kind === 'WIN' ? m.streak.winning(length) : m.streak.losing(length), kind };
 }
 
 /** The one-line summary of what the numbers are about. */
-export function coverageSentence(dto: PerformanceDto): string {
+export function coverageSentence(
+  dto: PerformanceDto,
+  m: PerformanceMessages = perfMessages.en,
+): string {
   const { covered, total } = dto.fee_coverage;
-  if (total === 0) return 'No completed trades yet.';
-  if (covered === total) {
-    return `Fees were modelled for all ${total} completed trades; results are net.`;
-  }
-  if (covered === 0) {
-    return `Fees were not modelled for the ${total} completed trades; results are gross and the net is unknown.`;
-  }
-  return `Fees were modelled for ${covered} of ${total} completed trades; the net total is unknown for this selection.`;
+  const o = m.overview;
+  if (total === 0) return o.coverageNone;
+  if (covered === total) return o.coverageAll(total);
+  if (covered === 0) return o.coverageNoFees(total);
+  return o.coverageSome(covered, total);
 }
 
-/** An ISO market timestamp in English (en-GB: 16 Apr 2025 09:00), labelled UTC like the rest of the app. */
+/**
+ * Kept for callers outside this area: an ISO market timestamp in the active
+ * language, labelled UTC. Screens use `formatTimestamp` directly.
+ */
 export function formatMarketTime(iso: string | null): string {
   if (iso === null) return MISSING;
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
-  return `${parsed.toLocaleDateString('en-GB', {
+  const tag = INTL_TAG[activeLocale()];
+  return `${parsed.toLocaleDateString(tag, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
-  })} ${parsed.toLocaleTimeString('en-GB', {
+  })} ${parsed.toLocaleTimeString(tag, {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: 'UTC',
@@ -130,27 +140,8 @@ export interface TimelineRow {
 export function timelineRows(dto: PerformanceDto): TimelineRow[] {
   return dto.timeline.map((point) => ({
     positionId: point.position_id,
-    when: formatMarketTime(point.terminal_time),
+    when: formatTimestamp(point.terminal_time),
     amount: point.amount,
     cumulative: point.cumulative,
   }));
-}
-
-/** The plot points for the sparkline, scaled to the box - never new financial data. */
-export function sparklinePoints(dto: PerformanceDto, width: number, height: number): string {
-  const values = dto.timeline.map((point) => Number(point.cumulative));
-  if (values.length === 0) return '';
-  const highest = Math.max(...values, 0);
-  const lowest = Math.min(...values, 0);
-  const span = highest - lowest || 1;
-  const step = values.length > 1 ? width / (values.length - 1) : 0;
-  // Integer geometry: these are pixel coordinates for a decorative line, and
-  // number formatting belongs to the formatting module, not here.
-  return values
-    .map((value, index) => {
-      const x = Math.round(values.length > 1 ? index * step : width / 2);
-      const y = Math.round(height - ((value - lowest) / span) * height);
-      return `${x},${y}`;
-    })
-    .join(' ');
 }

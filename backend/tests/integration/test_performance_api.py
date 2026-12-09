@@ -137,6 +137,9 @@ class TestPerformanceOverHttp:
                 "terminal_time": "2026-03-02T12:00:00+00:00",
                 "amount": "40.00",
                 "cumulative": "40.00",
+                # Additive: the domain's drawdown from the running peak. One
+                # winning trade is its own peak, so the drawdown is zero.
+                "drawdown": "0.00",
             }
         ]
 

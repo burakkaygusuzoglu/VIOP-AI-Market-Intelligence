@@ -1,6 +1,5 @@
 import { SyntheticDemoBadge } from '../components/ResearchDemo';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { ApiError } from '../api/client';
 import {
   abandonBacktestRun,
   createBacktestRun,
@@ -25,20 +24,27 @@ import {
   type StrategyDto,
 } from '../api/backtest';
 import { PerformanceOverview } from '../components/PerformanceOverview';
-import { formatTimestamp } from '../format/display';
+import { ServerText } from '../components/ServerText';
+import { useDeployment } from '../components/deploymentContext';
+import { formatDecimal, formatTimestamp, MISSING_DISPLAY } from '../format/display';
+import { parseLocalizedDecimal } from '../format/input';
+import { useT } from '../i18n';
 import type { ExperienceMode } from './AnalysisWorkspace';
+import { labelOf, parameterLabel, parameterValue, simulationValue } from './researchLabels';
+import { ErrorNotice, Pager, TechFacts } from './researchShared';
 import '../components/Backtest.css';
 
 /**
- * The backtesting workspace (Phase 12 Part 2A). Simulation only.
+ * The backtesting workspace. Simulation only.
  *
  * ## Nothing on this screen is calculated here
  *
- * Every figure rendered below arrived as a string from an endpoint that got it
- * from Phase 9 or Phase 10. There is no arithmetic in this file - no sum, no
- * ratio, no percentage, no net from a gross. A metric the backend reports as
- * unavailable is shown as unavailable, with its reason, and an unmodelled fee
- * produces no net figure at all rather than one equal to the gross.
+ * Every figure rendered below arrived as a string from an endpoint. There is
+ * no arithmetic on money in this file - no sum, no ratio, no percentage, no
+ * net from a gross. A metric the backend reports as unavailable is shown as
+ * unavailable, with its reason, and an unmodelled fee produces no net figure
+ * at all rather than one equal to the gross. Numbers are only re-written in
+ * the reader's number format; their digits are the server's.
  *
  * ## A run's status is the only thing that says a result is final
  *
@@ -51,14 +57,19 @@ import '../components/Backtest.css';
  *
  * Selecting runs quickly puts several reads in flight. Each selection takes a
  * ticket and an `AbortController`: starting a read aborts the previous one, and
- * a response is written to state only if its ticket is still the newest. This
- * is the same rule the analysis and replay screens follow.
+ * a response is written to state only if its ticket is still the newest.
  *
  * ## What the strategy form does not offer
  *
  * The reference strategy's parameters are pinned in code. The catalogue says
  * so, and the form renders them read-only rather than as inputs the backend
  * would ignore. There is no optimiser, no parameter sweep and no ranking.
+ *
+ * ## A deployment that cannot price a trade offers no run
+ *
+ * When the capability says simulated trades cannot be priced, every run would
+ * be refused. The form is therefore not offered; the reason and the working
+ * alternatives are, and the server's code stays under technical details.
  */
 
 export interface BacktestScreenProps {
@@ -67,39 +78,24 @@ export interface BacktestScreenProps {
 
 type Tab = 'configure' | 'history' | 'results' | 'trace' | 'positions';
 
-const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
-  { id: 'configure', label: 'Configure' },
-  { id: 'history', label: 'History' },
-  { id: 'results', label: 'Results' },
-  { id: 'trace', label: 'Decision trace' },
-  { id: 'positions', label: 'Positions' },
-];
-
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: 'Pending',
-  RUNNING: 'Running',
-  COMPLETED: 'Completed',
-  FAILED: 'Failed',
-};
-
-const OUTCOME_LABEL: Record<string, string> = {
-  NO_SIGNAL: 'No signal',
-  WAIT: 'Wait',
-  ENTERED: 'Position opened',
-  REFUSED_BY_RISK: 'Refused by risk',
-  REFUSED_BY_ENGINE: 'Refused by the engine',
-  EXIT_REQUESTED: 'Exit requested',
-  HOLDING: 'Position held',
-};
+const TABS: readonly Tab[] = ['configure', 'history', 'results', 'trace', 'positions'];
 
 const TRACE_PAGE = 25;
 const POSITION_PAGE = 25;
+const RUN_PAGE = 20;
 
 function newKey(): string {
   return `bt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** A count from the server in the reader's number format. */
+function count(value: number): string {
+  return formatDecimal(String(value));
+}
+
 export function BacktestScreen({ mode }: BacktestScreenProps) {
+  const t = useT();
+  const b = t.backtest;
   const pro = mode === 'PRO';
   const formId = useId();
 
@@ -108,6 +104,8 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
   const [strategies, setStrategies] = useState<readonly StrategyDto[]>([]);
   const [datasets, setDatasets] = useState<readonly BacktestDatasetDto[]>([]);
   const [runs, setRuns] = useState<readonly BacktestRunSummaryDto[]>([]);
+  const [runTotal, setRunTotal] = useState(0);
+  const [runOffset, setRunOffset] = useState(0);
 
   const [datasetId, setDatasetId] = useState('');
   const [driver, setDriver] = useState('5M');
@@ -130,8 +128,10 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
   const [events, setEvents] = useState<BacktestEventListDto | null>(null);
 
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [inputError, setInputError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<'created' | 'abandoned' | null>(null);
 
   const ticket = useRef(0);
   const inFlight = useRef<AbortController | null>(null);
@@ -140,7 +140,7 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
 
   const report = useCallback((cause: unknown) => {
     if (cause instanceof DOMException && cause.name === 'AbortError') return;
-    setError(cause instanceof ApiError ? cause.message : 'An unexpected error occurred.');
+    setError(cause);
   }, []);
 
   useEffect(() => {
@@ -151,12 +151,13 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
           readCapability(controller.signal),
           listStrategies(controller.signal),
           listDatasets(25, controller.signal),
-          listBacktestRuns(20, controller.signal),
+          listBacktestRuns(RUN_PAGE, controller.signal),
         ]);
         setCapability(caps);
         setStrategies(catalogue.strategies);
         setDatasets(available.items);
         setRuns(history.items);
+        setRunTotal(history.total);
         const [first] = available.items;
         if (first !== undefined) {
           setDatasetId(first.dataset_id);
@@ -170,6 +171,21 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
     })();
     return () => controller.abort();
   }, [report]);
+
+  /** One page of run history. The server pages it; nothing is merged here. */
+  const loadRuns = useCallback(
+    async (offset: number) => {
+      try {
+        const page = await listBacktestRuns(RUN_PAGE, undefined, offset);
+        setRuns(page.items);
+        setRunTotal(page.total);
+        setRunOffset(offset);
+      } catch (cause) {
+        report(cause);
+      }
+    },
+    [report],
+  );
 
   /** Load one run's detail, discarding anything a newer selection supersedes. */
   const select = useCallback(
@@ -217,9 +233,35 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
   const submit = useCallback(
     async (event: React.FormEvent) => {
       event.preventDefault();
-      setBusy(true);
       setError(null);
       setNotice(null);
+      setInputError(null);
+
+      // What a person typed, read in their number format and sent canonical.
+      const amounts: [string, string, string | null][] = [
+        [b.form.equity, equity, parseLocalizedDecimal(equity)],
+        [b.form.risk, fixedRisk, parseLocalizedDecimal(fixedRisk)],
+      ];
+      if (slippageMode === 'FIXED_POINTS') {
+        amounts.push([
+          b.form.slippagePoints,
+          slippagePoints,
+          parseLocalizedDecimal(slippagePoints),
+        ]);
+      }
+      if (feeMode === 'USER_DEFINED_PER_UNIT') {
+        amounts.push([b.form.feePerUnit, feePerUnit, parseLocalizedDecimal(feePerUnit)]);
+      }
+      const invalid = amounts.find(([, , parsed]) => parsed === null);
+      if (invalid !== undefined) {
+        setInputError(b.form.invalidAmount(invalid[0]));
+        return;
+      }
+      const [, , equityValue] = amounts[0] ?? [];
+      const [, , riskValue] = amounts[1] ?? [];
+
+      setBusy(true);
+      setSubmitting(true);
       const payload: CreateBacktestPayload = {
         dataset_id: datasetId,
         driver_timeframe: driver,
@@ -227,30 +269,36 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
         end: new Date(end).toISOString(),
         strategy_id: strategy?.identifier ?? '',
         strategy_version: strategy?.version ?? '',
-        account: { equity, used_margin: '0' },
-        risk: { mode: 'FIXED', fixed_risk: fixedRisk },
+        account: { equity: equityValue ?? equity, used_margin: '0' },
+        risk: { mode: 'FIXED', fixed_risk: riskValue ?? fixedRisk },
         simulation: {
           same_bar: sameBar,
           slippage_mode: slippageMode,
-          slippage_points: slippageMode === 'FIXED_POINTS' ? slippagePoints : null,
+          slippage_points:
+            slippageMode === 'FIXED_POINTS' ? parseLocalizedDecimal(slippagePoints) : null,
           fee_mode: feeMode,
-          fee_per_unit: feeMode === 'USER_DEFINED_PER_UNIT' ? feePerUnit : null,
+          fee_per_unit:
+            feeMode === 'USER_DEFINED_PER_UNIT' ? parseLocalizedDecimal(feePerUnit) : null,
         },
       };
       try {
         const created = await createBacktestRun(payload, newKey());
         setRun(created);
-        setNotice(`Run ${created.run_id} created.`);
-        const history = await listBacktestRuns(20);
+        setNotice('created');
+        const history = await listBacktestRuns(RUN_PAGE);
         setRuns(history.items);
+        setRunTotal(history.total);
+        setRunOffset(0);
         await select(created.run_id);
       } catch (cause) {
         report(cause);
       } finally {
         setBusy(false);
+        setSubmitting(false);
       }
     },
     [
+      b.form,
       datasetId,
       driver,
       start,
@@ -275,7 +323,7 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
     try {
       const updated = await abandonBacktestRun(run.run_id);
       setRun(updated);
-      setNotice('The interrupted run was closed. Retrying opens a new run.');
+      setNotice('abandoned');
     } catch (cause) {
       report(cause);
     } finally {
@@ -314,48 +362,32 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
   return (
     <section className="backtest" aria-labelledby="backtest-heading">
       <header className="backtest__header">
-        <h2 id="backtest-heading">Backtesting</h2>
-        <p className="backtest__lede">
-          Fixed strategy rules are run step by step over historical data. Entries and exits are{' '}
-          <strong>simulated</strong>; no order is ever sent. Past results do not guarantee future
-          returns.
-        </p>
+        <h2 id="backtest-heading">{b.title}</h2>
+        <p className="backtest__lede">{b.lede}</p>
       </header>
 
       {mode === 'BEGINNER' ? <BeginnerNotes /> : null}
 
-      {blocked ? (
-        <div className="backtest__banner backtest__banner--blocked" role="status">
-          <strong>Financial testing is currently unavailable.</strong>
-          <p>{capability?.reason}</p>
-          {pro && capability?.refusal_code ? <code>{capability.refusal_code}</code> : null}
-        </div>
-      ) : null}
+      {blocked && capability !== null ? <BlockedNotice capability={capability} pro={pro} /> : null}
 
-      {/* When pricing IS possible, say on what basis - in the Research Demo the
-          server's sentence names the TEST_FIXTURE metadata and that results
-          are not market evidence. Never left implicit. */}
       {capability !== null && capability.financial_execution_available ? (
-        <div className="backtest__banner backtest__banner--pending" role="note">
-          <strong>Pricing basis for simulated trades</strong>
-          <p>{capability.reason}</p>
-        </div>
+        <PricingBasis capability={capability} />
       ) : null}
 
-      <nav className="backtest__tabs" aria-label="Backtesting sections">
+      <nav className="backtest__tabs" aria-label={b.tabsLabel}>
         <ul role="tablist">
           {TABS.map((item) => (
-            <li key={item.id} role="presentation">
+            <li key={item} role="presentation">
               <button
                 type="button"
                 role="tab"
-                id={`${formId}-tab-${item.id}`}
-                aria-selected={tab === item.id}
-                aria-controls={`${formId}-panel-${item.id}`}
-                className={tab === item.id ? 'is-active' : undefined}
-                onClick={() => setTab(item.id)}
+                id={`${formId}-tab-${item}`}
+                aria-selected={tab === item}
+                aria-controls={`${formId}-panel-${item}`}
+                className={tab === item ? 'is-active' : undefined}
+                onClick={() => setTab(item)}
               >
-                {item.label}
+                {b.tabs[item]}
               </button>
             </li>
           ))}
@@ -363,14 +395,18 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
       </nav>
 
       <div aria-live="polite" className="backtest__announce">
-        {busy ? 'Loading…' : null}
-        {notice}
+        {submitting ? (
+          <span className="research-progress">
+            {/* Indeterminate on purpose: the server reports no progress, so none is invented. */}
+            <progress aria-label={b.form.running} />
+            {b.form.running}
+          </span>
+        ) : busy ? (
+          t.common.loading
+        ) : null}
+        {notice !== null ? b.notices[notice] : null}
       </div>
-      {error !== null ? (
-        <p className="backtest__error" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error !== null ? <ErrorNotice error={error} className="backtest__error" /> : null}
 
       <div
         role="tabpanel"
@@ -378,149 +414,196 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
         aria-labelledby={`${formId}-tab-${tab}`}
         className="backtest__panel"
       >
-        {tab === 'configure' ? (
+        {tab === 'configure' && blocked ? (
+          <div className="backtest__form">
+            {strategy !== null ? (
+              <>
+                <p className="backtest__hint">{b.blocked.strategyIntro}</p>
+                <StrategyCard strategy={strategy} pro={pro} />
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        {tab === 'configure' && !blocked ? (
           <form className="backtest__form" onSubmit={submit}>
-            <fieldset disabled={busy || blocked}>
-              <legend>Data and window</legend>
-              <label htmlFor={`${formId}-dataset`}>Historical dataset</label>
-              <select
-                id={`${formId}-dataset`}
-                value={datasetId}
-                onChange={(event) => setDatasetId(event.target.value)}
-              >
-                {datasets.map((item) => (
-                  <option key={item.dataset_id} value={item.dataset_id}>
-                    {item.symbol} — {item.total_rows} candles
-                  </option>
-                ))}
-              </select>
-              {datasets.length === 0 ? (
-                <p className="backtest__empty">
-                  No stored historical dataset. Upload data on the Market Replay screen first.
-                </p>
-              ) : null}
+            <fieldset disabled={busy}>
+              <legend>{b.form.dataLegend}</legend>
+              <div className="backtest__field">
+                <label htmlFor={`${formId}-dataset`}>{b.form.dataset}</label>
+                <select
+                  id={`${formId}-dataset`}
+                  value={datasetId}
+                  onChange={(event) => setDatasetId(event.target.value)}
+                >
+                  {datasets.map((item) => (
+                    <option key={item.dataset_id} value={item.dataset_id}>
+                      {b.form.datasetOption(item.symbol, count(item.total_rows))}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {datasets.length === 0 ? <p className="backtest__empty">{b.form.noDataset}</p> : null}
 
-              <label htmlFor={`${formId}-driver`}>Driver timeframe</label>
-              <select
-                id={`${formId}-driver`}
-                value={driver}
-                onChange={(event) => setDriver(event.target.value)}
-              >
-                {['5M', '15M', '1H', '1D'].map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+              <div className="backtest__field">
+                <label htmlFor={`${formId}-driver`}>{b.form.driver}</label>
+                <select
+                  id={`${formId}-driver`}
+                  value={driver}
+                  onChange={(event) => setDriver(event.target.value)}
+                >
+                  {['5M', '15M', '1H', '1D'].map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-              <label htmlFor={`${formId}-start`}>Start</label>
-              <input
-                id={`${formId}-start`}
-                type="datetime-local"
-                value={start}
-                onChange={(event) => setStart(event.target.value)}
-                required
-              />
+              <div className="backtest__field">
+                <label htmlFor={`${formId}-start`}>{b.form.start}</label>
+                <input
+                  id={`${formId}-start`}
+                  type="datetime-local"
+                  value={start}
+                  onChange={(event) => setStart(event.target.value)}
+                  required
+                />
+              </div>
 
-              <label htmlFor={`${formId}-end`}>End</label>
-              <input
-                id={`${formId}-end`}
-                type="datetime-local"
-                value={end}
-                onChange={(event) => setEnd(event.target.value)}
-                required
-              />
+              <div className="backtest__field">
+                <label htmlFor={`${formId}-end`}>{b.form.end}</label>
+                <input
+                  id={`${formId}-end`}
+                  type="datetime-local"
+                  value={end}
+                  onChange={(event) => setEnd(event.target.value)}
+                  required
+                />
+              </div>
             </fieldset>
 
             {strategy !== null ? <StrategyCard strategy={strategy} pro={pro} /> : null}
 
-            <fieldset disabled={busy || blocked}>
-              <legend>Account and risk</legend>
-              <label htmlFor={`${formId}-equity`}>Account size</label>
-              <input
-                id={`${formId}-equity`}
-                inputMode="decimal"
-                value={equity}
-                onChange={(event) => setEquity(event.target.value)}
-                required
-              />
-              <label htmlFor={`${formId}-risk`}>Risk per trade</label>
-              <input
-                id={`${formId}-risk`}
-                inputMode="decimal"
-                value={fixedRisk}
-                onChange={(event) => setFixedRisk(event.target.value)}
-                required
-              />
+            <fieldset disabled={busy}>
+              <legend>{b.form.accountLegend}</legend>
+              <div className="backtest__field">
+                <label htmlFor={`${formId}-equity`}>{b.form.equity}</label>
+                <input
+                  id={`${formId}-equity`}
+                  inputMode="decimal"
+                  value={equity}
+                  onChange={(event) => setEquity(event.target.value)}
+                  required
+                />
+              </div>
+              <div className="backtest__field">
+                <label htmlFor={`${formId}-risk`}>{b.form.risk}</label>
+                <input
+                  id={`${formId}-risk`}
+                  inputMode="decimal"
+                  value={fixedRisk}
+                  onChange={(event) => setFixedRisk(event.target.value)}
+                  required
+                />
+              </div>
             </fieldset>
 
-            <fieldset disabled={busy || blocked}>
-              <legend>Simulation assumptions</legend>
-              <label htmlFor={`${formId}-samebar`}>Stop and target in the same candle</label>
-              <select
-                id={`${formId}-samebar`}
-                value={sameBar}
-                onChange={(event) => setSameBar(event.target.value)}
-              >
-                <option value="STOP_FIRST">Assume the stop first (pessimistic)</option>
-                <option value="HALT">No decision; the position is halted</option>
-              </select>
+            <fieldset disabled={busy}>
+              <legend>{b.form.assumptionsLegend}</legend>
+              <div className="backtest__field">
+                <label htmlFor={`${formId}-samebar`}>{b.form.sameBar}</label>
+                <select
+                  id={`${formId}-samebar`}
+                  value={sameBar}
+                  onChange={(event) => setSameBar(event.target.value)}
+                >
+                  <option value="STOP_FIRST">{b.form.sameBarStopFirst}</option>
+                  <option value="HALT">{b.form.sameBarHalt}</option>
+                </select>
+              </div>
 
-              <label htmlFor={`${formId}-slippage`}>Slippage</label>
-              <select
-                id={`${formId}-slippage`}
-                value={slippageMode}
-                onChange={(event) => setSlippageMode(event.target.value)}
-              >
-                <option value="ZERO">Not modelled</option>
-                <option value="FIXED_POINTS">Fixed points</option>
-              </select>
+              <div className="backtest__field">
+                <label htmlFor={`${formId}-slippage`}>{b.form.slippage}</label>
+                <select
+                  id={`${formId}-slippage`}
+                  value={slippageMode}
+                  onChange={(event) => setSlippageMode(event.target.value)}
+                >
+                  <option value="ZERO">{b.form.slippageZero}</option>
+                  <option value="FIXED_POINTS">{b.form.slippageFixed}</option>
+                </select>
+              </div>
               {slippageMode === 'FIXED_POINTS' ? (
-                <>
-                  <label htmlFor={`${formId}-slippage-points`}>Slippage (points)</label>
+                <div className="backtest__field">
+                  <label htmlFor={`${formId}-slippage-points`}>{b.form.slippagePoints}</label>
                   <input
                     id={`${formId}-slippage-points`}
                     inputMode="decimal"
                     value={slippagePoints}
                     onChange={(event) => setSlippagePoints(event.target.value)}
                   />
-                </>
+                </div>
               ) : null}
 
-              <label htmlFor={`${formId}-fee`}>Fees</label>
-              <select
-                id={`${formId}-fee`}
-                value={feeMode}
-                onChange={(event) => setFeeMode(event.target.value)}
-              >
-                <option value="NOT_MODELLED">Not modelled</option>
-                <option value="USER_DEFINED_PER_UNIT">Per unit, user-defined</option>
-              </select>
+              <div className="backtest__field">
+                <label htmlFor={`${formId}-fee`}>{b.form.fees}</label>
+                <select
+                  id={`${formId}-fee`}
+                  value={feeMode}
+                  onChange={(event) => setFeeMode(event.target.value)}
+                >
+                  <option value="NOT_MODELLED">{b.form.feesNone}</option>
+                  <option value="USER_DEFINED_PER_UNIT">{b.form.feesPerUnit}</option>
+                </select>
+              </div>
               {feeMode === 'USER_DEFINED_PER_UNIT' ? (
-                <>
-                  <label htmlFor={`${formId}-fee-per-unit`}>Fee per unit</label>
+                <div className="backtest__field">
+                  <label htmlFor={`${formId}-fee-per-unit`}>{b.form.feePerUnit}</label>
                   <input
                     id={`${formId}-fee-per-unit`}
                     inputMode="decimal"
                     value={feePerUnit}
                     onChange={(event) => setFeePerUnit(event.target.value)}
                   />
-                </>
+                </div>
               ) : (
                 <p className="backtest__hint">
-                  When fees are not modelled, <strong>no net result is reported at all</strong>. An
-                  unknown cost is not a zero cost.
+                  {b.form.feeHintBefore}
+                  <strong>{b.form.feeHintStrong}</strong>
+                  {b.form.feeHintAfter}
                 </p>
               )}
             </fieldset>
 
-            <button type="submit" disabled={busy || blocked || datasets.length === 0}>
-              Run backtest
-            </button>
+            {inputError !== null ? (
+              <p className="backtest__error" role="alert">
+                {inputError}
+              </p>
+            ) : null}
+
+            <div className="backtest__actions">
+              <button
+                type="submit"
+                className="backtest__run"
+                disabled={busy || datasets.length === 0 || capability === null}
+              >
+                {b.form.submit}
+              </button>
+            </div>
           </form>
         ) : null}
 
-        {tab === 'history' ? <RunHistory runs={runs} onSelect={select} pro={pro} /> : null}
+        {tab === 'history' ? (
+          <RunHistory
+            runs={runs}
+            total={runTotal}
+            offset={runOffset}
+            onPage={(offset) => void loadRuns(offset)}
+            onSelect={select}
+            pro={pro}
+          />
+        ) : null}
 
         {tab === 'results' ? (
           <Results run={run} performance={performance} pro={pro} onAbandon={abandon} busy={busy} />
@@ -551,119 +634,238 @@ export function BacktestScreen({ mode }: BacktestScreenProps) {
 }
 
 function BeginnerNotes() {
+  const n = useT().backtest.beginner;
   return (
-    <aside className="backtest__beginner" aria-label="How to read this">
-      <h3>What does this screen do?</h3>
+    <aside className="backtest__beginner" aria-label={n.label}>
+      <h3>{n.heading}</h3>
       <ul>
-        <li>Fixed rules are run step by step over historical candle data.</li>
-        <li>Decisions come from pre-written rules, not from AI.</li>
-        <li>Buys and sells are simulated; no real order is created.</li>
+        <li>{n.rules}</li>
+        <li>{n.notAi}</li>
+        <li>{n.simulated}</li>
         <li>
-          Past results <strong>do not guarantee</strong> future returns.
+          <strong>{n.noGuarantee}</strong>
         </li>
-        <li>
-          Money cannot be calculated until contract metadata (multiplier, tick, margin) is verified;
-          that is why a backtest can be refused.
-        </li>
-        <li>If fees are unknown, the net result is never shown as zero; it is not shown at all.</li>
+        <li>{n.metadata}</li>
+        <li>{n.fees}</li>
       </ul>
     </aside>
   );
 }
 
+/**
+ * Why no run can be made here, and what works instead. The server's own
+ * sentence and code stay available under technical details.
+ */
+function BlockedNotice({ capability, pro }: { capability: CapabilityDto; pro: boolean }) {
+  const t = useT();
+  const n = t.backtest.blocked;
+  const metadata = capability.refusal_code === 'PRODUCT_METADATA_UNAVAILABLE';
+  return (
+    <div className="backtest__banner backtest__banner--blocked" role="status">
+      <strong>{n.title}</strong>
+      <p>{metadata ? n.metadata : n.generic}</p>
+      {metadata ? <p>{n.expected}</p> : <ServerText text={capability.reason} as="p" />}
+      <p className="backtest__next-heading">{n.nextHeading}</p>
+      <ul className="backtest__next">
+        <li>{n.nextReplay}</li>
+        <li>{n.nextDemo}</li>
+      </ul>
+      <details className="research-details">
+        <summary>{t.common.technicalDetails}</summary>
+        <ServerText text={capability.reason} as="p" />
+        {pro && capability.refusal_code ? <code>{capability.refusal_code}</code> : null}
+      </details>
+    </div>
+  );
+}
+
+/**
+ * On what basis simulated trades are priced. In the Research Demo the
+ * server's sentence names the invented TEST_FIXTURE metadata and that results
+ * are not market evidence - never left implicit.
+ */
+function PricingBasis({ capability }: { capability: CapabilityDto }) {
+  const b = useT().backtest;
+  const deployment = useDeployment();
+  return (
+    <div className="backtest__banner backtest__banner--pending" role="note">
+      <strong>{b.pricing.title}</strong>
+      {deployment.kind === 'demo' ? <p>{b.pricing.demo}</p> : null}
+      <ServerText text={capability.reason} as="p" note />
+    </div>
+  );
+}
+
 function StrategyCard({ strategy, pro }: { strategy: StrategyDto; pro: boolean }) {
+  const t = useT();
+  const s = t.backtest.strategy;
   return (
     <section className="backtest__strategy" aria-labelledby="backtest-strategy-heading">
-      <h3 id="backtest-strategy-heading">Strategy</h3>
-      <p>{strategy.summary}</p>
-      <dl>
-        <dt>Warm-up</dt>
-        <dd>{strategy.warm_up_bars} candles</dd>
-        <dt>Direction</dt>
-        <dd>{strategy.directions.join(', ')}</dd>
-        <dt>Position policy</dt>
-        <dd>{strategy.exposure}</dd>
-        <dt>Stop</dt>
-        <dd>{strategy.stop_model}</dd>
-        <dt>Target</dt>
-        <dd>{strategy.target_model}</dd>
-        <dt>Entry timing</dt>
-        <dd>{strategy.entry_timing}</dd>
+      <h3 id="backtest-strategy-heading">{s.heading}</h3>
+      <ServerText text={strategy.summary} as="p" />
+      <dl className="research-facts backtest__facts">
+        <div className="research-facts__row">
+          <dt>{s.warmUp}</dt>
+          <dd>{s.warmUpValue(count(strategy.warm_up_bars))}</dd>
+        </div>
+        <div className="research-facts__row">
+          <dt>{s.direction}</dt>
+          <dd>
+            {strategy.directions
+              .map((item) => (item === 'LONG' ? t.common.long : t.common.short))
+              .join(', ')}
+          </dd>
+        </div>
+        <div className="research-facts__row">
+          <dt>{s.positionPolicy}</dt>
+          <ServerText text={strategy.exposure} as="dd" />
+        </div>
+        <div className="research-facts__row">
+          <dt>{s.stop}</dt>
+          <ServerText text={strategy.stop_model} as="dd" />
+        </div>
+        <div className="research-facts__row">
+          <dt>{s.target}</dt>
+          <ServerText text={strategy.target_model} as="dd" />
+        </div>
+        <div className="research-facts__row">
+          <dt>{s.entryTiming}</dt>
+          <ServerText text={strategy.entry_timing} as="dd" />
+        </div>
         {pro ? (
-          <>
-            <dt>Identifier</dt>
+          <div className="research-facts__row">
+            <dt>{s.identifier}</dt>
             <dd>
-              {strategy.identifier} v{strategy.version}
+              <code>
+                {strategy.identifier} v{strategy.version}
+              </code>
             </dd>
-          </>
+          </div>
         ) : null}
       </dl>
-      <p className="backtest__hint">
-        Parameters are fixed in code and cannot be changed from this screen.
-      </p>
-      <ul className="backtest__params">
+      <h4 className="backtest__subheading">{s.parameters}</h4>
+      <p className="backtest__hint">{s.fixedHint}</p>
+      <dl className="research-facts backtest__params">
         {strategy.parameters.map((item) => (
-          <li key={item.name}>
-            <span>{item.name}</span>
-            <output>{item.value}</output>
-            {item.configurable ? null : <span className="backtest__pin">sabit</span>}
-          </li>
+          <div key={item.name} className="research-facts__row">
+            <dt>
+              {parameterLabel(t, item.name)}
+              {pro ? (
+                <>
+                  {' '}
+                  <code className="backtest__raw-key">{item.name}</code>
+                </>
+              ) : null}
+            </dt>
+            <dd>
+              <output>{parameterValue(t, item.value)}</output>
+              {item.configurable ? null : (
+                <span className="backtest__pin" title={s.fixedTitle}>
+                  {s.fixed}
+                </span>
+              )}
+            </dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     </section>
   );
 }
 
 function RunHistory({
   runs,
+  total,
+  offset,
+  onPage,
   onSelect,
   pro,
 }: {
   runs: readonly BacktestRunSummaryDto[];
+  total: number;
+  offset: number;
+  onPage: (offset: number) => void;
   onSelect: (runId: string) => void;
   pro: boolean;
 }) {
-  if (runs.length === 0) {
-    return <p className="backtest__empty">No backtest has been run yet.</p>;
+  const t = useT();
+  const h = t.backtest.history;
+  if (runs.length === 0 && offset === 0) {
+    return (
+      <div>
+        <p className="backtest__empty">{h.empty}</p>
+        <p className="backtest__hint">{h.emptyNext}</p>
+      </div>
+    );
   }
   return (
-    <table className="backtest__table">
-      <caption>Backtests run</caption>
-      <thead>
-        <tr>
-          <th scope="col">Status</th>
-          <th scope="col">Symbol</th>
-          <th scope="col">Boundaries evaluated</th>
-          <th scope="col">Positions</th>
-          {pro ? <th scope="col">Configuration</th> : null}
-          <th scope="col"> </th>
-        </tr>
-      </thead>
-      <tbody>
-        {runs.map((item) => (
-          <tr key={item.run_id}>
-            <td>
-              <span className={`backtest__status backtest__status--${item.status.toLowerCase()}`}>
-                {STATUS_LABEL[item.status] ?? item.status}
-              </span>
-            </td>
-            <td>{item.symbol}</td>
-            <td>{item.boundaries_evaluated}</td>
-            <td>{item.position_count}</td>
-            {pro ? (
-              <td>
-                <code>{item.configuration}</code>
-              </td>
-            ) : null}
-            <td>
-              <button type="button" onClick={() => onSelect(item.run_id)}>
-                Open
-              </button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div>
+      <div className="backtest__table-wrap">
+        <table className="backtest__table">
+          <caption>{h.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{h.created}</th>
+              <th scope="col">{h.status}</th>
+              <th scope="col">{h.symbol}</th>
+              <th scope="col">{h.timeframe}</th>
+              <th scope="col" className="backtest__num">
+                {h.boundaries}
+              </th>
+              <th scope="col" className="backtest__num">
+                {h.positions}
+              </th>
+              {pro ? <th scope="col">{h.runId}</th> : null}
+              {pro ? <th scope="col">{h.configuration}</th> : null}
+              <th scope="col">
+                <span className="visually-hidden">{t.common.open}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {runs.map((item) => (
+              <tr key={item.run_id}>
+                <td>{formatTimestamp(item.created_at)}</td>
+                <td>
+                  <span
+                    className={`backtest__status backtest__status--${item.status.toLowerCase()}`}
+                  >
+                    {labelOf(t.backtest.status, item.status)}
+                  </span>
+                </td>
+                <td data-i18n-exempt>{item.symbol}</td>
+                <td>{item.driver_timeframe}</td>
+                <td className="backtest__num">{count(item.boundaries_evaluated)}</td>
+                <td className="backtest__num">{count(item.position_count)}</td>
+                {pro ? (
+                  <td>
+                    <code>{item.run_id}</code>
+                  </td>
+                ) : null}
+                {pro ? (
+                  <td>
+                    <code>{item.configuration}</code>
+                  </td>
+                ) : null}
+                <td>
+                  <button type="button" onClick={() => onSelect(item.run_id)}>
+                    {t.common.open}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {pro ? <p className="backtest__hint">{h.sameConfiguration}</p> : null}
+      <Pager
+        offset={offset}
+        pageSize={RUN_PAGE}
+        shown={runs.length}
+        total={total}
+        onPage={onPage}
+        label={h.caption}
+      />
+    </div>
   );
 }
 
@@ -680,111 +882,108 @@ function Results({
   onAbandon: () => void;
   busy: boolean;
 }) {
+  const t = useT();
+  const r = t.backtest.results;
   if (run === null) {
-    return <p className="backtest__empty">Select a backtest from History to view it.</p>;
+    return <p className="backtest__empty">{r.empty}</p>;
+  }
+
+  const failure =
+    run.failure_code !== null
+      ? (r.failureCode as Readonly<Record<string, string>>)[run.failure_code]
+      : undefined;
+
+  const facts: [string, React.ReactNode][] = [
+    [r.boundaries, count(run.totals.boundaries_evaluated)],
+    [r.decisions, count(run.totals.decision_count)],
+    [r.positions, count(run.totals.position_count)],
+    [
+      r.window,
+      `${formatTimestamp(run.configuration.interval_start)} — ${formatTimestamp(
+        run.configuration.interval_end,
+      )}`,
+    ],
+    [
+      r.strategy,
+      <code key="strategy">
+        {run.configuration.strategy_id} v{run.configuration.strategy_version}
+      </code>,
+    ],
+  ];
+  if (pro) {
+    facts.push(
+      [r.runId, <code key="run">{run.run_id}</code>],
+      [r.dataset, <code key="dataset">{run.configuration.dataset_id}</code>],
+      [r.runner, <code key="runner">{run.runner_version ?? r.unattributed}</code>],
+      [r.fingerprint, <code key="fingerprint">{run.configuration_fingerprint}</code>],
+      [r.digest, <code key="digest">{run.totals.result_digest ?? r.noDigest}</code>],
+    );
   }
 
   return (
     <div className="backtest__results">
       <header>
         <span className={`backtest__status backtest__status--${run.status.toLowerCase()}`}>
-          {STATUS_LABEL[run.status] ?? run.status}
+          {labelOf(t.backtest.status, run.status)}
         </span>
         <SyntheticDemoBadge />
-        <p>{run.provenance}</p>
+        <ServerText text={run.provenance} as="p" />
       </header>
 
       {run.current_runner ? null : (
         <div className="backtest__banner backtest__banner--pending" role="status">
-          <strong>Produced by an earlier backtest runner.</strong>
+          <strong>{r.earlierTitle}</strong>
           <p>
-            {run.runner_version === null
-              ? 'No known runner version reproduces this run.'
-              : `This run came from ${run.runner_version}.`}{' '}
-            Its decisions can differ from what this version computes. It is kept as it was recorded
-            and is not comparable with current runs.
+            {run.runner_version === null ? r.earlierUnknown : r.earlierFrom(run.runner_version)}{' '}
+            {r.earlierBody}
           </p>
         </div>
       )}
 
       {run.status === 'FAILED' ? (
         <div className="backtest__banner backtest__banner--failed" role="status">
-          <strong>This run did not complete.</strong>
-          <p>{run.failure_reason}</p>
+          <strong>{r.failedTitle}</strong>
+          {failure !== undefined ? <p>{failure}</p> : null}
+          {run.failure_reason !== null ? <ServerText text={run.failure_reason} as="p" /> : null}
           {pro && run.failure_code ? <code>{run.failure_code}</code> : null}
-          <p>There is no performance report — a failed run has no metrics; they are not zero.</p>
+          <p>{r.failedBody}</p>
         </div>
       ) : null}
 
       {run.status === 'PENDING' || run.status === 'RUNNING' ? (
         <div className="backtest__banner backtest__banner--pending" role="status">
-          <strong>This run may have been interrupted.</strong>
+          <strong>{r.pendingTitle}</strong>
           <p>
-            The configuration and counters are visible, but <strong>there is no result</strong>. You
-            can close an interrupted run and open a new one.
+            {r.pendingBefore}
+            <strong>{r.pendingStrong}</strong>
+            {r.pendingAfter}
           </p>
           <button type="button" onClick={onAbandon} disabled={busy}>
-            Close run
+            {r.closeRun}
           </button>
         </div>
       ) : null}
 
-      <dl className="backtest__totals">
-        <dt>Boundaries evaluated</dt>
-        <dd>{run.totals.boundaries_evaluated}</dd>
-        <dt>Decision records</dt>
-        <dd>{run.totals.decision_count}</dd>
-        <dt>Positions produced</dt>
-        <dd>{run.totals.position_count}</dd>
-        <dt>Window</dt>
-        <dd>
-          {formatTimestamp(run.configuration.interval_start)} —{' '}
-          {formatTimestamp(run.configuration.interval_end)}
-        </dd>
-        <dt>Strategy</dt>
-        <dd>
-          {run.configuration.strategy_id} v{run.configuration.strategy_version}
-        </dd>
-        {pro ? (
-          <>
-            <dt>Dataset</dt>
-            <dd>
-              <code>{run.configuration.dataset_id}</code>
-            </dd>
-            <dt>Runner</dt>
-            <dd>
-              <code>{run.runner_version ?? 'unattributed'}</code>
-            </dd>
-            <dt>Configuration fingerprint</dt>
-            <dd>
-              <code>{run.configuration_fingerprint}</code>
-            </dd>
-            <dt>Result digest</dt>
-            <dd>
-              <code>{run.totals.result_digest ?? 'none'}</code>
-            </dd>
-          </>
-        ) : null}
-      </dl>
+      <TechFacts rows={facts} className="research-facts backtest__totals" />
 
       {pro ? (
         <section aria-labelledby="backtest-assumptions">
-          <h3 id="backtest-assumptions">Simulation assumptions</h3>
-          <ul className="backtest__kv">
-            {Object.entries(run.configuration.simulation).map(([key, value]) => (
-              <li key={key}>
-                <span>{key}</span>
-                <output>{value}</output>
-              </li>
-            ))}
-          </ul>
+          <h3 id="backtest-assumptions">{r.assumptions}</h3>
+          <TechFacts
+            rows={Object.entries(run.configuration.simulation).map(([key, value]) => [
+              labelOf(t.backtest.simulation.key, key),
+              <>
+                {simulationValue(t, value)} <code className="backtest__raw-key">{key}</code>
+              </>,
+            ])}
+          />
         </section>
       ) : null}
 
       {run.results_are_final && performance !== null ? (
         <PerformanceOverview dto={performance.performance} mode={pro ? 'PRO' : 'BEGINNER'} />
       ) : (
-        <p className="backtest__empty">There is no final performance report for this run.</p>
+        <p className="backtest__empty">{r.noReport}</p>
       )}
     </div>
   );
@@ -801,57 +1000,62 @@ function Trace({
   onPage: (offset: number) => void;
   finalised: boolean;
 }) {
+  const t = useT();
+  const n = t.backtest.trace;
   if (!finalised) {
-    return <p className="backtest__empty">The decision trace is shown only for a completed run.</p>;
+    return <p className="backtest__empty">{n.onlyCompleted}</p>;
   }
   if (trace === null || trace.items.length === 0) {
-    return <p className="backtest__empty">No decision records.</p>;
+    return <p className="backtest__empty">{n.empty}</p>;
   }
   return (
     <div>
       <p className="backtest__hint">
-        Records {offset + 1}–{offset + trace.items.length} of {trace.total}. A refusal is not a
-        trade, and “no signal” is not an order.
+        {n.range(count(offset + 1), count(offset + trace.items.length), count(trace.total))}{' '}
+        {n.note}
       </p>
-      <table className="backtest__table">
-        <caption>Decision trace</caption>
-        <thead>
-          <tr>
-            <th scope="col">#</th>
-            <th scope="col">Market time</th>
-            <th scope="col">Outcome</th>
-            <th scope="col">Reason</th>
-            <th scope="col">Risk</th>
-          </tr>
-        </thead>
-        <tbody>
-          {trace.items.map((item) => (
-            <tr key={item.sequence}>
-              <td>{item.sequence}</td>
-              <td>{formatTimestamp(item.as_of)}</td>
-              <td>{OUTCOME_LABEL[item.outcome] ?? item.outcome}</td>
-              <td>{item.reason}</td>
-              <td>{item.risk_reason ?? '—'}</td>
+      <div className="backtest__table-wrap">
+        <table className="backtest__table">
+          <caption>{n.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{n.sequence}</th>
+              <th scope="col">{n.time}</th>
+              <th scope="col">{n.outcome}</th>
+              <th scope="col">{n.reason}</th>
+              <th scope="col">{n.risk}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="backtest__pager">
-        <button
-          type="button"
-          disabled={offset === 0}
-          onClick={() => onPage(Math.max(0, offset - TRACE_PAGE))}
-        >
-          Previous
-        </button>
-        <button
-          type="button"
-          disabled={offset + trace.items.length >= trace.total}
-          onClick={() => onPage(offset + TRACE_PAGE)}
-        >
-          Next
-        </button>
+          </thead>
+          <tbody>
+            {trace.items.map((item) => (
+              <tr key={item.sequence}>
+                <td>{item.sequence}</td>
+                <td>{formatTimestamp(item.as_of)}</td>
+                <td>{labelOf(t.backtest.outcome, item.outcome)}</td>
+                <td>
+                  <ServerText text={item.reason} />
+                </td>
+                <td>
+                  {item.risk_reason === null ? (
+                    MISSING_DISPLAY
+                  ) : (
+                    <ServerText text={item.risk_reason} />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+      <Pager
+        offset={offset}
+        pageSize={TRACE_PAGE}
+        shown={trace.items.length}
+        total={trace.total}
+        onPage={onPage}
+        label={n.pagination}
+        showCount={false}
+      />
     </div>
   );
 }
@@ -871,65 +1075,85 @@ function Positions({
   pro: boolean;
   finalised: boolean;
 }) {
+  const t = useT();
+  const n = t.backtest.positions;
   if (!finalised) {
-    return <p className="backtest__empty">Positions are shown only for a completed run.</p>;
+    return <p className="backtest__empty">{n.onlyCompleted}</p>;
   }
   if (positions.length === 0) {
-    return (
-      <p className="backtest__empty">
-        No position was opened in this run. This is not an error — the rules may have produced no
-        signal or the Risk Engine may not have permitted one.
-      </p>
-    );
+    return <p className="backtest__empty">{n.empty}</p>;
   }
   return (
     <div>
-      <p className="backtest__hint">{total} simulated position(s).</p>
-      <table className="backtest__table">
-        <caption>Simulated positions</caption>
-        <thead>
-          <tr>
-            <th scope="col">#</th>
-            <th scope="col">Direction</th>
-            <th scope="col">Status</th>
-            <th scope="col">Entry</th>
-            <th scope="col">Stop</th>
-            <th scope="col">Realized gross</th>
-            <th scope="col">Net</th>
-            <th scope="col"> </th>
-          </tr>
-        </thead>
-        <tbody>
-          {positions.map((item) => (
-            <tr key={item.position_id}>
-              <td>{item.ordinal}</td>
-              <td>{item.direction === 'LONG' ? 'Long' : 'Short'}</td>
-              <td>{item.state}</td>
-              <td>{item.entry_fill_price ?? 'not filled'}</td>
-              <td>{item.stop}</td>
-              <td>{item.realized_gross}</td>
-              <td>{item.realized_net ?? 'fees not modelled'}</td>
-              <td>
-                <button type="button" onClick={() => onInspect(item.position_id)}>
-                  Open ledger
-                </button>
-              </td>
+      <p className="backtest__hint">{n.count(count(total))}</p>
+      <div className="backtest__table-wrap">
+        <table className="backtest__table">
+          <caption>{n.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{n.sequence}</th>
+              <th scope="col">{n.direction}</th>
+              <th scope="col">{n.status}</th>
+              <th scope="col" className="backtest__num">
+                {n.entry}
+              </th>
+              <th scope="col" className="backtest__num">
+                {n.stop}
+              </th>
+              <th scope="col" className="backtest__num">
+                {n.gross}
+              </th>
+              <th scope="col" className="backtest__num">
+                {n.net}
+              </th>
+              <th scope="col">
+                <span className="visually-hidden">{n.openLedger}</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {positions.map((item) => (
+              <tr key={item.position_id}>
+                <td>{item.ordinal}</td>
+                <td>{item.direction === 'LONG' ? t.common.long : t.common.short}</td>
+                <td>{labelOf(t.backtest.positionState, item.state)}</td>
+                <td className="backtest__num">
+                  {item.entry_fill_price === null
+                    ? n.notFilled
+                    : formatDecimal(item.entry_fill_price)}
+                </td>
+                <td className="backtest__num">{formatDecimal(item.stop)}</td>
+                <td className="backtest__num">{formatDecimal(item.realized_gross)}</td>
+                <td className="backtest__num">
+                  {item.realized_net === null
+                    ? n.feesNotModelled
+                    : formatDecimal(item.realized_net)}
+                </td>
+                <td>
+                  <button type="button" onClick={() => onInspect(item.position_id)}>
+                    {n.openLedger}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {events !== null ? (
         <section aria-labelledby="backtest-ledger">
-          <h3 id="backtest-ledger">Trade ledger</h3>
+          <h3 id="backtest-ledger">{n.ledger}</h3>
           <p className="backtest__hint">
-            First {events.items.length} of {events.total} entries.
+            {n.ledgerRange(count(events.items.length), count(events.total))}
           </p>
           <ol className="backtest__ledger">
             {events.items.map((item) => (
               <li key={item.sequence}>
-                <span>{item.type}</span>
-                <time>{item.market_time === null ? '—' : formatTimestamp(item.market_time)}</time>
+                <span>{labelOf(t.backtest.eventType, item.type)}</span>
+                <time>
+                  {item.market_time === null ? MISSING_DISPLAY : formatTimestamp(item.market_time)}
+                </time>
+                {pro ? <code>{item.type}</code> : null}
                 {pro ? <code>{JSON.stringify(item.data)}</code> : null}
               </li>
             ))}

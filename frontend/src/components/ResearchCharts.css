@@ -1,0 +1,202 @@
+.research-chart {
+  min-width: 0;
+  margin: var(--space-2) 0;
+}
+
+.research-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.research-chart__label,
+.research-chart__tick,
+.research-chart__threshold text {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.research-chart__value {
+  fill: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.research-chart__missing {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+  font-style: italic;
+}
+
+.research-chart__zero {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+
+.research-chart__bar--up {
+  fill: var(--color-bullish);
+  opacity: 0.8;
+}
+
+.research-chart__bar--down {
+  fill: var(--color-bearish);
+  opacity: 0.8;
+}
+
+/* The comparison value is an outline, the main value a fill: told apart
+   without colour. */
+.research-chart__bar--compare {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.research-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.research-chart__key {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.research-chart__key--value {
+  background: var(--color-bullish);
+}
+
+.research-chart__key--compare {
+  border: 1px dashed var(--color-text-muted);
+}
+
+.research-chart__key--box {
+  background: var(--color-neutral);
+  opacity: 0.35;
+}
+
+.research-chart__key--observed {
+  width: 10px;
+  background: var(--color-waiting);
+  transform: rotate(45deg);
+}
+
+.research-chart__key--adverse {
+  width: auto;
+  height: auto;
+  color: var(--color-bearish);
+  font-weight: 700;
+}
+
+.research-chart__whisker {
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+}
+
+.research-chart__box {
+  fill: var(--color-neutral);
+  opacity: 0.35;
+  stroke: var(--color-neutral);
+}
+
+.research-chart__median {
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.research-chart__adverse line {
+  stroke: var(--color-bearish);
+  stroke-width: 2;
+}
+
+.research-chart__observed {
+  fill: var(--color-waiting);
+  stroke: var(--color-surface);
+}
+
+.research-chart__track {
+  fill: var(--color-border);
+}
+
+.research-chart__fill--insufficient {
+  fill: var(--color-bearish);
+}
+
+.research-chart__fill--limited {
+  fill: var(--color-waiting);
+}
+
+.research-chart__fill--adequate {
+  fill: var(--color-bullish);
+}
+
+.research-chart__threshold line {
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+}
+
+/* Scorecard strip: a status word plus a distinct shape per status. */
+.status-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.status-strip__cell {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: var(--text-xs);
+}
+
+.status-strip__mark {
+  grid-row: span 2;
+  width: 12px;
+  height: 12px;
+  background: var(--color-text-muted);
+}
+
+.status-strip__name {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.status-strip__status {
+  color: var(--color-text-muted);
+}
+
+.status-strip__cell--STRONG .status-strip__mark {
+  background: var(--color-bullish);
+  border-radius: 50%;
+}
+
+.status-strip__cell--ACCEPTABLE .status-strip__mark {
+  background: var(--color-neutral);
+  border-radius: 2px;
+}
+
+.status-strip__cell--WEAK .status-strip__mark {
+  background: var(--color-bearish);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.status-strip__cell--INSUFFICIENT_EVIDENCE .status-strip__mark {
+  background: transparent;
+  border: 2px dashed var(--color-waiting);
+}

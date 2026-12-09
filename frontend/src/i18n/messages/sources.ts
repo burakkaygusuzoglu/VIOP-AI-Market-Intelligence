@@ -1,0 +1,278 @@
+/** Data Sources: where data comes from and what is verified. Read-only. */
+export const sources = {
+  en: {
+    title: 'Data Sources',
+    back: 'Back to Research Overview',
+    banner: {
+      region: 'Source status notice',
+      title: 'Data sources and verification — read only',
+      lead: 'No real exchange data provider is connected',
+      body: ' in this installation, so no live exchange price is shown. This is a documented boundary of this release, not a fault: the application works with historical CSV data, bundled synthetic datasets and simulated historical streams. Verified contract records are not used in calculations; the risk engine makes its own decision.',
+    },
+    tabs: {
+      label: 'Source views',
+      overview: 'Overview',
+      sources: 'Sources',
+      metadata: 'Contract metadata',
+      calendar: 'Session calendar',
+      reviews: 'Review history',
+    },
+    live: {
+      loading: 'Loading source status.',
+      showing: (tab: string) => `Showing ${tab}. No real data provider is connected.`,
+    },
+    loadError: 'Source status could not be loaded.',
+    overview: {
+      deployment: 'This deployment',
+      realProvider: 'Real data provider',
+      notConnected: 'Not connected',
+      stream: 'Simulated historical stream',
+      streamOn: 'On (stored history, not exchange data)',
+      streamOff: 'Off',
+      calendarSource: 'Session calendar source',
+      present: 'Present',
+      none: 'None',
+      verifiedRecords: 'Verified contract records',
+      usedInCalculations: 'Verified records used in calculations',
+      usedNo: 'No',
+      pricingInfo: 'Contract information used for pricing',
+      pricingNormal: 'None — features that price positions are refused',
+      pricingDemo: 'Test fixture for SYNTH-* only, never labelled verified',
+      demoNote:
+        'Research Demo: the synthetic SYNTH-* instruments are priced with invented test-fixture contract information. It is not a verified record, so it is not counted above, and results based on it are not market evidence.',
+      technical: {
+        provider: 'Market data provider',
+        writes: 'How verification is recorded',
+        writesValue: 'By a local operator command on the server, never from this screen',
+        reviewer: 'Reviewer identity',
+        reviewerValue: 'The operator’s statement, not an authenticated identity',
+      },
+      whatYouHave: 'What this installation works with',
+      have: {
+        csv: {
+          title: 'Historical CSV data.',
+          body: ' Candles you upload are stored immutably and analysed as historical data.',
+        },
+        synthetic: {
+          title: 'Bundled synthetic datasets.',
+          body: ' The Research Demo ships invented SYNTH-* candles for demonstration only.',
+        },
+        stream: {
+          title: 'Simulated historical streams.',
+          body: ' Live Simulation replays stored history; it is never a current price.',
+        },
+        contract: {
+          title: 'Contract information and its verification status.',
+          body: ' Multiplier, tick size and expiry are shown with their status and are verified separately from prices.',
+        },
+      },
+      why: 'Why does this matter?',
+      whyItems: {
+        different: {
+          title: 'Price data and contract metadata are different things.',
+          body: ' A price feed does not state a contract’s multiplier or tick size; those are verified separately from the exchange’s official documents.',
+        },
+        wrong: {
+          title: 'A wrong multiplier produces a wrong result that looks right.',
+          body: ' So unverified information never enters a risk or position calculation in the normal installation.',
+        },
+        calendar: {
+          title: 'Without a session calendar there is no session claim.',
+          body: ' The system never guesses trading hours; without a verified record it says “unknown”.',
+        },
+        live: {
+          title: 'No live exchange price is shown,',
+          body: ' because no licensed provider is connected. Live Simulation only plays back stored historical data.',
+        },
+      },
+      missing: 'Sources currently unavailable',
+      allPresent: 'Every source category reports data.',
+    },
+    category: {
+      MARKET_DATA: 'Market data (prices)',
+      CONTRACT_METADATA: 'Contract metadata',
+      OPEN_INTEREST: 'Open interest',
+      NEWS: 'News',
+      MARKET_BREADTH: 'Market breadth',
+      SESSION_CALENDAR: 'Session calendar',
+    },
+    categoryHint: {
+      MARKET_DATA: 'Prices and volume. Requires a licensed data provider.',
+      CONTRACT_METADATA:
+        'Multiplier, tick size, expiry. No calculation uses them unless verified from an official document.',
+      OPEN_INTEREST: 'The number of open contracts. It cannot be derived from trading volume.',
+      NEWS: 'A licensed news feed. No invented headline is ever shown.',
+      MARKET_BREADTH:
+        'Advancing and declining distribution. Requires a defined universe and denominator.',
+      SESSION_CALENDAR:
+        'Trading hours, holidays, special sessions. Without a verified record no session claim is made.',
+    },
+    status: {
+      NOT_CONFIGURED: 'Not configured',
+      NOT_LICENSED: 'Not licensed',
+      UNAVAILABLE: 'Unavailable',
+      AVAILABLE: 'Receiving data',
+      STALE: 'Out of date',
+    },
+    statusReason: {
+      NOT_CONFIGURED: (category: string) => `No provider is configured for ${category}.`,
+      NOT_LICENSED: (category: string) => `The provider for ${category} is not licensed.`,
+      UNAVAILABLE: (category: string) => `The provider for ${category} is not reachable.`,
+      AVAILABLE: (category: string) => `${category} is arriving from a provider.`,
+      STALE: (category: string) => `${category} has not been refreshed recently.`,
+    },
+    table: {
+      caption:
+        'Each category is assessed separately. “Configured”, “licensed”, “connected” and “fresh” are not the same thing.',
+      category: 'Category',
+      status: 'Status',
+      adapter: 'Adapter in this build',
+      flags: {
+        configured: 'Configured',
+        licensed: 'Licensed',
+        connected: 'Connected',
+        available: 'Data arriving',
+        fresh: 'Fresh',
+        verified: 'Verified record',
+      },
+    },
+    form: {
+      symbol: 'Contract symbol',
+      lookup: 'Look up',
+      invalidSymbol:
+        'A symbol may contain only letters, digits, dots, underscores and hyphens (at most 32).',
+      lookupError: 'The lookup could not be completed.',
+    },
+    metadata: {
+      formLabel: 'Contract metadata lookup',
+      date: 'Market date (UTC, optional)',
+      retrospective: 'Look back (with what is known today)',
+      empty:
+        'Enter a contract symbol. The system derives no value from the symbol; it only shows records published for that contract in the verification journal.',
+      resultLabel: (symbol: string) => `${symbol} contract metadata`,
+      retrospectiveNote:
+        'Retrospective view: what is known today about that period. It does not mean the system knew this at that date.',
+      asKnown: (when: string) => `As known: the records the system held as of ${when}.`,
+      calculationNote:
+        'Verified records are not used in calculations here. The risk engine keeps its own veto.',
+      field: 'Field',
+      status: 'Status',
+      value: 'Value',
+      source: 'Source',
+      verifiedAt: 'Verified at',
+      conflictsLabel: 'Source conflicts',
+      conflicts: 'Conflicts',
+      checks: 'Separate checks',
+      records: (n: number) => `Records (${n})`,
+      noRecords: 'No record has been published for this contract.',
+      openEnded: 'open-ended',
+      inEffect: 'In effect',
+      verified: 'Verified',
+      knownAt: 'Known to the system',
+      corrects: 'Corrects record',
+      superseded: '(corrected, not in use)',
+    },
+    verdict: {
+      USABLE: 'A verified record applies',
+      MISSING: 'No verified record',
+      WRONG_CONTRACT: 'The record belongs to another contract',
+      NOT_AUTHORITATIVE: 'The source is not authoritative',
+      NOT_IN_EFFECT: 'No record in effect on this date',
+      NOT_YET_KNOWN: 'The system did not yet know this record at that date',
+      STALE: 'Verification is out of date; it must be re-verified',
+      EXPIRED: 'The contract has expired',
+      CONFLICTING: 'Sources conflict — no value was chosen',
+    },
+    field: {
+      multiplier: 'Multiplier',
+      tick_size: 'Tick size',
+      tick_value: 'Tick value',
+      expiry_date: 'Expiry date',
+      initial_margin: 'Initial margin',
+      maintenance_margin: 'Maintenance margin',
+    },
+    fieldState: {
+      VERIFIED: 'Verified',
+      MISSING: 'Not stated in the record',
+      NOT_REVIEWABLE: 'Cannot be verified in this version',
+      UNAVAILABLE: 'Unknown',
+    },
+    authority: {
+      EXCHANGE_OFFICIAL: 'Official exchange document',
+      LICENSED_PROVIDER: 'Licensed provider',
+      SECONDARY: 'Secondary source (not authoritative)',
+      UNKNOWN: 'Unknown source (not authoritative)',
+    },
+    check: {
+      source_claims_value: 'A source states a value',
+      operator_examined_evidence: 'The operator declared they examined the document',
+      source_authority_assessed: 'Source authority was assessed',
+      applicable_to_contract: 'The record belongs to this contract',
+      applicable_at_market_time: 'The record is in effect at the requested market time',
+      known_by_requested_time: 'The system knew the record by that time',
+      current: 'Verification is current',
+      financial_use_enabled: 'Usable in financial calculations',
+    },
+    calendar: {
+      intro:
+        'Trading hours, holidays and special sessions change with exchange announcements. The system never guesses them; without a verified calendar record the answer is “unknown”, and data gaps in live monitoring are not counted as session breaks.',
+      formLabel: 'Session calendar lookup',
+      resultLabel: (symbol: string) => `${symbol} session status`,
+      source: 'Calendar source',
+      sourcePresent: 'present',
+      sourceNone: 'none in this deployment',
+      code: 'Code',
+      at: 'At',
+      reason: 'Reason',
+      sourceLabel: 'Source',
+      status: {
+        IN_SESSION: 'In session',
+        OUT_OF_SESSION: 'Out of session',
+        UNAVAILABLE: 'Unknown — no verified calendar',
+      },
+    },
+    reviews: {
+      howTitle: 'How is a fact verified?',
+      how1: 'This application has no sign-in, so no approval can be given from the browser. Verification is recorded by an operator with access to the server, using a local command: the operator opens the official document, checks the value, the contract, the effective date and the publisher, and declares this explicitly. The reviewer name is an ',
+      assertion: 'assertion',
+      how1End: ', not proof of identity.',
+      how2: 'Information uploaded by CSV is never treated as verified, and an official-looking link grants no authority on its own. Records are never deleted or changed; a correction is a new record.',
+      commandNote:
+        'Verification is recorded by a local operator command, not from this screen. The commands below run on the server.',
+      loadError: 'The review history could not be loaded.',
+      empty: 'There are no verification entries yet.',
+      total: (n: number) => `${n} submission(s) in total.`,
+      awaiting: 'Awaiting decision',
+      reviewer: (result: string, reviewer: string) =>
+        `${result} — reviewer (asserted): ${reviewer}`,
+      more: 'Show more',
+      cap: (n: number) =>
+        `At most ${n} entries are kept on screen; the operator command’s history output lists all of them.`,
+      source: 'source',
+      origin: 'origin',
+      inEffect: 'in effect',
+      submitted: 'submitted',
+      asserted: 'asserted',
+      journalled: 'journalled',
+      decision: 'decision',
+      documentChecked: 'document checked',
+      result: {
+        APPROVED: 'Approved',
+        REJECTED: 'Rejected',
+        REFUSED: 'Approval request refused at the boundary',
+      },
+      fact: {
+        MULTIPLIER: 'Multiplier',
+        TICK_SIZE: 'Tick size',
+        EXPIRY_DATE: 'Expiry date',
+      },
+      originKind: {
+        MANUAL_ENTRY: 'Manual entry',
+        FILE_IMPORT: 'File import',
+      },
+    },
+  },
+};
+
+/** The English messages; Turkish (`./tr/sources.ts`) is typed against this. */
+export type SourcesMessages = (typeof sources)['en'];

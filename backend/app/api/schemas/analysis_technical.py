@@ -40,6 +40,7 @@ and stated rather than worked around.
 from __future__ import annotations
 
 from app.api.schemas.analysis import (
+    ChartOscillatorResponse,
     ChartOverlayResponse,
     TechnicalPanelResponse,
     TechnicalReadingResponse,
@@ -226,3 +227,43 @@ def build_overlays(
             )
         )
     return tuple(overlays)
+
+
+def _aligned(key: str, label: str, values: IndicatorValues, window: int) -> ChartOverlayResponse:
+    tail = values[-window:]
+    return ChartOverlayResponse(
+        key=key,
+        label=label,
+        values=tuple(None if value is None else repr(value) for value in tail),
+    )
+
+
+def build_oscillators(
+    snapshot: TechnicalSnapshot | None, window: int
+) -> tuple[ChartOscillatorResponse, ...]:
+    """RSI and MACD for the chart's lower panes, sliced like the overlays.
+
+    The series are the snapshot's own - the same ones whose latest value the
+    technical panel reports - cut to exactly the drawn window. A pane whose
+    series is entirely inside its warm-up is omitted, as an overlay would be.
+    """
+    if snapshot is None or window <= 0:
+        return ()
+
+    panes: list[ChartOscillatorResponse] = []
+    period = snapshot.config.rsi_period
+    rsi = _aligned("rsi", f"RSI {period}", snapshot.rsi, window)
+    if any(value is not None for value in rsi.values):
+        panes.append(ChartOscillatorResponse(key="rsi", label=f"RSI {period}", series=(rsi,)))
+
+    macd = snapshot.macd
+    lines = (
+        _aligned("macd", "MACD", macd.macd, window),
+        _aligned("signal", "Signal", macd.signal, window),
+        _aligned("histogram", "Histogram", macd.histogram, window),
+    )
+    if any(value is not None for line in lines for value in line.values):
+        config = snapshot.config
+        label = f"MACD {config.macd_fast},{config.macd_slow},{config.macd_signal}"
+        panes.append(ChartOscillatorResponse(key="macd", label=label, series=lines))
+    return tuple(panes)

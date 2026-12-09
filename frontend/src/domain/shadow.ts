@@ -4,9 +4,10 @@ import type {
   ShadowJournalPageDto,
   ShadowRunDto,
 } from '../api/shadow';
+import { shadow } from '../i18n/messages/shadow';
 
 /**
- * What the Shadow research screen may say, and what it may hold (Phase 14 Part 2A).
+ * What the Shadow research screen may say, and what it may hold.
  *
  * ## Words, not colours, and never money
  *
@@ -36,71 +37,8 @@ export const RUN_PAGE = 25;
 /** Runs the history list holds. Past this it stops loading and says so. */
 export const MAX_HELD_RUNS = 200;
 
-export const OUTCOME_LABEL: Readonly<Record<string, string>> = {
-  NO_SIGNAL: 'No signal',
-  WAIT: 'Wait',
-  ENTRY_INTENT: 'Entry intent (not a trade)',
-  EXIT_INTENT: 'Exit intent (not a trade)',
-  UNAVAILABLE: 'Insufficient evidence — no decision made',
-  REFUSED: 'Reddedildi',
-};
-
-export const FINANCIAL_LABEL: Readonly<Record<string, string>> = {
-  NOT_APPLICABLE: 'Not applicable — no entry proposed',
-  NOT_CONFIGURED: 'No account/risk settings supplied — no sizing performed',
-  METADATA_UNAVAILABLE: 'No verified contract metadata — no financial approval possible',
-  APPROVED: 'The Risk Engine approved a quantity — still not a position or an order',
-  REFUSED: 'The Risk Engine refused',
-  UNDETERMINED: 'The Risk Engine could not determine an exact quantity',
-};
-
-export const DEVELOPMENT_LABEL: Readonly<Record<string, string>> = {
-  NOT_EVALUATED: 'Not tracked — no level proposed',
-  PENDING: 'Pending — observation window open',
-  OBSERVED: 'Observed',
-  UNAVAILABLE: 'Could not be determined',
-  INVALIDATED: 'Invalidated — the evidence behind the decision was corrected',
-};
-
-export const LEVEL_LABEL: Readonly<Record<string, string>> = {
-  NONE_REACHED: 'Neither the stop nor the target was seen during the window',
-  STOP_LEVEL_TOUCHED: 'Price touched the stop level (not a filled order, not a loss)',
-  TARGET_LEVEL_TOUCHED: 'Price touched the target level (not a filled order, not a profit)',
-  BOTH_LEVELS_TOUCHED_SAME_BAR:
-    'The same candle touched both the stop and the target — which came first cannot be known',
-  NOT_OBSERVED: 'The next confirmed candle was not seen',
-};
-
-export const COMPLETENESS_LABEL: Readonly<Record<string, string>> = {
-  OBSERVING: 'Observing',
-  COMPLETE: 'Complete — observed to the end of the dataset',
-  PARTIAL: 'Partial — cancelled, limit reached or application stopped',
-  INTERRUPTED: 'Interrupted — observation stopped part-way; the missing part was not invented',
-};
-
-export const END_REASON_LABEL: Readonly<Record<string, string>> = {
-  STREAM_ENDED: 'The dataset ended',
-  CANCELLED: 'Cancelled by the user',
-  OBSERVATION_LIMIT: 'Observation limit reached',
-  PROVIDER_ERROR: 'Stream error',
-  EVALUATION_ERROR: 'Rule evaluation failed',
-  SHUTDOWN: 'The application was shut down',
-  INTERRUPTED: 'The application stopped during observation',
-};
-
-export const OPERATIONAL_LABEL: Readonly<Record<string, string>> = {
-  RUN_OPENED: 'Observation started',
-  RUN_ENDED: 'Observation ended',
-  PROVIDER_DISCONNECTED: 'Provider connection lost',
-  PROVIDER_RECOVERING: 'Provider reconnecting',
-  DATA_GAP: 'Gap in the data',
-  CONFLICTING_CORRECTION: 'Conflicting correction quarantined',
-  LATE_FILL: 'A late candle filled a gap',
-  OBSERVATION_REFUSED: 'The stream refused an observation',
-  DECISION_SUPERSEDED:
-    'The evidence behind earlier decisions was corrected (the decisions were not changed)',
-  EVALUATION_FAILED: 'Evaluation failed',
-};
+/** The words for this module. English by default; the screen passes its locale's. */
+export type ShadowText = typeof shadow.en;
 
 export function labelOf(table: Readonly<Record<string, string>>, value: string | null): string {
   if (value === null) return '—';
@@ -108,9 +46,9 @@ export function labelOf(table: Readonly<Record<string, string>>, value: string |
 }
 
 /** One sentence for an entry, in the order a person reads it. */
-export function describeEntry(entry: ShadowEntryDto): string {
-  if (entry.kind === 'OPERATIONAL') return labelOf(OPERATIONAL_LABEL, entry.operational);
-  return labelOf(OUTCOME_LABEL, entry.outcome);
+export function describeEntry(entry: ShadowEntryDto, m: ShadowText = shadow.en): string {
+  if (entry.kind === 'OPERATIONAL') return labelOf(m.labels.operational, entry.operational);
+  return labelOf(m.labels.outcome, entry.outcome);
 }
 
 /**
@@ -119,25 +57,50 @@ export function describeEntry(entry: ShadowEntryDto): string {
  * `null` means no development was published for this decision. That is not
  * "nothing happened": a quiet decision is never followed, and an intent may
  * still be pending. The caller says which.
+ *
+ * The unresolved reason is the server's own sentence; a screen that can mark
+ * its language renders it separately (see `developmentParts`).
  */
-export function describeDevelopment(development: ShadowDevelopmentDto | null): string {
-  if (development === null) return 'No later development has been published.';
-  const state = labelOf(DEVELOPMENT_LABEL, development.state);
+export function describeDevelopment(
+  development: ShadowDevelopmentDto | null,
+  m: ShadowText = shadow.en,
+): string {
+  if (development === null) return m.describe.noDevelopment;
+  const { label, reason } = developmentParts(development, m);
+  if (reason !== null) return `${label}: ${reason}`;
+  return label;
+}
+
+/** The development's own words, and the server's reason kept apart from them. */
+export function developmentParts(
+  development: ShadowDevelopmentDto,
+  m: ShadowText = shadow.en,
+): { readonly label: string; readonly reason: string | null; readonly reasonMissing: boolean } {
+  const state = labelOf(m.labels.development, development.state);
   if (development.state === 'UNAVAILABLE' || development.state === 'INVALIDATED') {
-    return `${state}: ${development.unresolved_reason ?? 'no reason reported'}`;
+    const reason = development.unresolved_reason;
+    return {
+      label: state,
+      reason: reason ?? m.describe.noReason,
+      reasonMissing: reason === null,
+    };
   }
-  if (development.state === 'PENDING') return state;
-  return `${state}: ${labelOf(LEVEL_LABEL, development.event)}`;
+  if (development.state === 'PENDING') return { label: state, reason: null, reasonMissing: false };
+  return {
+    label: `${state}: ${labelOf(m.labels.level, development.event)}`,
+    reason: null,
+    reasonMissing: false,
+  };
 }
 
 /** Why a decision has no development, stated rather than left blank. */
-export function whyNoDevelopment(entry: ShadowEntryDto, run: ShadowRunDto): string {
-  if (entry.outcome !== 'ENTRY_INTENT') {
-    return 'This decision proposed no entry; there is no level to track afterwards.';
-  }
-  return run.status === 'OBSERVING'
-    ? 'The observation window is still open; no result has been published yet.'
-    : 'No result was published for this decision (the tracking limit may have been reached).';
+export function whyNoDevelopment(
+  entry: ShadowEntryDto,
+  run: ShadowRunDto,
+  m: ShadowText = shadow.en,
+): string {
+  if (entry.outcome !== 'ENTRY_INTENT') return m.describe.notIntent;
+  return run.status === 'OBSERVING' ? m.describe.windowOpen : m.describe.notPublished;
 }
 
 export function isSuperseding(entry: ShadowEntryDto): boolean {
@@ -208,14 +171,12 @@ export function withPage(
   };
 }
 
-export function heldSummary(held: HeldJournal): string {
-  if (held.capped) {
-    return `Showing the first ${held.entries.length} of ${held.total} entries — the screen limit was reached; the entries remain complete on the server.`;
-  }
+export function heldSummary(held: HeldJournal, m: ShadowText = shadow.en): string {
+  if (held.capped) return m.held.capped(held.entries.length, held.total);
   if (held.nextAfter !== null && held.entries.length < held.total) {
-    return `${held.entries.length} of ${held.total} entries loaded.`;
+    return m.held.partial(held.entries.length, held.total);
   }
-  return `All ${held.total} entries loaded.`;
+  return m.held.all(held.total);
 }
 
 /** Add one page of run history; runs already held are not duplicated. */

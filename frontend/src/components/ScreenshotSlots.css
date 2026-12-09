@@ -269,3 +269,33 @@
   max-width: 74ch;
   overflow-wrap: anywhere;
 }
+
+/* One notice: optional-feature status first, then the scope guarantee. */
+.shots__notice {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3);
+  border-left: 3px solid var(--color-waiting);
+  background: var(--tint-waiting);
+  font-size: var(--text-sm);
+  max-width: 74ch;
+}
+
+.shots__notice-line {
+  margin: 0;
+}
+
+.shots__notice-line + .shots__notice-line {
+  margin-top: var(--space-2);
+}
+
+.shots__more {
+  margin: 0 0 var(--space-3);
+  min-height: 32px;
+  font-size: var(--text-sm);
+}
+
+.shot__technical {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs, var(--text-sm));
+  color: var(--color-text-muted);
+}

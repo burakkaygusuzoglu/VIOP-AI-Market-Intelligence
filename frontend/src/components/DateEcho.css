@@ -1,0 +1,12 @@
+/* A native date picker speaks the browser's language; this line restates the
+   chosen value in the product's language. */
+.date-echo {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.date-echo:empty {
+  margin-top: 0;
+}

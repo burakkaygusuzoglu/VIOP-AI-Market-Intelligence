@@ -176,7 +176,7 @@ describe('simulated provenance is always visible', () => {
     await openSession();
 
     expect(screen.getByText('Source: SIMULATED HISTORICAL STREAM')).toBeInTheDocument();
-    expect(screen.getByText('Market currency: HISTORICAL DATA')).toBeInTheDocument();
+    expect(screen.getByText('Data timing: HISTORICAL DATA')).toBeInTheDocument();
     const overview = screen.getByRole('tabpanel');
     expect(within(overview).getAllByText('STREAM FRESH').length).toBeGreaterThan(0);
     expect(within(overview).getAllByText(/HISTORICAL DATA — not a current price/).length).toBe(3);
@@ -228,7 +228,7 @@ describe('opening the screen starts nothing', () => {
       sourceDto().source_id,
     );
     await user.click(screen.getByLabelText('5M (288 candles)'));
-    await user.click(screen.getByRole('button', { name: 'START STREAM' }));
+    await user.click(screen.getByRole('button', { name: 'Start stream' }));
     await screen.findByRole('tablist');
 
     const post = calls.find((call) => call.method === 'POST');
@@ -282,7 +282,7 @@ describe('connected does not mean available', () => {
       }),
     );
 
-    await user.click(screen.getByRole('tab', { name: 'TIMEFRAMES' }));
+    await user.click(screen.getByRole('tab', { name: 'Timeframes' }));
     const table = screen.getByRole('table');
     expect(within(table).getByText('UNEXPLAINED TIME GAP')).toBeInTheDocument();
     expect(within(table).getByText('MISSING CANDLES')).toBeInTheDocument();
@@ -356,8 +356,8 @@ describe('confirmed analysis', () => {
     const { calls, user } = await openSession('BEGINNER', handler);
     expect(calls.some((call) => call.url.endsWith('/analysis'))).toBe(false);
 
-    await user.click(screen.getByRole('tab', { name: 'ANALYSIS' }));
-    const button = screen.getByRole('button', { name: 'ANALYSE CONFIRMED DATA' });
+    await user.click(screen.getByRole('tab', { name: 'Analysis' }));
+    const button = screen.getByRole('button', { name: 'Analyse confirmed data' });
     await user.click(button);
     expect(screen.getByRole('button', { name: 'Analysing…' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Analysing…' }));
@@ -379,8 +379,8 @@ describe('confirmed analysis', () => {
         url.endsWith('/analysis') && method === 'POST' ? json(liveAnalysisDto()) : undefined,
     });
     const { user } = await openSession('BEGINNER', handler);
-    await user.click(screen.getByRole('tab', { name: 'ANALYSIS' }));
-    await user.click(screen.getByRole('button', { name: 'ANALYSE CONFIRMED DATA' }));
+    await user.click(screen.getByRole('tab', { name: 'Analysis' }));
+    await user.click(screen.getByRole('button', { name: 'Analyse confirmed data' }));
     await screen.findByText(/not today's market/);
 
     act(() =>
@@ -412,9 +412,9 @@ describe('confirmed analysis', () => {
       'BEGINNER',
       backend({ sessions: [SESSION_A], session: () => unavailableSession() }),
     );
-    await user.click(screen.getByRole('tab', { name: 'ANALYSIS' }));
+    await user.click(screen.getByRole('tab', { name: 'Analysis' }));
 
-    expect(screen.getByRole('button', { name: 'ANALYSE CONFIRMED DATA' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Analyse confirmed data' })).toBeDisabled();
     expect(
       screen.getByText(/No timeframe is fit for analysis right now — WAIT/),
     ).toBeInTheDocument();
@@ -435,7 +435,7 @@ describe('the event stream', () => {
 
   it('applies the next event and ignores one for another session', async () => {
     const { user } = await openSession();
-    await user.click(screen.getByRole('tab', { name: 'TIMELINE' }));
+    await user.click(screen.getByRole('tab', { name: 'Timeline' }));
 
     act(() =>
       stream().emit(
@@ -609,11 +609,11 @@ describe('switching sessions', () => {
     });
     const { calls, user } = await openSession('BEGINNER', handler);
 
-    await user.click(screen.getByRole('button', { name: 'STOP STREAM' }));
+    await user.click(screen.getByRole('button', { name: 'Stop stream' }));
 
     expect(calls.some((call) => call.url.endsWith(`/sessions/${SESSION_A}/cancel`))).toBe(true);
     expect(await screen.findByText(/Cancelled by the user/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'STOP STREAM' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Stop stream' })).toBeDisabled();
   });
 });
 
@@ -712,19 +712,19 @@ describe('Beginner and Pro agree on the facts', () => {
 describe('accessibility', () => {
   it('tabs are keyboard operable', async () => {
     const { user } = await openSession();
-    const first = screen.getByRole('tab', { name: 'OVERVIEW' });
+    const first = screen.getByRole('tab', { name: 'Overview' });
     first.focus();
 
     await user.keyboard('{ArrowRight}');
 
-    const second = screen.getByRole('tab', { name: 'TIMEFRAMES' });
+    const second = screen.getByRole('tab', { name: 'Timeframes' });
     expect(second).toHaveAttribute('aria-selected', 'true');
     expect(second).toHaveFocus();
     await user.keyboard('{End}');
-    expect(screen.getByRole('tab', { name: 'ALERTS' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Alerts' })).toHaveFocus();
     expect(screen.getByRole('tabpanel')).toHaveAttribute(
       'aria-labelledby',
-      screen.getByRole('tab', { name: 'ALERTS' }).id,
+      screen.getByRole('tab', { name: 'Alerts' }).id,
     );
   });
 
@@ -753,7 +753,7 @@ describe('accessibility', () => {
       sourceDto().source_id,
     );
     await user.click(screen.getByLabelText('5M (288 candles)'));
-    await user.click(screen.getByRole('button', { name: 'START STREAM' }));
+    await user.click(screen.getByRole('button', { name: 'Start stream' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('at most 8 live sessions');
   });
@@ -779,8 +779,8 @@ describe('boundaries', () => {
     }
   });
 
-  it('shows a disabled deployment as disabled', async () => {
-    stubFetch((url) =>
+  it('shows a disabled deployment as an expected, calm state and reads nothing else', async () => {
+    const calls = stubFetch((url) =>
       url.endsWith('/capability')
         ? json(
             capabilityDto({
@@ -793,8 +793,55 @@ describe('boundaries', () => {
     );
     render(<LiveScreen mode="BEGINNER" onBack={vi.fn()} />);
 
-    expect(await screen.findByText('Enabled only in local development.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'START STREAM' })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Live simulation is turned off in this environment',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/available in the Research Demo/)).toBeInTheDocument();
+    expect(screen.getByText(/use Market Replay/)).toBeInTheDocument();
+    // The server's own sentence is kept, but only as a technical detail.
+    expect(
+      screen.getByText('Enabled only in local development.').closest('details'),
+    ).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/LIVE_SIMULATION_ENABLED/);
+    expect(screen.queryByRole('button', { name: 'Start stream' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // Gated: no dataset or session list is requested while the feature is off.
+    expect(calls.map((call) => call.url)).toEqual(['/api/live/capability']);
+  });
+
+  it('offers Market Replay as the working alternative when the shell can navigate', async () => {
+    stubFetch((url) =>
+      url.endsWith('/capability')
+        ? json(capabilityDto({ state: 'DISABLED', detail: 'off', limits: null }))
+        : json({}, 503),
+    );
+    const onOpenReplay = vi.fn();
+    const user = userEvent.setup();
+    render(<LiveScreen mode="PRO" onOpenReplay={onOpenReplay} />);
+    await user.click(await screen.findByRole('button', { name: 'Open Market Replay' }));
+    expect(onOpenReplay).toHaveBeenCalledOnce();
+  });
+
+  it('removes a session from the list with a visible action', async () => {
+    const calls = stubFetch(
+      backend({
+        sessions: [SESSION_A],
+        extra: (_url, method) =>
+          method === 'DELETE' ? new Response(null, { status: 204 }) : undefined,
+      }),
+    );
+    const user = userEvent.setup();
+    render(<LiveScreen mode="BEGINNER" />);
+    await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) => call.method === 'DELETE' && call.url.endsWith(`/sessions/${SESSION_A}`),
+        ),
+      ).toBe(true),
+    );
   });
 });
 
@@ -903,7 +950,7 @@ describe('timeline pagination', () => {
             : undefined,
     });
     const { calls, user } = await openSession('PRO', handler);
-    await user.click(screen.getByRole('tab', { name: 'TIMELINE' }));
+    await user.click(screen.getByRole('tab', { name: 'Timeline' }));
     expect(document.querySelector('.live-timeline__range')).toHaveTextContent(
       'Shown: 100 entries (#101–#200)',
     );

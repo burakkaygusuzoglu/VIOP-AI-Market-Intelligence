@@ -1,10 +1,12 @@
 import { useId, useState } from 'react';
 import type { TechnicalPanel as Panel } from '../domain/models';
 import { formatValue, MISSING_DISPLAY } from '../format/display';
+import { useT } from '../i18n';
+import { ServerText } from './ServerText';
 import './TechnicalPanel.css';
 
 /**
- * The Phase 1 indicator readings, per timeframe (§10).
+ * The indicator readings, per timeframe (§10).
  *
  * ## Nothing is calculated here
  *
@@ -33,6 +35,7 @@ export interface TechnicalPanelProps {
 }
 
 export function TechnicalPanel({ panels, showRaw = false }: TechnicalPanelProps) {
+  const tp = useT().analysis.technical;
   const groupId = useId();
   const [active, setActive] = useState(() => panels[0]?.timeframe ?? '');
 
@@ -47,12 +50,12 @@ export function TechnicalPanel({ panels, showRaw = false }: TechnicalPanelProps)
     <section className="technical" aria-labelledby="technical-heading">
       <div className="technical__header">
         <h3 className="technical__heading" id="technical-heading">
-          Technical indicators
+          {tp.heading}
         </h3>
         {panels.length > 1 && (
           <div className="technical__tabs" role="group" aria-labelledby={groupId}>
             <span className="visually-hidden" id={groupId}>
-              Indicator timeframe
+              {tp.timeframe}
             </span>
             {panels.map((item) => (
               <button
@@ -70,15 +73,16 @@ export function TechnicalPanel({ panels, showRaw = false }: TechnicalPanelProps)
       </div>
 
       <p className="technical__note">
-        Every value comes from the backend's Phase 1 engine; the interface recalculates none of
-        them.
-        {!showRaw && ' Pro view shows every indicator and its raw value.'}
+        {tp.note}
+        {!showRaw && ` ${tp.proHint}`}
       </p>
 
       <dl className="technical__grid">
         {readings.map((reading) => (
           <div key={reading.key} className="technical__reading">
-            <dt className="technical__label">{reading.label}</dt>
+            <dt className="technical__label">
+              <ServerText text={reading.label} />
+            </dt>
             <dd className="technical__value">
               {reading.available ? (
                 <>
@@ -92,7 +96,7 @@ export function TechnicalPanel({ panels, showRaw = false }: TechnicalPanelProps)
                   <span className="technical__number technical__number--absent">
                     {MISSING_DISPLAY}
                   </span>
-                  <span className="technical__absent">{reading.unavailableReason}</span>
+                  <ServerText className="technical__absent" text={reading.unavailableReason} />
                 </>
               )}
             </dd>

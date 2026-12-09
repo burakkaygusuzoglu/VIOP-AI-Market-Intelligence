@@ -212,6 +212,9 @@ describe('concurrency (§34)', () => {
     const release: { fn: (() => void) | null } = { fn: null };
     stubFetch(async (url) => {
       if (url.includes('/health')) return healthPayload;
+      // Only analysis requests take part in the race; the Research Overview's
+      // own reads on first render must not consume the "first call" slot.
+      if (!url.endsWith('/api/analysis')) return analysisDto({ symbol: 'FRESH_SYMBOL' });
       call += 1;
       if (call === 1) {
         await new Promise<void>((resolve) => {

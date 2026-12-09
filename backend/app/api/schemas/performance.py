@@ -74,6 +74,10 @@ class TimelinePointResponse(_Response):
     terminal_time: str
     amount: str
     cumulative: str
+    drawdown: str | None = None
+    """Below the running peak of ``cumulative`` at this point (additive).
+    Computed by the domain's `drawdown_curve`, the series whose maximum is
+    ``max_drawdown_absolute``."""
 
 
 class FiltersResponse(_Response):

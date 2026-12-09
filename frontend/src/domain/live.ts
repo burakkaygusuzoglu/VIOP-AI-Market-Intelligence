@@ -6,7 +6,7 @@ import type {
 } from '../api/live';
 
 /**
- * The browser's view of one live session (Phase 13 Part 2A).
+ * The browser's view of one live session.
  *
  * Pure functions over server-sent state. Nothing here computes a market fact:
  * freshness, integrity, availability, alerts and every candle arrive from the
@@ -32,10 +32,13 @@ import type {
 
 export type TransportState = 'CONNECTING' | 'OPEN' | 'LOST' | 'CLOSED';
 
+/** What happened to this browser's connection; worded by the screen. */
+export type TransportDetail = 'OPENED' | 'LOST' | 'INVALID' | 'RESYNCED' | 'ENDED' | 'NOT_FOUND';
+
 export interface TransportEvent {
   readonly at: string;
   readonly kind: 'OPENED' | 'LOST' | 'RESYNC' | 'CLOSED' | 'INVALID';
-  readonly detail: string;
+  readonly detail: TransportDetail;
 }
 
 export interface LiveClientState {
@@ -256,102 +259,42 @@ export function withTransport(
 }
 
 // ----------------------------------------------------------------------
-// Labels. Text, always - colour never carries a state on its own.
+// Categories. The words live in the `live` message namespace; colour never
+// carries a state on its own.
 // ----------------------------------------------------------------------
 
-export const FRESHNESS_LABEL: Record<string, string> = {
-  NO_DATA: 'NO DATA',
-  FRESH: 'STREAM FRESH',
-  STALE: 'LIVE DATA STALE',
-};
-
-export const INTEGRITY_LABEL: Record<string, string> = {
-  COMPLETE: 'COMPLETE',
-  GAPPED: 'MISSING CANDLES',
-  DISCONTINUOUS: 'UNEXPLAINED TIME GAP',
-  CONFLICTED: 'CONFLICTING CORRECTION',
-  UNVERIFIED: 'CONTINUITY NOT VERIFIED',
-};
-
-export const AVAILABILITY_LABEL: Record<string, string> = {
-  AVAILABLE: 'FIT FOR ANALYSIS',
-  UNAVAILABLE: 'NOT FIT FOR ANALYSIS',
-};
-
-export const CONNECTION_LABEL: Record<string, string> = {
-  INITIALIZING: 'INITIALIZING',
-  CONNECTED: 'PROVIDER CONNECTED',
-  DISCONNECTED: 'PROVIDER DISCONNECTED',
-  RECOVERING: 'RECONNECTED — VERIFYING CONTINUITY',
-  TERMINATED: 'STREAM ENDED',
-};
-
-export const TRANSPORT_LABEL: Record<TransportState, string> = {
-  CONNECTING: 'Browser connection opening',
-  OPEN: 'Browser connection open',
-  LOST: 'Browser connection lost (not the provider)',
-  CLOSED: 'Browser connection closed',
-};
-
-export const END_ORIGIN_LABEL: Record<string, string> = {
-  STREAM: 'The stream ended by itself',
-  USER_CANCELLED: 'Cancelled by the user',
-  DEADLINE: 'Maximum session duration reached',
-  SHUTDOWN: 'The server shut down',
-};
-
-export const ALERT_LABEL: Record<string, string> = {
-  DATA_STALE: 'Data stale',
-  PROVIDER_DISCONNECTED: 'Provider connection lost',
-  RECOVERY_PENDING: 'Recovery pending',
-  DATA_GAP: 'Missing candles',
-  DATA_DISCONTINUITY: 'Unexplained time gap',
-  DATA_CONFLICT: 'Conflicting correction',
-  CONTINUITY_UNPROVEN: 'Continuity not proven',
-  INVALID_OBSERVATIONS: 'Rejected observations',
-  STREAM_OVERLOADED: 'Stream overloaded',
-  STREAM_ENDED: 'Stream ended',
-};
-
-export const TIMELINE_LABEL: Record<string, string> = {
-  SESSION_STARTED: 'Session started',
-  PROVIDER_SIGNAL: 'Provider signal',
-  CONNECTION_CHANGED: 'Provider connection state changed',
-  CANDLE_CONFIRMED: 'Closed candle confirmed',
-  CANDLE_LATE_FILL: 'A late candle filled a gap',
-  FORMING_UPDATED: 'Forming candle updated',
-  DUPLICATE_IGNORED: 'Duplicate candle ignored',
-  CONFLICT_QUARANTINED: 'Conflicting candle quarantined',
-  OBSERVATION_REJECTED: 'Observation rejected',
-  TIMEFRAME_STATUS_CHANGED: 'Timeframe status changed',
-  ANALYSIS_COMPLETED: 'Confirmed analysis completed',
-  ANALYSIS_UNAVAILABLE: 'Analysis could not be performed',
-  SESSION_ENDED: 'Session ended',
-};
+export type TimelineCategory =
+  'CONFIRMED' | 'FORMING' | 'OBSERVATION' | 'PROVIDER' | 'INTEGRITY' | 'ANALYSIS' | 'SESSION';
 
 /** What kind of fact a timeline entry records. Shown with every entry. */
-export function timelineCategory(kind: string): string {
+export function timelineCategory(kind: string): TimelineCategory {
   switch (kind) {
     case 'CANDLE_CONFIRMED':
     case 'CANDLE_LATE_FILL':
-      return 'Confirmed candle';
+      return 'CONFIRMED';
     case 'FORMING_UPDATED':
-      return 'Forming candle';
+      return 'FORMING';
     case 'DUPLICATE_IGNORED':
     case 'CONFLICT_QUARANTINED':
     case 'OBSERVATION_REJECTED':
-      return 'Market observation';
+      return 'OBSERVATION';
     case 'PROVIDER_SIGNAL':
     case 'CONNECTION_CHANGED':
-      return 'Provider';
+      return 'PROVIDER';
     case 'TIMEFRAME_STATUS_CHANGED':
-      return 'Data integrity';
+      return 'INTEGRITY';
     case 'ANALYSIS_COMPLETED':
     case 'ANALYSIS_UNAVAILABLE':
-      return 'Analysis';
+      return 'ANALYSIS';
     default:
-      return 'Session';
+      return 'SESSION';
   }
+}
+
+/** A word for a server code, or the code itself when no word is known. */
+export function labelFor(table: Readonly<Record<string, string>>, code: string | null): string {
+  if (code === null) return '';
+  return table[code] ?? code;
 }
 
 export function availableCount(session: LiveSessionDto): number {

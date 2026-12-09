@@ -19,14 +19,128 @@
   font-size: var(--text-sm);
 }
 
-/* The SVG scales to its container rather than the page scrolling sideways:
-   §39 requires chart overflow to be contained deliberately. */
+/* The SVG fills its container rather than the page scrolling sideways (§39).
+   Its view box is measured to the same width, so one unit is one pixel and
+   nothing is stretched; the fixed height matches VIEW_HEIGHT in the component. */
 .chart__svg {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 1000 / 360;
-  overflow: visible;
+  height: 380px;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.chart__plot {
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.chart__plot:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Readout: one line above the chart, its height reserved so the chart does
+   not jump when a candle is selected. */
+.chart__readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-height: 1.6em;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.chart__readout-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chart__readout-time {
+  color: var(--color-text);
+}
+
+.chart__readout-values {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-family: var(--font-mono);
+}
+
+.chart__readout-values b {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.chart__readout-values b.chart__readout-close--up {
+  color: var(--color-bullish);
+}
+
+.chart__readout-values b.chart__readout-close--down {
+  color: var(--color-bearish);
+}
+
+.chart__readout-forming {
+  color: var(--color-waiting);
+}
+
+/* Axes and grid: quiet, so the candles stay the measurement. */
+.chart__grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.chart__axis-line {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.chart__axis-label {
+  fill: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.chart__volume-bar {
+  opacity: 0.35;
+}
+
+.chart__volume-bar--up {
+  fill: var(--color-bullish);
+}
+
+.chart__volume-bar--down {
+  fill: var(--color-bearish);
+}
+
+.chart__highlight {
+  fill: var(--color-text);
+  opacity: 0.06;
+}
+
+.chart__crosshair line {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+
+.chart__crosshair-tag {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+
+.chart__crosshair-label {
+  fill: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.chart__candle--active .chart__wick {
+  stroke-width: 2;
 }
 
 .chart__wick {
@@ -145,4 +259,177 @@
   height: 2px;
   border-radius: 0;
   opacity: 1;
+}
+
+/* View controls: zoom and pan over the candle window. */
+.chart__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.chart__toolbar button,
+.chart__toggle {
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.chart__toolbar button:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.chart__toolbar button:focus-visible,
+.chart__toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chart__toolbar-status {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__plot--zoomed .chart__svg {
+  cursor: grab;
+}
+
+/* Indicator legend entries are toggles. "Off" is shown by a struck label as
+   well as by aria-pressed, so the state never depends on colour. */
+.chart__toggle[aria-pressed='false'] {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.chart__legend--toggles {
+  flex-wrap: wrap;
+}
+
+/* Levels the user entered. Entry dashed, stop dotted: distinct without colour. */
+.chart__level line {
+  stroke-width: 1.25;
+}
+
+.chart__level-label text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+}
+
+.chart__level--entry line {
+  stroke: var(--color-neutral);
+  stroke-dasharray: 6 4;
+}
+
+.chart__level-label.chart__level--entry text {
+  fill: var(--color-neutral);
+}
+
+.chart__level--stop line {
+  stroke: var(--color-bearish);
+  stroke-dasharray: 2 3;
+}
+
+.chart__level-label.chart__level--stop text {
+  fill: var(--color-bearish);
+}
+
+.chart__level--target line {
+  stroke: var(--color-bullish);
+  stroke-dasharray: 10 3 2 3;
+}
+
+.chart__level-label.chart__level--target text {
+  fill: var(--color-bullish);
+}
+
+.chart__levels-note {
+  color: var(--color-text);
+}
+
+/* Fill markers: an entry is a triangle, an exit a square. */
+.chart__marker polygon,
+.chart__marker rect {
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+}
+
+.chart__marker--entry polygon {
+  fill: var(--color-neutral);
+}
+
+.chart__marker--exit rect {
+  fill: var(--color-waiting);
+}
+
+.chart__swatch--marker {
+  background: var(--color-neutral);
+  opacity: 1;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* Lower indicator panes share the price chart's horizontal scale. */
+.chart__pane {
+  display: block;
+  width: 100%;
+  height: 110px;
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+}
+
+.chart__pane-title {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.chart__guide {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.chart__pane-line polyline {
+  fill: none;
+  stroke-width: 1.25;
+}
+
+.chart__pane-line--0 polyline {
+  stroke: var(--color-neutral);
+}
+
+.chart__pane-line--1 polyline {
+  stroke: var(--color-waiting);
+  stroke-dasharray: 4 2;
+}
+
+.chart__histogram-bar {
+  opacity: 0.45;
+}
+
+.chart__histogram-bar--up {
+  fill: var(--color-bullish);
+}
+
+.chart__histogram-bar--down {
+  fill: var(--color-bearish);
+}
+
+.chart__pane-cursor {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 3 3;
 }

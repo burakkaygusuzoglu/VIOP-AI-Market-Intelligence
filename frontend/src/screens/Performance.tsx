@@ -10,11 +10,15 @@ import {
 import { JournalPanel } from '../components/JournalPanel';
 import { PerformanceBreakdowns } from '../components/PerformanceBreakdowns';
 import { PerformanceOverview } from '../components/PerformanceOverview';
+import { PaperErrorNotice } from '../components/PaperErrorNotice';
+import { SyntheticDemoBadge } from '../components/ResearchDemo';
 import type { ExperienceMode } from '../components/AnalysisDashboard';
+import { DateEcho } from '../components/DateEcho';
+import { useLocale, useT } from '../i18n';
 import '../components/Performance.css';
 
 /**
- * The performance and journal workspace (Phase 10).
+ * The performance and journal workspace.
  *
  * One filter state drives all three requests, so the headline, the breakdowns
  * and the journal always describe the same population - a filtered chart beside
@@ -26,11 +30,7 @@ import '../components/Performance.css';
 
 type Tab = 'overview' | 'breakdowns' | 'journal';
 
-const TAB_LABEL: Record<Tab, string> = {
-  overview: 'Overview',
-  breakdowns: 'Breakdowns',
-  journal: 'Journal',
-};
+const TABS: readonly Tab[] = ['overview', 'breakdowns', 'journal'];
 
 export interface PerformanceScreenProps {
   readonly mode: ExperienceMode;
@@ -39,6 +39,10 @@ export interface PerformanceScreenProps {
 }
 
 export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
+  const t = useT();
+  const { locale } = useLocale();
+  const m = t.performance;
+  const f = m.filters;
   const [filters, setFilters] = useState<PerformanceFilters>({});
   const [tab, setTab] = useState<Tab>('overview');
   const directionId = useId();
@@ -77,53 +81,55 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
 
   return (
     <div className="perf-screen">
-      <section className="perf-screen__banner" role="note" aria-label="Simulation notice">
-        <p className="perf-screen__banner-title">PAPER TRADING PERFORMANCE — SIMULATION</p>
-        <p>
-          Every figure here is the result of a simulation run over bars you uploaded yourself. It is
-          not a trade history verified by an exchange or a broker, and it says nothing about future
-          results.
-        </p>
+      <h2 className="perf-screen__title">
+        {m.title} <SyntheticDemoBadge />
+      </h2>
+      <section className="perf-screen__banner" role="note" aria-label={m.banner.region}>
+        <p className="perf-screen__banner-title">{m.banner.title}</p>
+        <p>{m.banner.body}</p>
       </section>
 
       <div className="perf-screen__row">
         {onBack ? (
           <button type="button" onClick={onBack}>
-            Back to dashboard
+            {m.back}
           </button>
         ) : null}
       </div>
 
-      <form className="perf-filters" aria-label="Filtreler">
-        <p className="perf-filters__rule">
-          The date range applies to each trade&apos;s <strong>close in market time</strong> and is
-          reflected the same way in all three views.
-        </p>
+      <form className="perf-filters" aria-label={f.region}>
+        <p className="perf-filters__rule">{f.rule}</p>
         <div className="perf-filters__grid">
           <div>
-            <label htmlFor={fromId}>From (UTC)</label>
+            <label htmlFor={fromId}>{f.from}</label>
             <input
               id={fromId}
               type="date"
+              lang={locale}
+              aria-describedby={`${fromId}-echo`}
               value={filters.from?.slice(0, 10) ?? ''}
               onChange={(event) =>
                 update({ from: event.target.value ? `${event.target.value}T00:00:00Z` : undefined })
               }
             />
+            <DateEcho id={`${fromId}-echo`} value={filters.from?.slice(0, 10) ?? ''} kind="date" />
           </div>
           <div>
-            <label htmlFor={toId}>To (UTC)</label>
+            <label htmlFor={toId}>{f.to}</label>
             <input
               id={toId}
               type="date"
+              lang={locale}
+              aria-describedby={`${toId}-echo`}
               value={filters.to?.slice(0, 10) ?? ''}
               onChange={(event) =>
                 update({ to: event.target.value ? `${event.target.value}T23:59:59Z` : undefined })
               }
             />
+            <DateEcho id={`${toId}-echo`} value={filters.to?.slice(0, 10) ?? ''} kind="date" />
           </div>
           <div>
-            <label htmlFor={directionId}>Direction</label>
+            <label htmlFor={directionId}>{f.direction}</label>
             <select
               id={directionId}
               value={filters.direction ?? ''}
@@ -131,13 +137,13 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
                 update({ direction: (event.target.value || undefined) as 'LONG' | 'SHORT' })
               }
             >
-              <option value="">All</option>
-              <option value="LONG">Long</option>
-              <option value="SHORT">Short</option>
+              <option value="">{f.all}</option>
+              <option value="LONG">{m.direction.LONG}</option>
+              <option value="SHORT">{m.direction.SHORT}</option>
             </select>
           </div>
           <div>
-            <label htmlFor={timeframeId}>Timeframe</label>
+            <label htmlFor={timeframeId}>{f.timeframe}</label>
             <select
               id={timeframeId}
               value={filters.timeframe ?? ''}
@@ -147,7 +153,7 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
                 })
               }
             >
-              <option value="">All</option>
+              <option value="">{f.all}</option>
               <option value="5M">5M</option>
               <option value="15M">15M</option>
               <option value="1H">1H</option>
@@ -155,7 +161,7 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
             </select>
           </div>
           <div>
-            <label htmlFor={symbolId}>Symbol</label>
+            <label htmlFor={symbolId}>{f.symbol}</label>
             <input
               id={symbolId}
               value={filters.symbol ?? ''}
@@ -163,15 +169,15 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
             />
           </div>
           <div>
-            <label htmlFor={tagId}>Tag</label>
+            <label htmlFor={tagId}>{f.tag}</label>
             <select
               id={tagId}
               value={filters.tag ?? ''}
               onChange={(event) => update({ tag: event.target.value || undefined })}
             >
-              <option value="">All</option>
+              <option value="">{f.all}</option>
               {(tags.data?.items ?? []).map((item) => (
-                <option key={item.tag} value={item.tag}>
+                <option key={item.tag} value={item.tag} data-i18n-exempt>
                   {item.tag} ({item.positions})
                 </option>
               ))}
@@ -180,8 +186,8 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
         </div>
       </form>
 
-      <div className="perf-tabs" role="tablist" aria-label="Performance views">
-        {(Object.keys(TAB_LABEL) as Tab[]).map((name) => (
+      <div className="perf-tabs" role="tablist" aria-label={m.tabs.region}>
+        {TABS.map((name) => (
           <button
             key={name}
             type="button"
@@ -192,17 +198,19 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
             className={tab === name ? 'perf-tab perf-tab--active' : 'perf-tab'}
             onClick={() => setTab(name)}
           >
-            {TAB_LABEL[name]}
+            {m.tabs[name]}
           </button>
         ))}
       </div>
 
       {performance.isError && (
-        <p className="perf-error" role="alert">
-          {performance.error instanceof Error
-            ? performance.error.message
-            : 'Performance could not be read.'}
-        </p>
+        <PaperErrorNotice error={performance.error} local={m.errors} className="perf-error" />
+      )}
+      {tab === 'breakdowns' && breakdowns.isError && (
+        <PaperErrorNotice error={breakdowns.error} local={m.errors} className="perf-error" />
+      )}
+      {tab === 'journal' && journal.isError && (
+        <PaperErrorNotice error={journal.error} local={m.errors} className="perf-error" />
       )}
 
       <div
@@ -215,21 +223,21 @@ export function PerformanceScreen({ mode, onBack }: PerformanceScreenProps) {
           (performance.data ? (
             <PerformanceOverview dto={performance.data} mode={mode} />
           ) : (
-            <p className="perf-empty">{performance.isLoading ? 'Loading…' : ''}</p>
+            <p className="perf-empty">{performance.isLoading ? t.common.loading : ''}</p>
           ))}
 
         {tab === 'breakdowns' &&
           (breakdowns.data ? (
             <PerformanceBreakdowns dto={breakdowns.data} />
           ) : (
-            <p className="perf-empty">{breakdowns.isLoading ? 'Loading…' : ''}</p>
+            <p className="perf-empty">{breakdowns.isLoading ? t.common.loading : ''}</p>
           ))}
 
         {tab === 'journal' &&
           (journal.data ? (
             <JournalPanel rows={journal.data.items} total={journal.data.total} />
           ) : (
-            <p className="perf-empty">{journal.isLoading ? 'Loading…' : ''}</p>
+            <p className="perf-empty">{journal.isLoading ? t.common.loading : ''}</p>
           ))}
       </div>
     </div>

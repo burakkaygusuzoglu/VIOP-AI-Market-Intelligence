@@ -15,3 +15,21 @@ if (typeof URL.createObjectURL !== 'function') {
 if (typeof URL.revokeObjectURL !== 'function') {
   URL.revokeObjectURL = () => undefined;
 }
+
+/*
+ * The application fetches Turkish on demand. Tests render Turkish
+ * synchronously, so the dictionary is registered up front here.
+ */
+import { registerMessages, registerServerRenderer } from '../i18n';
+import { renderServerTurkish, TR_NAMESPACES } from '../i18n/messages/tr/turkish';
+
+registerMessages('tr', TR_NAMESPACES);
+registerServerRenderer('tr', renderServerTurkish);
+
+/*
+ * Screens are code-split in the application. Tests drive the shell
+ * synchronously, so every screen chunk is loaded before any test runs.
+ */
+import { preloadScreens } from '../screens/screens';
+
+await preloadScreens();

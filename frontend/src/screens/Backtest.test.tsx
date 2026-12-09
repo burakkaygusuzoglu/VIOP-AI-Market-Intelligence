@@ -1,6 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LocaleProvider, useLocale } from '../i18n';
+import { setActiveLocale } from '../i18n/locale';
+import { englishLeftovers, renderTr } from '../test/i18n';
 import { performanceDto } from '../test/performanceDto';
 import { BacktestScreen } from './Backtest';
 
@@ -327,7 +330,10 @@ describe('the configuration form', () => {
 
     expect(await screen.findByText(/EMA 9\/20 crossover/)).toBeInTheDocument();
     expect(screen.getByText(/fixed in code/i)).toBeInTheDocument();
-    expect(screen.getAllByText('sabit').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('fixed').length).toBeGreaterThan(0);
+    // Readable names, not snake_case keys, for a beginner.
+    expect(screen.getByText('Fast EMA period')).toBeInTheDocument();
+    expect(screen.queryByText('fast_period')).not.toBeInTheDocument();
   });
 
   it('offers no input that would change a pinned parameter', async () => {
@@ -346,7 +352,7 @@ describe('the configuration form', () => {
 });
 
 describe('when the deployment cannot price a trade', () => {
-  it('says so and disables the form', async () => {
+  it('says so and offers no run that would be refused', async () => {
     await show('BEGINNER', {
       ...HAPPY,
       capability: {
@@ -358,7 +364,14 @@ describe('when the deployment cannot price a trade', () => {
     });
 
     expect(await screen.findByText(/currently unavailable/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Run backtest/ })).toBeDisabled();
+    // No form or Run button is offered when every run would be refused; the
+    // reason and the working alternatives are.
+    expect(screen.queryByRole('button', { name: /Run backtest/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Account size/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/no verified contract metadata/i)).toBeInTheDocument();
+    expect(screen.getByText(/Market Replay/)).toBeInTheDocument();
+    // The code is technical detail, not the message.
+    expect(screen.queryByText('PRODUCT_METADATA_UNAVAILABLE')).not.toBeInTheDocument();
   });
 
   it('shows the refusal code only in pro mode', async () => {
@@ -586,5 +599,94 @@ describe('accessibility', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'History' }));
 
     expect(screen.getByText('Completed')).toBeInTheDocument();
+  });
+});
+
+describe('in Turkish', () => {
+  afterEach(() => setActiveLocale('en'));
+
+  it('renders the form, a run from an earlier runner and its trace without English leftovers', async () => {
+    stubApi({
+      ...HAPPY,
+      run: runPayload({ runner_version: 'backtest-runner/v1', current_runner: false }),
+    });
+    const { container } = renderTr(<BacktestScreen mode="BEGINNER" />);
+    await screen.findByRole('heading', { name: 'Geriye Dönük Test' });
+    expect(await screen.findByText('Hızlı EMA periyodu')).toBeInTheDocument();
+    expect(screen.getAllByText('sabit').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Testi çalıştır' })).toBeInTheDocument();
+    expect(englishLeftovers(container)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Geçmiş' }));
+    expect(screen.getByText('Tamamlandı')).toBeInTheDocument();
+    expect(englishLeftovers(container)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Aç' }));
+    expect(await screen.findByText(/Daha eski bir test motoru/)).toBeInTheDocument();
+    expect(screen.getByText(/güncel testlerle karşılaştırılamaz/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Karar kaydı' }));
+    expect(await screen.findByText('Risk kuralları reddetti')).toBeInTheDocument();
+    expect(englishLeftovers(container)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Pozisyonlar' }));
+    expect(await screen.findByText('komisyon modellenmedi')).toBeInTheDocument();
+    expect(englishLeftovers(container)).toEqual([]);
+  });
+
+  it('explains the refusal in Turkish and keeps the code out of the message', async () => {
+    stubApi({
+      ...HAPPY,
+      capability: {
+        ...CAPABILITY,
+        financial_execution_available: false,
+        refusal_code: 'PRODUCT_METADATA_UNAVAILABLE',
+        reason: 'This deployment has no verified contract metadata provider.',
+      },
+    });
+    const { container } = renderTr(<BacktestScreen mode="BEGINNER" />);
+    expect(await screen.findByText(/şu anda kullanılamıyor/)).toBeInTheDocument();
+    expect(screen.getByText(/Piyasa Tekrarı/)).toBeInTheDocument();
+    expect(screen.queryByText('PRODUCT_METADATA_UNAVAILABLE')).toBeNull();
+    expect(englishLeftovers(container)).toEqual([]);
+  });
+});
+
+describe('a locale switch changes separators, never digits', () => {
+  afterEach(() => setActiveLocale('en'));
+
+  function Switch() {
+    const { setLocale } = useLocale();
+    return (
+      <button type="button" onClick={() => setLocale('tr')}>
+        switch-locale
+      </button>
+    );
+  }
+
+  it('keeps a realized result digit-for-digit', async () => {
+    const [position] = POSITIONS.items;
+    stubApi({
+      ...HAPPY,
+      positions: { ...POSITIONS, items: [{ ...position, realized_gross: '12450.75' }] },
+    });
+    render(
+      <LocaleProvider initial="en">
+        <Switch />
+        <BacktestScreen mode="PRO" />
+      </LocaleProvider>,
+    );
+    await screen.findByRole('heading', { name: /Backtesting/ });
+    await userEvent.click(screen.getByRole('tab', { name: 'History' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Positions' }));
+    const english = await screen.findByText('12,450.75');
+
+    await userEvent.click(screen.getByRole('button', { name: 'switch-locale' }));
+    const turkish = await screen.findByText('12.450,75');
+
+    const digits = (text: string | null) => (text ?? '').replace(/\D/g, '');
+    expect(digits(turkish.textContent)).toBe(digits(english.textContent));
+    expect(digits(turkish.textContent)).toBe('1245075');
   });
 });

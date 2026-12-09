@@ -1,17 +1,14 @@
 import { SyntheticDemoBadge } from './ResearchDemo';
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError, saveAnnotation, type JournalRowDto } from '../api/performance';
-import {
-  DIRECTION_LABEL,
-  MISSING,
-  OUTCOME_LABEL,
-  POPULATION_LABEL,
-  formatMarketTime,
-} from '../domain/performance';
+import { saveAnnotation, type JournalRowDto } from '../api/performance';
+import { codeLabel, MISSING } from '../domain/performance';
+import { formatDecimal, formatTimestamp } from '../format/display';
+import { useT } from '../i18n';
+import { PaperErrorNotice } from './PaperErrorNotice';
 
 /**
- * A person's own notes beside immutable simulated facts (Phase 10).
+ * A person's own notes beside immutable simulated facts.
  *
  * The two halves of a row are deliberately not alike. The facts come from the
  * ledger and cannot be edited here; the note and tags are the person's, clearly
@@ -22,54 +19,63 @@ import {
  */
 
 function TradeFacts({ row }: { readonly row: JournalRowDto }) {
+  const m = useT().performance;
+  const j = m.journal;
+  const outcome = (code: string) => codeLabel(m.outcome, code);
   return (
     <dl className="journal-facts">
       <div>
-        <dt>Instrument</dt>
-        <dd>
+        <dt>{j.instrument}</dt>
+        <dd data-i18n-exempt>
           {row.symbol} · {row.asset_class}
         </dd>
       </div>
       <div>
-        <dt>Direction / quantity</dt>
+        <dt>{j.directionQuantity}</dt>
         <dd>
-          {DIRECTION_LABEL[row.direction] ?? row.direction} · {row.quantity}
+          {codeLabel(m.direction, row.direction)} · {row.quantity}
         </dd>
       </div>
       <div>
-        <dt>Status</dt>
-        <dd>{POPULATION_LABEL[row.population] ?? row.population}</dd>
+        <dt>{j.status}</dt>
+        <dd>{codeLabel(m.population, row.population)}</dd>
       </div>
       <div>
-        <dt>Outcome</dt>
+        <dt>{j.outcome}</dt>
         <dd>
           {row.outcome ? (
             <>
-              {OUTCOME_LABEL[row.outcome] ?? row.outcome}
-              <span className="journal-basis"> ({row.outcome_basis})</span>
+              {outcome(row.outcome)}
+              {row.outcome_basis && (
+                <span className="journal-basis">
+                  {' '}
+                  ({codeLabel(m.overview.basisLabel, row.outcome_basis)})
+                </span>
+              )}
             </>
           ) : (
-            'Not completed'
+            j.notCompleted
           )}
         </dd>
       </div>
       <div>
-        <dt>Own result (gross / net)</dt>
+        <dt>{j.ownResult}</dt>
         <dd>
-          {row.outcome_gross ? (OUTCOME_LABEL[row.outcome_gross] ?? row.outcome_gross) : '—'} /{' '}
-          {row.outcome_net ? (OUTCOME_LABEL[row.outcome_net] ?? row.outcome_net) : 'Unknown'}
+          {row.outcome_gross ? outcome(row.outcome_gross) : MISSING} /{' '}
+          {row.outcome_net ? outcome(row.outcome_net) : j.unknown}
         </dd>
       </div>
       <div>
-        <dt>Gross / fees / net</dt>
+        <dt>{j.money}</dt>
         <dd>
-          {row.realized_gross} / {row.fees_total ?? 'Not modelled'} /{' '}
-          {row.realized_net ?? 'Unknown'}
+          {formatDecimal(row.realized_gross)} /{' '}
+          {row.fees_total === null ? j.notModelled : formatDecimal(row.fees_total)} /{' '}
+          {row.realized_net === null ? j.unknown : formatDecimal(row.realized_net)}
         </dd>
       </div>
       <div>
-        <dt>Close (market time)</dt>
-        <dd>{formatMarketTime(row.terminal_time)}</dd>
+        <dt>{j.close}</dt>
+        <dd>{formatTimestamp(row.terminal_time)}</dd>
       </div>
     </dl>
   );
@@ -80,6 +86,8 @@ export interface JournalEntryProps {
 }
 
 export function JournalEntry({ row }: JournalEntryProps) {
+  const t = useT();
+  const j = t.performance.journal;
   const client = useQueryClient();
   const noteId = useId();
   const tagsId = useId();
@@ -88,7 +96,7 @@ export function JournalEntry({ row }: JournalEntryProps) {
   const [tags, setTags] = useState(row.annotation.tags.join(', '));
   const [version, setVersion] = useState(row.annotation.version);
   const [status, setStatus] = useState<string>('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     setNote(row.annotation.note ?? '');
@@ -111,16 +119,12 @@ export function JournalEntry({ row }: JournalEntryProps) {
       setNote(saved.note ?? '');
       setTags(saved.tags.join(', '));
       setError(null);
-      setStatus('Note saved. This note changes no financial value.');
+      setStatus(j.saved);
       void client.invalidateQueries({ queryKey: ['paper-journal'] });
     },
     onError: (cause) => {
       setStatus('');
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : 'The note could not be saved. No change was applied.',
-      );
+      setError(cause);
     },
   });
 
@@ -128,7 +132,7 @@ export function JournalEntry({ row }: JournalEntryProps) {
     <li className="journal-entry">
       <div className="journal-entry__facts">
         <h4 className="journal-entry__heading">
-          <span className="journal-tag">SIMULATION RECORD</span> {row.symbol}
+          <span className="journal-tag">{j.record}</span> <span data-i18n-exempt>{row.symbol}</span>
         </h4>
         <TradeFacts row={row} />
       </div>
@@ -141,40 +145,39 @@ export function JournalEntry({ row }: JournalEntryProps) {
         }}
       >
         <h4 className="journal-entry__heading journal-entry__heading--mine">
-          <span className="journal-tag journal-tag--mine">YOUR NOTE</span>
+          <span className="journal-tag journal-tag--mine">{j.yourNote}</span>
         </h4>
-        <label htmlFor={noteId}>Note (text written only by you)</label>
+        <label htmlFor={noteId}>{j.noteLabel}</label>
         <textarea
           id={noteId}
           value={note}
           maxLength={4000}
           rows={4}
+          data-i18n-exempt
           onChange={(event) => setNote(event.target.value)}
         />
-        <label htmlFor={tagsId}>Tags (comma separated)</label>
+        <label htmlFor={tagsId}>{j.tagsLabel}</label>
         <input
           id={tagsId}
           value={tags}
+          data-i18n-exempt
           onChange={(event) => setTags(event.target.value)}
           aria-describedby={`${tagsId}-hint`}
         />
         <p id={`${tagsId}-hint`} className="journal-hint">
-          A tag is your own classification; it is not setup or regime information verified by the
-          system.
+          {j.tagHint}
         </p>
         <div className="journal-entry__actions">
           <button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : 'Save note'}
+            {save.isPending ? j.saving : j.save}
           </button>
-          <span className="journal-version">version {version}</span>
+          <span className="journal-version">{j.version(version)}</span>
         </div>
         <p id={statusId} className="visually-hidden" role="status" aria-live="polite">
           {status}
         </p>
-        {error && (
-          <p className="journal-error" role="alert">
-            {error}
-          </p>
+        {error !== null && (
+          <PaperErrorNotice error={error} local={t.performance.errors} className="journal-error" />
         )}
       </form>
     </li>
@@ -187,16 +190,20 @@ export interface JournalPanelProps {
 }
 
 export function JournalPanel({ rows, total }: JournalPanelProps) {
+  const j = useT().performance.journal;
   return (
     <section className="journal-panel" aria-labelledby="journal-heading">
       <h3 id="journal-heading">
-        Journal <SyntheticDemoBadge />
+        {j.heading} <SyntheticDemoBadge />
       </h3>
       {rows.length === 0 ? (
-        <p className="perf-empty">No position matches these filters.</p>
+        <div className="perf-empty">
+          <p>{j.empty}</p>
+          <p>{j.emptyNext}</p>
+        </div>
       ) : (
         <>
-          <p className="journal-count">{total} positions</p>
+          <p className="journal-count">{j.count(total)}</p>
           <ul className="journal-list">
             {rows.map((row) => (
               <JournalEntry key={row.position_id} row={row} />
@@ -204,10 +211,7 @@ export function JournalPanel({ rows, total }: JournalPanelProps) {
           </ul>
         </>
       )}
-      <p className="journal-footnote">
-        Notes and tags are editable user content ({MISSING} no version history is kept). The
-        simulation ledger, by contrast, cannot be changed.
-      </p>
+      <p className="journal-footnote">{j.footnote}</p>
     </section>
   );
 }

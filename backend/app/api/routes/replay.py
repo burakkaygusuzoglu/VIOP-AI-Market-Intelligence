@@ -50,6 +50,7 @@ from fastapi import (
 
 from app.api.concurrency import ANALYSIS, capability_slot
 from app.api.dependencies import get_clock
+from app.api.language import with_narrative_language
 from app.api.routes.analysis import (
     get_candle_parser,
     get_contract_metadata,
@@ -275,7 +276,12 @@ async def analyse_session(
             )
         )
         as_of = session.cursor.as_of
-        synthesis = await synthesise(outcome, synthesizer, synthesis_settings, ReplayClock(as_of))
+        synthesis = await synthesise(
+            outcome,
+            synthesizer,
+            with_narrative_language(synthesis_settings, request.headers.get("accept-language")),
+            ReplayClock(as_of),
+        )
     return ReplayAnalysisResponse(
         session_id=session.session_id,
         replay_as_of=_time(as_of),

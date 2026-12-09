@@ -1,4 +1,6 @@
 import type { PaperEventDto, PaperPositionDto, PaperSummaryDto } from '../api/paper';
+import { formatDecimal } from '../format/display';
+import { paper as paperMessages } from '../i18n/messages/paper';
 
 /**
  * Paper-trading read model (Phase 9).
@@ -33,22 +35,28 @@ export function toPaperState(value: string): PaperState {
   return (STATES as readonly string[]).includes(value) ? (value as PaperState) : 'UNKNOWN';
 }
 
-/** A label plus a word that says the same thing without colour (§49). */
-export const STATE_LABEL: Record<PaperState, string> = {
-  PENDING_ENTRY: 'Entry pending',
-  OPEN: 'Open',
-  PARTIALLY_CLOSED: 'Partially closed',
-  AMBIGUOUS_HALTED: 'Ambiguous bar — halted',
-  CLOSED: 'Closed',
-  CANCELLED: 'Cancelled',
-  REJECTED: 'Entry rejected',
-  UNKNOWN: 'Unknown state',
-};
+/** The paper namespace's messages, in either language. */
+export type PaperMessages = typeof paperMessages.en;
 
-export const DIRECTION_LABEL: Record<string, string> = {
-  LONG: 'Long',
-  SHORT: 'Short',
-};
+/** A state in words (colour only repeats it, §49). */
+export function stateLabel(state: PaperState, m: PaperMessages = paperMessages.en): string {
+  return m.state[state];
+}
+
+/** A direction in words; an unknown code is shown as sent. */
+export function directionLabel(direction: string, m: PaperMessages = paperMessages.en): string {
+  return (m.direction as Readonly<Record<string, string>>)[direction] ?? direction;
+}
+
+/** A position that will never fill anything again. */
+export function isTerminal(state: PaperState): boolean {
+  return state === 'CLOSED' || state === 'CANCELLED' || state === 'REJECTED';
+}
+
+/** A position that never got an entry fill. */
+export function neverEntered(state: PaperState): boolean {
+  return state === 'PENDING_ENTRY' || state === 'CANCELLED' || state === 'REJECTED';
+}
 
 export interface PaperActions {
   /** Whether the lifecycle state admits the action. The server still decides. */
@@ -86,7 +94,10 @@ export interface PaperEventView {
   readonly type: string;
   readonly marketTime: string | null;
   readonly title: string;
+  /** Our own sentence, in the reader's language. */
   readonly detail: string;
+  /** A sentence the engine wrote itself (a rejection reason), shown as written. */
+  readonly reason: string | null;
   /** True for events a person must not miss: a rejection, an ambiguity, a stop. */
   readonly important: boolean;
   readonly data: Readonly<Record<string, string>>;
@@ -113,12 +124,15 @@ export function mapPaperSummary(dto: PaperSummaryDto): PaperSummary {
   };
 }
 
-export function mapPaperPosition(dto: PaperPositionDto): PaperPosition {
+export function mapPaperPosition(
+  dto: PaperPositionDto,
+  m: PaperMessages = paperMessages.en,
+): PaperPosition {
   const state = toPaperState(dto.state);
   return {
     ...mapPaperSummary(dto),
     dto,
-    events: dto.key_events.map(describeEvent),
+    events: dto.key_events.map((event) => describeEvent(event, m)),
     actions: actionsFor(state, dto.close_pending),
   };
 }
@@ -128,97 +142,104 @@ const yes = (value: string | undefined): boolean => value === 'true';
 /**
  * A ledger event in words.
  *
- * Every figure in the sentence is a field of the event the backend recorded;
- * the sentence only says which field is which. A reason the engine wrote itself
- * - a rejection, an ambiguity - is shown as the engine wrote it.
+ * Every figure in the sentence is a field of the event the backend recorded,
+ * shown with the reader's decimal separator and otherwise unchanged; the
+ * sentence only says which field is which. A reason the engine wrote itself -
+ * a rejection - is kept apart in `reason` and shown as the engine wrote it.
  */
-export function describeEvent(event: PaperEventDto): PaperEventView {
+export function describeEvent(
+  event: PaperEventDto,
+  m: PaperMessages = paperMessages.en,
+): PaperEventView {
   const d = event.data;
+  const e = m.events;
+  const n = (value: string | undefined): string =>
+    value === undefined || value === '' ? '—' : formatDecimal(value);
   const base = {
     sequence: event.sequence,
     type: event.type,
     marketTime: event.market_time,
     data: d,
+    reason: null,
+    important: false,
   };
   switch (event.type) {
-    case 'POSITION_CREATED':
+    case 'POSITION_CREATED': {
+      const outcome = d.risk_outcome
+        ? ((m.riskOutcome as Readonly<Record<string, string>>)[d.risk_outcome] ?? d.risk_outcome)
+        : '—';
       return {
         ...base,
-        title: 'Simulated position created',
-        detail: `Risk Engine outcome: ${d.risk_outcome ?? '—'}. Planned entry ${d.intended_entry ?? '—'}, stop ${d.stop ?? '—'}. Rules: ${d.rules_version ?? '—'}.`,
-        important: false,
+        title: e.createdTitle,
+        detail: e.created(outcome, n(d.intended_entry), n(d.stop), d.rules_version ?? '—'),
       };
+    }
     case 'ENTRY_FILLED':
       return {
         ...base,
-        title: 'Entry simulated',
-        detail: `Planned ${d.intended_entry ?? '—'}; next bar open ${d.reference_price ?? '—'}, slippage ${d.slippage ?? '—'} → simulated fill ${d.fill_price ?? '—'} (${d.quantity ?? '—'} units).`,
-        important: false,
+        title: e.entryTitle,
+        detail: e.entry(
+          n(d.intended_entry),
+          n(d.reference_price),
+          n(d.slippage),
+          n(d.fill_price),
+          n(d.quantity),
+        ),
       };
     case 'ENTRY_REJECTED':
       return {
         ...base,
-        title: 'Entry rejected — no position opened',
-        detail: d.reason ?? '',
+        title: e.rejectedTitle,
+        detail: '',
+        reason: d.reason ?? null,
         important: true,
       };
     case 'TARGET_FILLED':
       return {
         ...base,
-        title: `Target ${d.target ?? '?'} simulated`,
-        detail: `Target price ${d.trigger_price ?? '—'} → fill ${d.fill_price ?? '—'}${yes(d.gap) ? ' (opening gap; no price improvement assumed)' : ''}. ${d.quantity ?? '—'} units closed, ${d.remaining ?? '—'} remaining.`,
-        important: false,
+        title: e.targetTitle(d.target ?? '?'),
+        detail: `${e.target(n(d.trigger_price), n(d.fill_price))}${yes(d.gap) ? e.targetGap : ''}${e.targetClosed(n(d.quantity), n(d.remaining))}`,
       };
     case 'STOP_FILLED':
       return {
         ...base,
-        title: yes(d.ambiguous) ? 'Stop simulated — ambiguous bar' : 'Stop simulated',
-        detail: `Trigger ${d.trigger_price ?? '—'} → fill ${d.fill_price ?? '—'}${yes(d.gap) ? ' (the open was beyond the stop; the first available price was used)' : ''}. ${d.quantity ?? '—'} units closed.${yes(d.ambiguous) ? ` Target ${d.targets_also_touched ?? ''} was also seen in the same bar; the order is unknown, so the stop was assumed first.` : ''}`,
+        title: yes(d.ambiguous) ? e.stopAmbiguousTitle : e.stopTitle,
+        detail: `${e.stop(n(d.trigger_price), n(d.fill_price))}${yes(d.gap) ? e.stopGap : ''}${e.stopClosed(n(d.quantity))}${yes(d.ambiguous) ? e.stopAmbiguous(d.targets_also_touched ?? '') : ''}`,
         important: true,
       };
     case 'SAME_BAR_AMBIGUITY':
       return {
         ...base,
-        title: 'Stop and target in the same bar',
-        detail: `OHLC data does not record the order within a bar. Policy applied: ${d.policy === 'HALT' ? 'halt (no fill simulated)' : 'stop first'}.`,
+        title: e.sameBarTitle,
+        detail: d.policy === 'HALT' ? e.sameBarHalt : e.sameBarStopFirst,
         important: true,
       };
     case 'CLOSE_REQUESTED':
-      return {
-        ...base,
-        title: 'Close requested',
-        detail: `The remaining ${d.remaining ?? '—'} units will be simulated at the next bar's open.`,
-        important: false,
-      };
+      return { ...base, title: e.closeRequestedTitle, detail: e.closeRequested(n(d.remaining)) };
     case 'MANUAL_EXIT_FILLED':
       return {
         ...base,
-        title: 'Manual exit simulated',
-        detail: `Open ${d.reference_price ?? '—'}, slippage ${d.slippage ?? '—'} → fill ${d.fill_price ?? '—'}. ${d.quantity ?? '—'} units closed.`,
-        important: false,
+        title: e.manualExitTitle,
+        detail: e.manualExit(n(d.reference_price), n(d.slippage), n(d.fill_price), n(d.quantity)),
       };
     case 'STOP_MOVED_TO_BREAKEVEN':
       return {
         ...base,
-        title: 'Stop moved to breakeven',
-        detail: `${d.from ?? '—'} → ${d.to ?? '—'}; protects the remaining ${d.protects ?? '—'} units.`,
-        important: false,
+        title: e.breakevenTitle,
+        detail: e.breakeven(n(d.from), n(d.to), n(d.protects)),
       };
     case 'POSITION_CANCELLED':
-      return {
-        ...base,
-        title: 'Cancelled',
-        detail: 'Cancelled before the entry was filled.',
-        important: false,
-      };
+      return { ...base, title: e.cancelledTitle, detail: e.cancelled };
     case 'POSITION_CLOSED':
       return {
         ...base,
-        title: 'Position closed',
-        detail: `Realized gross P&L ${d.realized_gross ?? '—'}${d.realized_net ? `, net ${d.realized_net}` : ''}.`,
+        title: e.closedTitle,
+        detail: `${e.closed(n(d.realized_gross))}${d.realized_net ? e.closedNet(n(d.realized_net)) : ''}.`,
         important: true,
       };
+    case 'OBSERVATION_APPLIED':
+      return { ...base, title: e.observationTitle, detail: '' };
     default:
-      return { ...base, title: event.type, detail: '', important: false };
+      return { ...base, title: e.otherTitle(event.type), detail: '' };
   }
 }

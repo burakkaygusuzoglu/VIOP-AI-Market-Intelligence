@@ -1,6 +1,8 @@
 import { SyntheticDemoBadge } from './ResearchDemo';
 import type { RiskSummary, SizingOutcome } from '../domain/models';
+import { useT } from '../i18n';
 import { NumericFactValue } from './NumericFactValue';
+import { ServerText } from './ServerText';
 import './RiskSummaryCard.css';
 
 /**
@@ -17,27 +19,9 @@ import './RiskSummaryCard.css';
  * other (§15).
  */
 
-const OUTCOME_LABEL: Record<SizingOutcome, string> = {
-  ALLOWED: 'Position size calculated',
-  NOT_PERMITTED: 'RISK DOES NOT PERMIT',
-  UNDETERMINED: 'Risk could not be determined',
-  INVALID: 'Risk inputs are invalid',
-};
-
-const OUTCOME_MEANING: Record<SizingOutcome, string> = {
-  ALLOWED: 'The account and risk policy permit a position.',
-  NOT_PERMITTED:
-    'No position can be opened under these conditions. Waiting does not change this; it is a hard block.',
-  UNDETERMINED:
-    'Position sizing could not reach a result. This does not mean it is permitted - only that it is unknown.',
-  INVALID: 'The inputs supplied for the risk calculation are inconsistent.',
-};
-
-/** Only the asset class that is implemented has a label; any other value is
- * shown raw rather than translated into something that sounds supported. */
-const ASSET_CLASS_LABEL: Record<string, string> = {
-  FUTURES: 'Futures contract',
-};
+/* Outcome names and meanings live in `analysis.risk`. Only the asset class
+ * that is implemented has a label there; any other value is shown raw rather
+ * than translated into something that sounds supported. */
 
 const OUTCOME_TONE: Record<SizingOutcome, string> = {
   ALLOWED: 'ok',
@@ -52,28 +36,46 @@ export interface RiskSummaryCardProps {
 }
 
 export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps) {
+  const t = useT();
+  const r = t.analysis.risk;
+  const findingLabels: Readonly<Record<string, string>> = r.findings;
+  const assetLabels: Readonly<Record<string, string>> = r.assetClassLabel;
   const blocking = risk.findings.filter((item) => item.severity === 'BLOCKING');
   const isBlocked = risk.outcome === 'NOT_PERMITTED' || blocking.length > 0;
 
   return (
     <section className={`risk risk--${OUTCOME_TONE[risk.outcome]}`} aria-labelledby="risk-heading">
       <h3 className="risk__heading" id="risk-heading">
-        Risk <SyntheticDemoBadge />
+        {r.heading} <SyntheticDemoBadge />
       </h3>
 
       {/* `role="alert"` only when something actually blocks: an alert role on
           every render would train users to ignore it. */}
       <p className="risk__outcome" {...(isBlocked ? { role: 'alert' } : {})}>
-        {OUTCOME_LABEL[risk.outcome]}
+        {r.outcome[risk.outcome]}
       </p>
-      <p className="risk__meaning">{OUTCOME_MEANING[risk.outcome]}</p>
-      {risk.detail && <p className="risk__detail">{risk.detail}</p>}
+      <p className="risk__meaning">{r.meaning[risk.outcome]}</p>
+      {risk.detail && <ServerText as="p" className="risk__detail" text={risk.detail} />}
 
       {blocking.length > 0 && (
         <ul className="risk__findings">
           {blocking.map((finding) => (
             <li key={finding.id} className="risk__finding">
-              <span className="risk__finding-code">{finding.code}</span> {finding.detail}
+              {/* The code is named in words; Pro keeps the identifier for audit. */}
+              {findingLabels[finding.code] ? (
+                <span className="risk__finding-code">
+                  {findingLabels[finding.code]}
+                  {showRaw && (
+                    <>
+                      {' '}
+                      <code>{finding.code}</code>
+                    </>
+                  )}
+                </span>
+              ) : (
+                <code className="risk__finding-code">{finding.code}</code>
+              )}{' '}
+              <ServerText text={finding.detail} />
             </li>
           ))}
         </ul>
@@ -87,10 +89,10 @@ export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps)
           a user to guess whether they had done something wrong. */}
       {risk.facts.length === 0 && (risk.unavailableReasons?.length ?? 0) > 0 && (
         <div className="risk__unavailable">
-          <h4 className="risk__unavailable-heading">Why it could not be calculated</h4>
+          <h4 className="risk__unavailable-heading">{r.whyUnavailable}</h4>
           <ul className="risk__unavailable-list">
             {risk.unavailableReasons?.map((reason) => (
-              <li key={reason}>{reason}</li>
+              <ServerText key={reason} as="li" text={reason} />
             ))}
           </ul>
         </div>
@@ -103,16 +105,16 @@ export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps)
       {risk.contract &&
         !risk.contract.verified &&
         risk.contract.multiplierStatus === 'TEST_FIXTURE' &&
-        risk.facts.length > 0 && (
-          <p className="risk__unverified">
-            Contract metadata is TEST_FIXTURE: invented for the Research Demo, not an exchange
-            specification. The figures below are computed from it and describe no real contract.
-          </p>
-        )}
+        risk.facts.length > 0 && <p className="risk__unverified">{r.testFixture}</p>}
       {risk.contract && !risk.contract.verified && risk.facts.length === 0 && (
         <p className="risk__unverified">
-          Contract metadata is not verified ({risk.contract.multiplierStatus ?? 'unknown'});
-          calculations that depend on the multiplier are not performed.
+          {r.unverified}
+          {showRaw && (
+            <>
+              {' '}
+              <code>{risk.contract.multiplierStatus ?? 'UNKNOWN'}</code>
+            </>
+          )}
         </p>
       )}
 
@@ -122,11 +124,17 @@ export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps)
           asset classes can reach this line - nothing else has a record. */}
       {risk.contract?.assetClass && (
         <p className="risk__asset-class">
-          Asset class: {ASSET_CLASS_LABEL[risk.contract.assetClass] ?? risk.contract.assetClass}
-          {showRaw && ` (${risk.contract.assetClassStatus ?? 'unknown'})`}
-          {!showRaw &&
-            risk.contract.assetClassStatus !== 'VERIFIED_CURRENT_FACT' &&
-            ' (not verified)'}
+          {r.assetClass}{' '}
+          {assetLabels[risk.contract.assetClass] ?? <code>{risk.contract.assetClass}</code>}
+          {showRaw && (
+            <>
+              {' '}
+              <code>({risk.contract.assetClassStatus ?? 'UNKNOWN'})</code>
+            </>
+          )}
+          {!showRaw && risk.contract.assetClassStatus !== 'VERIFIED_CURRENT_FACT' && (
+            <> {r.notVerified}</>
+          )}
         </p>
       )}
 
@@ -139,7 +147,9 @@ export function RiskSummaryCard({ risk, showRaw = false }: RiskSummaryCardProps)
       )}
 
       {showRaw && (risk.warnings?.length ?? 0) > 0 && (
-        <p className="risk__warnings">Uygunluk: {risk.warnings?.join(' · ')}</p>
+        <p className="risk__warnings">
+          {r.warnings} <ServerText text={risk.warnings?.join(' · ') ?? ''} />
+        </p>
       )}
     </section>
   );

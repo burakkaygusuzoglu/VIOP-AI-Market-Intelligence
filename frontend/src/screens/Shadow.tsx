@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ApiError } from '../api/client';
 import { getLiveSession, listLiveSessions, type LiveSessionListDto } from '../api/live';
 import {
   cancelShadowRun,
@@ -11,24 +10,21 @@ import {
   readShadowOutcomes,
   type CreateShadowPayload,
   type ShadowCapabilityDto,
+  type ShadowDevelopmentDto,
   type ShadowEntryDto,
   type ShadowOutcomeDto,
   type ShadowRunDto,
 } from '../api/shadow';
+import { ErrorNotice, FeatureOffNotice } from '../components/LiveNotices';
+import { ServerText } from '../components/ServerText';
 import {
-  COMPLETENESS_LABEL,
-  DEVELOPMENT_LABEL,
-  END_REASON_LABEL,
-  FINANCIAL_LABEL,
   JOURNAL_PAGE,
-  LEVEL_LABEL,
-  OUTCOME_LABEL,
   OUTCOME_PAGE,
   MAX_HELD_RUNS,
   RUN_PAGE,
   decisionsOf,
-  describeDevelopment,
   describeEntry,
+  developmentParts,
   emptyJournal,
   heldSummary,
   isSuperseded,
@@ -41,13 +37,14 @@ import {
   withRunPage,
   type HeldJournal,
 } from '../domain/shadow';
-import { formatTimestamp } from '../format/display';
+import { formatDecimal, formatTimestamp } from '../format/display';
+import { useT, type T } from '../i18n';
 import type { ExperienceMode } from './AnalysisWorkspace';
 import '../components/Live.css';
 import '../components/Shadow.css';
 
 /**
- * The Shadow research workspace (Phase 14 Part 2A). Observation only.
+ * The Shadow research workspace. Observation only.
  *
  * ## What this screen is
  *
@@ -58,9 +55,10 @@ import '../components/Shadow.css';
  *
  * ## Nothing starts by itself
  *
- * Opening it reads the capability, the run history and the live sessions. It
- * creates no run; that is a button, and the button carries an attempt key so a
- * double-click or a retried request cannot make two.
+ * Opening it reads the capability and, only when Shadow Mode is switched on,
+ * the run history and the live sessions. It creates no run; that is a button,
+ * and the button carries an attempt key so a double-click or a retried request
+ * cannot make two.
  *
  * ## A late answer cannot land on the wrong run
  *
@@ -74,19 +72,30 @@ export interface ShadowScreenProps {
   readonly mode: ExperienceMode;
   /** Optional: the shell's primary navigation already offers Dashboard. */
   readonly onBack?: () => void;
+  /** Optional: offered as the working alternative while the feature is off. */
+  readonly onOpenReplay?: () => void;
+  /** Optional: where a session to observe is started. */
+  readonly onOpenLive?: () => void;
 }
 
 type Tab = 'overview' | 'decisions' | 'evidence' | 'outcomes' | 'history';
 
-const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'decisions', label: 'Decisions' },
-  { id: 'evidence', label: 'Evidence' },
-  { id: 'outcomes', label: 'Later development' },
-  { id: 'history', label: 'Past observations' },
-];
+const TABS: readonly Tab[] = ['overview', 'decisions', 'evidence', 'outcomes', 'history'];
 
 type RunningSession = LiveSessionListDto['items'][number];
+
+type ErrorKey = keyof T['shadow']['errors'];
+
+interface ScreenError {
+  readonly key: ErrorKey;
+  readonly cause: unknown;
+}
+
+type Notice =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'opened'; readonly label: string }
+  | { readonly kind: 'stopped' }
+  | { readonly kind: 'started' };
 
 interface OutcomesHeld {
   readonly runId: string;
@@ -96,16 +105,12 @@ interface OutcomesHeld {
   readonly nextAfter: number | null;
 }
 
-function messageOf(cause: unknown, fallback: string): string {
-  if (cause instanceof ApiError) return cause.message;
-  return fallback;
-}
-
 function aborted(cause: unknown): boolean {
   return cause instanceof DOMException && cause.name === 'AbortError';
 }
 
-export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
+export function ShadowScreen({ mode, onBack, onOpenReplay, onOpenLive }: ShadowScreenProps) {
+  const t = useT();
   const [capability, setCapability] = useState<ShadowCapabilityDto | null>(null);
   const [runs, setRuns] = useState<readonly ShadowRunDto[]>([]);
   const [runTotal, setRunTotal] = useState(0);
@@ -115,8 +120,8 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
   const [outcomes, setOutcomes] = useState<OutcomesHeld | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('overview');
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [error, setError] = useState<ScreenError | null>(null);
   const [busy, setBusy] = useState(false);
 
   // The generation of the *selected run*. Every read tied to a run carries it.
@@ -125,23 +130,29 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
   const runRef = useRef<ShadowRunDto | null>(null);
   runRef.current = run;
 
-  const report = useCallback((cause: unknown, fallback: string) => {
+  const report = useCallback((key: ErrorKey, cause: unknown) => {
     if (aborted(cause)) return;
-    setError(messageOf(cause, fallback));
+    setError({ key, cause });
   }, []);
 
   const refreshLists = useCallback(async () => {
+    let found: ShadowCapabilityDto;
     try {
-      const [found, history] = await Promise.all([
-        getShadowCapability(),
-        listShadowRuns(0, RUN_PAGE),
-      ]);
-      setCapability(found);
+      found = await getShadowCapability();
+    } catch (cause) {
+      report('capability', cause);
+      return;
+    }
+    setCapability(found);
+    // Switched off: there is no history and nothing to observe, so nothing
+    // else is asked for.
+    if (!found.available) return;
+    try {
+      const history = await listShadowRuns(0, RUN_PAGE);
       setRuns(history.items);
       setRunTotal(history.total);
     } catch (cause) {
-      // Disabled answers 503 with a readable reason; the capability says so.
-      report(cause, 'Shadow Mode information could not be read.');
+      report('lists', cause);
     }
     try {
       const live = await listLiveSessions();
@@ -166,7 +177,7 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       setError(null);
       setSelectedKey(null);
       setOutcomes(null);
-      setNotice('Loading observation…');
+      setNotice({ kind: 'loading' });
       try {
         const [found, page] = await Promise.all([
           getShadowRun(runId, controller.signal),
@@ -175,11 +186,11 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
         if (ticket !== generation.current) return; // another run was chosen meanwhile
         setRun(found);
         setJournal(withPage(emptyJournal(runId, ticket), page, runId, ticket));
-        setNotice(`Observation of ${found.instrument_label} opened.`);
+        setNotice({ kind: 'opened', label: found.instrument_label });
       } catch (cause) {
         if (ticket === generation.current) {
-          report(cause, 'The observation could not be opened.');
-          setNotice('');
+          report('open', cause);
+          setNotice(null);
         }
       }
     },
@@ -192,7 +203,7 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       setRuns((held) => withRunPage(held, page.items));
       setRunTotal(page.total);
     } catch (cause) {
-      report(cause, 'Older observations could not be read.');
+      report('older', cause);
     }
   }, [runs.length, report]);
 
@@ -206,7 +217,7 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
         current === null ? current : withPage(current, page, runId, ticket),
       );
     } catch (cause) {
-      if (ticket === generation.current) report(cause, 'The next page could not be read.');
+      if (ticket === generation.current) report('page', cause);
     }
   }, [journal, report]);
 
@@ -234,7 +245,7 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
           };
         });
       } catch (cause) {
-        if (ticket === generation.current) report(cause, 'Later developments could not be read.');
+        if (ticket === generation.current) report('outcomes', cause);
       }
     },
     [report],
@@ -255,10 +266,10 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       const ended = await cancelShadowRun(current.run_id);
       if (ticket !== generation.current) return;
       setRun(ended);
-      setNotice('Observation stopped. Everything recorded remains in place.');
+      setNotice({ kind: 'stopped' });
       void refreshLists();
     } catch (cause) {
-      if (ticket === generation.current) report(cause, 'The observation could not be stopped.');
+      if (ticket === generation.current) report('stop', cause);
     } finally {
       setBusy(false);
     }
@@ -270,13 +281,13 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
       setError(null);
       try {
         const created = await createShadowRun(payload);
-        setNotice('Shadow observation started. No order is placed and no position is opened.');
+        setNotice({ kind: 'started' });
         await refreshLists();
         await openRun(created.run_id);
         setTab('overview');
         return true;
       } catch (cause) {
-        report(cause, 'The observation could not be started.');
+        report('start', cause);
         return false;
       } finally {
         setBusy(false);
@@ -296,45 +307,71 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
     void refreshLists();
   }, [refreshLists]);
 
-  const disabled = capability !== null && !capability.available;
+  const enabled = capability !== null && capability.available;
   const selected =
     journal?.entries.find(
       (entry) => entry.decision_key === selectedKey && entry.kind === 'DECISION',
     ) ?? null;
 
+  const noticeText =
+    notice === null
+      ? ''
+      : notice.kind === 'opened'
+        ? t.shadow.notice.opened(notice.label)
+        : t.shadow.notice[notice.kind];
+
   return (
     <div className="live-screen shadow-screen">
+      <h2 className="live-screen__title">{t.shell.nav.screens.shadow}</h2>
       <ShadowBanner />
 
       <div className="live-screen__controls">
         {onBack ? (
           <button type="button" onClick={onBack}>
-            Back to dashboard
+            {t.shadow.nav.backToDashboard}
           </button>
         ) : null}
         {run !== null && (
           <button type="button" onClick={closeRun}>
-            Back to observation list
+            {t.shadow.nav.backToList}
           </button>
         )}
       </div>
 
       <p className="live-screen__status" role="status" aria-live="polite">
-        {notice}
+        {noticeText}
       </p>
-      {error !== null && (
-        <p className="live-screen__error" role="alert">
-          {error}
-        </p>
+      {error !== null && <ErrorNotice context={t.shadow.errors[error.key]} cause={error.cause} />}
+
+      {capability === null && error === null && (
+        <p className="live-screen__loading">{t.shadow.loading}</p>
       )}
 
-      {mode === 'BEGINNER' && <BeginnerGuide />}
+      {capability !== null && !capability.available && (
+        <FeatureOffNotice
+          title={t.shadow.disabled.title}
+          body={t.shadow.disabled.body}
+          expected={t.shadow.disabled.expected}
+          next={t.shadow.disabled.next}
+          detail={capability.reason}
+          action={
+            onOpenReplay ? (
+              <button type="button" onClick={onOpenReplay}>
+                {t.shadow.disabled.openReplay}
+              </button>
+            ) : undefined
+          }
+        />
+      )}
 
-      {capability !== null && <CapabilityFacts capability={capability} />}
+      {enabled && mode === 'BEGINNER' && <BeginnerGuide />}
 
-      {run === null || journal === null ? (
-        !disabled && (
+      {enabled && <CapabilityFacts capability={capability} />}
+
+      {enabled &&
+        (run === null || journal === null ? (
           <>
+            <Steps {...(onOpenLive ? { onOpenLive } : {})} />
             <RunHistory
               runs={runs}
               total={runTotal}
@@ -342,35 +379,40 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
               onMore={() => void loadOlderRuns()}
               isPro={mode === 'PRO'}
             />
-            <CreateForm capability={capability} sessions={sessions} busy={busy} onCreate={create} />
+            <CreateForm
+              capability={capability}
+              sessions={sessions}
+              busy={busy}
+              onCreate={create}
+              {...(onOpenLive ? { onOpenLive } : {})}
+            />
           </>
-        )
-      ) : (
-        <Workspace
-          mode={mode}
-          run={run}
-          journal={journal}
-          outcomes={outcomes !== null && outcomes.runId === run.run_id ? outcomes : null}
-          runs={runs}
-          runTotal={runTotal}
-          selected={selected}
-          tab={tab}
-          busy={busy}
-          onTab={setTab}
-          onSelect={(key) => {
-            setSelectedKey(key);
-            setTab('evidence');
-          }}
-          onLoadMore={() => void loadMore()}
-          onMoreOutcomes={() => {
-            if (outcomes?.nextAfter != null) void loadOutcomes(outcomes.nextAfter);
-          }}
-          onRefresh={() => void openRun(run.run_id)}
-          onCancel={() => void cancel()}
-          onOpen={(id) => void openRun(id)}
-          onMoreRuns={() => void loadOlderRuns()}
-        />
-      )}
+        ) : (
+          <Workspace
+            mode={mode}
+            run={run}
+            journal={journal}
+            outcomes={outcomes !== null && outcomes.runId === run.run_id ? outcomes : null}
+            runs={runs}
+            runTotal={runTotal}
+            selected={selected}
+            tab={tab}
+            busy={busy}
+            onTab={setTab}
+            onSelect={(key) => {
+              setSelectedKey(key);
+              setTab('evidence');
+            }}
+            onLoadMore={() => void loadMore()}
+            onMoreOutcomes={() => {
+              if (outcomes?.nextAfter != null) void loadOutcomes(outcomes.nextAfter);
+            }}
+            onRefresh={() => void openRun(run.run_id)}
+            onCancel={() => void cancel()}
+            onOpen={(id) => void openRun(id)}
+            onMoreRuns={() => void loadOlderRuns()}
+          />
+        ))}
     </div>
   );
 }
@@ -380,66 +422,72 @@ export function ShadowScreen({ mode, onBack }: ShadowScreenProps) {
 // ----------------------------------------------------------------------
 
 function ShadowBanner() {
+  const b = useT().shadow.banner;
   return (
     <section className="live-screen__banner" aria-labelledby="shadow-banner-title">
       <p id="shadow-banner-title" className="live-screen__banner-title">
-        SHADOW MODE — OBSERVATION ONLY
+        {b.title}
       </p>
-      <p>
-        Records what a registered strategy <em>would</em> decide. No real order is placed and no
-        paper position is opened. The data is a simulated stream of stored historical data, not a
-        current market price.
-      </p>
+      <p>{b.body}</p>
     </section>
   );
 }
 
 function BeginnerGuide() {
+  const g = useT().shadow.guide;
   return (
     <section className="shadow-guide" aria-labelledby="shadow-guide-title">
-      <h3 id="shadow-guide-title">What is Shadow Mode?</h3>
+      <h3 id="shadow-guide-title">{g.heading}</h3>
       <ul>
-        <li>Shadow Mode follows and records a strategy&apos;s hypothetical decisions.</li>
-        <li>No real order is placed. No paper trading position is opened on its own either.</li>
-        <li>The stream is a simulated playback of historical data, not live exchange data.</li>
-        <li>
-          An “entry intent” is not a trade: the rule would have entered, but no order was filled.
-        </li>
-        <li>
-          Price touching the target level does not mean a profit, and touching the stop does not
-          mean a loss. Nobody was in that market.
-        </li>
-        <li>
-          If there is a gap in the data, what happened afterwards is recorded as “could not be
-          determined”; it is never guessed.
-        </li>
-        <li>
-          Without verified futures contract metadata, no quantity or risk amount can be financially
-          approved.
-        </li>
+        {g.items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
       </ul>
     </section>
   );
 }
 
-function CapabilityFacts({ capability }: { readonly capability: ShadowCapabilityDto }) {
+function Steps({ onOpenLive }: { readonly onOpenLive?: () => void }) {
+  const s = useT().shadow.steps;
   return (
-    <ul className="live-chips" aria-label="Nature of Shadow Mode">
-      <li className="live-chip live-chip--simulated">Source: SIMULATED HISTORICAL STREAM</li>
-      <li className="live-chip live-chip--historical">Market currency: HISTORICAL DATA</li>
-      <li className="live-chip">Order execution: DISABLED</li>
-      <li className="live-chip">
-        Financial approval:{' '}
-        {capability.financial_metadata_available
-          ? 'possible with verified contract metadata'
-          : 'UNAVAILABLE — no verified contract metadata'}
-      </li>
-      {!capability.available && (
-        <li className="live-chip" role="note">
-          Status: DISABLED — {capability.reason}
-        </li>
+    <section className="live-steps" aria-labelledby="shadow-steps-heading">
+      <h3 id="shadow-steps-heading">{s.heading}</h3>
+      <ol className="live-steps__list">
+        {s.items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ol>
+      {onOpenLive && (
+        <button type="button" onClick={onOpenLive}>
+          {s.openLive}
+        </button>
       )}
-    </ul>
+    </section>
+  );
+}
+
+function CapabilityFacts({ capability }: { readonly capability: ShadowCapabilityDto }) {
+  const m = useT().shadow;
+  return (
+    <>
+      <ul className="live-chips" aria-label={m.chips.region}>
+        <li className="live-chip live-chip--simulated">{m.chips.source}</li>
+        <li className="live-chip live-chip--historical">{m.chips.timing}</li>
+        <li className="live-chip">{m.chips.execution}</li>
+        <li className="live-chip">
+          {m.chips.financial}{' '}
+          {capability.financial_metadata_available
+            ? m.chips.financialPossible
+            : m.chips.financialUnavailable}
+        </li>
+      </ul>
+      {!capability.financial_metadata_available && (
+        <section className="live-screen__notice shadow-sizing" aria-labelledby="shadow-sizing">
+          <h3 id="shadow-sizing">{m.sizing.title}</h3>
+          <p>{m.sizing.body}</p>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -460,37 +508,40 @@ function RunHistory({
   readonly onMore: () => void;
   readonly isPro: boolean;
 }) {
+  const m = useT().shadow;
+  const h = m.history;
   const capped = runs.length >= MAX_HELD_RUNS && runs.length < total;
   return (
     <section className="shadow-history" aria-labelledby="shadow-history-title">
-      <h3 id="shadow-history-title">Past Shadow observations</h3>
+      <h3 id="shadow-history-title">{h.heading}</h3>
       {runs.length === 0 ? (
-        <p>No Shadow observation yet.</p>
+        <p>{h.empty}</p>
       ) : (
         <>
           <p>
-            Showing the newest {runs.length} of {total} observations.
-            {capped &&
-              ' The screen limit was reached; older observations remain complete on the server.'}
+            {h.showing(runs.length, total)}
+            {capped && ` ${h.capped}`}
           </p>
           <ul className="shadow-history__list">
             {runs.map((item) => (
               <li key={item.run_id}>
                 <button type="button" onClick={() => onOpen(item.run_id)}>
-                  {item.instrument_label} · {item.strategy_id} {item.strategy_version} ·{' '}
-                  {labelOf(COMPLETENESS_LABEL, item.completeness)}
+                  <span data-i18n-exempt>{item.instrument_label}</span> ·{' '}
+                  <span data-i18n-exempt>{h.version(item.strategy_id, item.strategy_version)}</span>{' '}
+                  · {labelOf(m.labels.completeness, item.completeness)}
                 </button>
                 <span className="shadow-muted">
                   {' '}
-                  started <time dateTime={item.started_at}>{formatTimestamp(item.started_at)}</time>
+                  {h.started}{' '}
+                  <time dateTime={item.started_at}>{formatTimestamp(item.started_at)}</time>
                 </span>
-                {isPro && <span className="shadow-code"> · {item.run_id}</span>}
+                {isPro && <code className="shadow-code"> · {item.run_id}</code>}
               </li>
             ))}
           </ul>
           {runs.length < total && !capped && (
             <button type="button" onClick={onMore}>
-              Load older observations
+              {h.loadOlder}
             </button>
           )}
         </>
@@ -507,12 +558,16 @@ function CreateForm({
   sessions,
   busy,
   onCreate,
+  onOpenLive,
 }: {
   readonly capability: ShadowCapabilityDto | null;
   readonly sessions: readonly RunningSession[];
   readonly busy: boolean;
   readonly onCreate: (payload: CreateShadowPayload) => Promise<boolean>;
+  readonly onOpenLive?: () => void;
 }) {
+  const sh = useT().shadow;
+  const c = sh.create;
   const formId = useId();
   const [sessionId, setSessionId] = useState('');
   const [offered, setOffered] = useState<readonly Tf[]>([]);
@@ -572,14 +627,18 @@ function CreateForm({
         });
       }}
     >
-      <h3 id={`${formId}-title`}>New Shadow observation</h3>
+      <h3 id={`${formId}-title`}>{c.heading}</h3>
       {sessions.length === 0 ? (
-        <p role="note">
-          There is no running live session to observe. Start a session on the Live Monitoring screen
-          first.
-        </p>
+        <div className="shadow-create__empty" role="note">
+          <p>{c.noSessions}</p>
+          {onOpenLive && (
+            <button type="button" onClick={onOpenLive}>
+              {sh.steps.openLive}
+            </button>
+          )}
+        </div>
       ) : null}
-      <label htmlFor={`${formId}-session`}>Live session</label>
+      <label htmlFor={`${formId}-session`}>{c.session}</label>
       <select
         id={`${formId}-session`}
         value={sessionId}
@@ -588,7 +647,7 @@ function CreateForm({
           renew();
         }}
       >
-        <option value="">Select</option>
+        <option value="">{c.select}</option>
         {sessions.map((item) => (
           <option key={item.id} value={item.id}>
             {item.instrument_label} ({item.id})
@@ -596,7 +655,7 @@ function CreateForm({
         ))}
       </select>
 
-      <label htmlFor={`${formId}-strategy`}>Registered strategy and version</label>
+      <label htmlFor={`${formId}-strategy`}>{c.strategy}</label>
       <select
         id={`${formId}-strategy`}
         value={strategy}
@@ -605,15 +664,15 @@ function CreateForm({
           renew();
         }}
       >
-        <option value="">Select</option>
+        <option value="">{c.select}</option>
         {choices.map((value) => (
-          <option key={value} value={value}>
-            {value.replace('@', ' version ')}
+          <option key={value} value={value} data-i18n-exempt>
+            {value.replace('@', ' · ')}
           </option>
         ))}
       </select>
 
-      <label htmlFor={`${formId}-driver`}>Decision timeframe</label>
+      <label htmlFor={`${formId}-driver`}>{c.driver}</label>
       <select
         id={`${formId}-driver`}
         value={driver}
@@ -623,7 +682,7 @@ function CreateForm({
           renew();
         }}
       >
-        <option value="">{offered.length === 0 ? 'Select a session first' : 'Select'}</option>
+        <option value="">{offered.length === 0 ? c.selectSessionFirst : c.select}</option>
         {offered.map((value) => (
           <option key={value} value={value}>
             {value}
@@ -641,18 +700,12 @@ function CreateForm({
             renew();
           }}
         />
-        <label htmlFor={`${formId}-analysis`}>
-          Record the current analysis (regime, suitability, setup quality) alongside the entry
-          intent
-        </label>
+        <label htmlFor={`${formId}-analysis`}>{c.withAnalysis}</label>
       </div>
 
-      <p className="shadow-muted">
-        The observation starts from the first confirmed candle after it is created; no decision is
-        written retroactively for history the session already played.
-      </p>
+      <p className="shadow-muted">{c.note}</p>
       <button type="submit" disabled={!ready}>
-        Start Shadow observation
+        {busy ? c.starting : c.start}
       </button>
     </form>
   );
@@ -683,32 +736,34 @@ interface WorkspaceProps {
 }
 
 function Workspace(props: WorkspaceProps) {
+  const m = useT().shadow;
   const { run, mode } = props;
   const isPro = mode === 'PRO';
   const tabsId = useId();
+  const hintId = useId();
   const contested = supersededBoundaries(props.journal.entries);
 
   return (
     <div className="live-workspace">
       <section className="live-workspace__header" aria-labelledby="shadow-run-heading">
-        <h3 id="shadow-run-heading">
-          {run.instrument_label} · {run.strategy_id} version {run.strategy_version}
+        <h3 id="shadow-run-heading" data-i18n-exempt>
+          {m.run.title(run.instrument_label, run.strategy_id, run.strategy_version)}
         </h3>
         <dl className="live-status">
           <div>
-            <dt>Observation status</dt>
+            <dt>{m.run.status}</dt>
             <dd data-completeness={run.completeness}>
-              {labelOf(COMPLETENESS_LABEL, run.completeness)}
+              {labelOf(m.labels.completeness, run.completeness)}
             </dd>
           </div>
           {run.end_reason !== null && (
             <div>
-              <dt>End reason</dt>
-              <dd>{labelOf(END_REASON_LABEL, run.end_reason)}</dd>
+              <dt>{m.run.endReason}</dt>
+              <dd>{labelOf(m.labels.endReason, run.end_reason)}</dd>
             </div>
           )}
           <div>
-            <dt>Observation range (market time)</dt>
+            <dt>{m.run.range}</dt>
             <dd>
               {formatTimestamp(run.first_boundary)} → {formatTimestamp(run.last_boundary)}
             </dd>
@@ -716,57 +771,73 @@ function Workspace(props: WorkspaceProps) {
         </dl>
         <div className="live-workspace__actions">
           <button type="button" onClick={props.onRefresh}>
-            Refresh
+            {m.run.refresh}
           </button>
           <button
             type="button"
             onClick={props.onCancel}
             disabled={run.status !== 'OBSERVING' || props.busy}
+            aria-describedby={hintId}
           >
-            STOP OBSERVATION
+            {m.run.stop}
           </button>
         </div>
+        <p id={hintId} className="live-create__hint">
+          {m.run.stopHint}
+        </p>
         {isPro && (
           <dl className="live-facts">
-            <dt>Observation id</dt>
-            <dd>{run.run_id}</dd>
-            <dt>Configuration fingerprint</dt>
-            <dd>{run.configuration}</dd>
-            <dt>Provenance</dt>
-            <dd>{run.provenance}</dd>
-            <dt>MarketCurrency</dt>
-            <dd>{run.market_currency}</dd>
-            <dt>Dataset</dt>
-            <dd>{run.source_id}</dd>
-            <dt>Decision / required timeframes</dt>
+            <dt>{m.facts.runId}</dt>
+            <dd>
+              <code>{run.run_id}</code>
+            </dd>
+            <dt>{m.facts.configuration}</dt>
+            <dd>
+              <code>{run.configuration}</code>
+            </dd>
+            <dt>{m.facts.provenance}</dt>
+            <dd>
+              <code>{run.provenance}</code>
+            </dd>
+            <dt>{m.facts.timing}</dt>
+            <dd>
+              <code>{run.market_currency}</code>
+            </dd>
+            <dt>{m.facts.dataset}</dt>
+            <dd>
+              <code>{run.source_id}</code>
+            </dd>
+            <dt>{m.facts.timeframes}</dt>
             <dd>
               {run.driver} / {run.required_timeframes.join(', ')}
             </dd>
-            <dt>Start / end (server time)</dt>
+            <dt>{m.facts.startEnd}</dt>
             <dd>
-              {run.started_at} / {run.ended_at ?? '—'}
+              {formatTimestamp(run.started_at)} / {formatTimestamp(run.ended_at)}
             </dd>
             {run.failure_code !== null && (
               <>
-                <dt>Error code</dt>
-                <dd>{run.failure_code}</dd>
+                <dt>{m.facts.errorCode}</dt>
+                <dd>
+                  <code>{run.failure_code}</code>
+                </dd>
               </>
             )}
           </dl>
         )}
       </section>
 
-      <div className="live-tabs" role="tablist" aria-label="Shadow observation sections">
-        {TABS.map((item, index) => (
+      <div className="live-tabs" role="tablist" aria-label={m.tabs.region}>
+        {TABS.map((id, index) => (
           <button
-            key={item.id}
+            key={id}
             type="button"
             role="tab"
-            id={`${tabsId}-tab-${item.id}`}
-            aria-selected={props.tab === item.id}
-            aria-controls={`${tabsId}-panel-${item.id}`}
-            tabIndex={props.tab === item.id ? 0 : -1}
-            onClick={() => props.onTab(item.id)}
+            id={`${tabsId}-tab-${id}`}
+            aria-selected={props.tab === id}
+            aria-controls={`${tabsId}-panel-${id}`}
+            tabIndex={props.tab === id ? 0 : -1}
+            onClick={() => props.onTab(id)}
             onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
               const last = TABS.length - 1;
               const target =
@@ -787,11 +858,11 @@ function Workspace(props: WorkspaceProps) {
               event.preventDefault();
               const next = TABS[target];
               if (next === undefined) return;
-              props.onTab(next.id);
-              document.getElementById(`${tabsId}-tab-${next.id}`)?.focus();
+              props.onTab(next);
+              document.getElementById(`${tabsId}-tab-${next}`)?.focus();
             }}
           >
-            {item.label}
+            {m.tabs[id]}
           </button>
         ))}
       </div>
@@ -838,38 +909,64 @@ function Workspace(props: WorkspaceProps) {
   );
 }
 
+/** A development in words; the server's reason is kept as its own text. */
+function Development({ development }: { readonly development: ShadowDevelopmentDto }) {
+  const m = useT().shadow;
+  const parts = developmentParts(development, m);
+  return (
+    <span>
+      {parts.label}
+      {parts.reason !== null && (
+        <>
+          {': '}
+          {parts.reasonMissing ? parts.reason : <ServerText text={parts.reason} />}
+        </>
+      )}
+    </span>
+  );
+}
+
+function DevelopmentOrWhy({
+  entry,
+  run,
+}: {
+  readonly entry: ShadowEntryDto;
+  readonly run: ShadowRunDto;
+}) {
+  const m = useT().shadow;
+  return entry.development !== null ? (
+    <Development development={entry.development} />
+  ) : (
+    <>{whyNoDevelopment(entry, run, m)}</>
+  );
+}
+
 function Overview({ run, journal }: { readonly run: ShadowRunDto; readonly journal: HeldJournal }) {
+  const m = useT().shadow;
+  const o = m.overview;
   const counts = outcomeCounts(journal.entries);
   const decisions = decisionsOf(journal.entries);
   return (
     <div className="live-overview">
       <p>
-        {run.status === 'OBSERVING'
-          ? 'The observation is running; the totals become final when it ends.'
-          : `This observation processed ${run.observations} confirmed boundaries.`}{' '}
-        The counts below are counts of rule <strong>answers</strong>, not of trades. Since none of
-        them is a trade, no win rate or profit is shown.
+        {run.status === 'OBSERVING' ? o.observing : o.processed(run.observations)} {o.answers}
       </p>
-      <p className="shadow-muted">{heldSummary(journal)}</p>
+      <p className="shadow-muted">{heldSummary(journal, m)}</p>
       {decisions.length === 0 ? (
-        <p role="note">
-          {run.status === 'OBSERVING'
-            ? 'No decision yet: the observation is waiting for the next confirmed candle.'
-            : 'This observation recorded no decision. An empty record is never filled with invented decisions.'}
-        </p>
+        <p role="note">{run.status === 'OBSERVING' ? o.waiting : o.empty}</p>
       ) : (
         <table className="shadow-table">
-          <caption>Distribution of the loaded decisions</caption>
+          <caption>{o.caption}</caption>
           <thead>
             <tr>
-              <th scope="col">Decision</th>
-              <th scope="col">Count</th>
+              <th scope="col">{o.decision}</th>
+              <th scope="col">{o.count}</th>
             </tr>
           </thead>
           <tbody>
             {Object.entries(counts).map(([outcome, count]) => (
               <tr key={outcome}>
-                <th scope="row">{labelOf(OUTCOME_LABEL, outcome)}</th>
+                <th scope="row">{labelOf(m.labels.outcome, outcome)}</th>
                 <td>{count}</td>
               </tr>
             ))}
@@ -895,12 +992,14 @@ function Decisions({
   readonly onSelect: (key: string) => void;
   readonly onLoadMore: () => void;
 }) {
+  const m = useT().shadow;
+  const d = m.decisions;
   if (journal.entries.length === 0) {
-    return <p role="note">The journal has no entries yet.</p>;
+    return <p role="note">{d.empty}</p>;
   }
   return (
     <div className="live-timeline">
-      <p className="shadow-muted">{heldSummary(journal)}</p>
+      <p className="shadow-muted">{heldSummary(journal, m)}</p>
       <ol className="shadow-journal">
         {journal.entries.map((entry) => {
           const superseded = isSuperseded(entry, contested);
@@ -915,39 +1014,39 @@ function Decisions({
                     {formatTimestamp(entry.market_boundary)}
                   </time>
                 ) : (
-                  'operational entry'
+                  d.operational
                 )}
               </span>{' '}
-              <strong>{describeEntry(entry)}</strong>
-              {superseded && <span className="shadow-flag"> · EVIDENCE CORRECTED</span>}
+              <strong>{describeEntry(entry, m)}</strong>
+              {superseded && <span className="shadow-flag"> · {d.corrected}</span>}
               {entry.kind === 'DECISION' && (
                 <>
                   {' '}
                   <span className="shadow-muted">
-                    {labelOf(FINANCIAL_LABEL, entry.financial_state)}
+                    {labelOf(m.labels.financial, entry.financial_state)}
                   </span>
                   {entry.outcome === 'ENTRY_INTENT' && (
                     <span className="shadow-muted">
-                      {' '}
-                      ·{' '}
-                      {entry.development !== null
-                        ? describeDevelopment(entry.development)
-                        : whyNoDevelopment(entry, run)}
+                      {' · '}
+                      <DevelopmentOrWhy entry={entry} run={run} />
                     </span>
                   )}{' '}
                   <button type="button" onClick={() => onSelect(entry.decision_key)}>
-                    Show evidence
+                    {d.showEvidence}
                   </button>
                 </>
               )}
               {entry.kind === 'OPERATIONAL' && entry.reason !== '' && (
-                <span className="shadow-muted"> — {entry.reason}</span>
+                <span className="shadow-muted">
+                  {' — '}
+                  <ServerText text={entry.reason} />
+                </span>
               )}
               {isPro && (
-                <span className="shadow-code">
+                <code className="shadow-code">
                   {' '}
                   #{entry.sequence} · {entry.decision_key.slice(0, 12)}
-                </span>
+                </code>
               )}
             </li>
           );
@@ -955,7 +1054,7 @@ function Decisions({
       </ol>
       {journal.nextAfter !== null && (
         <button type="button" onClick={onLoadMore}>
-          Load the next {JOURNAL_PAGE} entries
+          {d.loadMore(JOURNAL_PAGE)}
         </button>
       )}
     </div>
@@ -973,66 +1072,79 @@ function Evidence({
   readonly superseded: boolean;
   readonly isPro: boolean;
 }) {
+  const t = useT();
+  const m = t.shadow;
+  const e = m.evidence;
   if (entry === null) {
-    return <p role="note">Select a decision on the Decisions tab to see its evidence.</p>;
+    return <p role="note">{e.select}</p>;
   }
   const evidence = entry.evidence;
+  const unsized =
+    entry.financial_state === 'METADATA_UNAVAILABLE' || entry.financial_state === 'NOT_CONFIGURED';
   return (
     <div className="live-analysis">
       <h4>
-        {describeEntry(entry)} —{' '}
+        {describeEntry(entry, m)} —{' '}
         {entry.market_boundary !== null ? formatTimestamp(entry.market_boundary) : '—'}
       </h4>
       {superseded && (
         <p className="live-workspace__stale" role="note">
-          A candle this decision read later met a conflicting correction. The decision stands as
-          published; it was not changed.
+          {e.superseded}
         </p>
       )}
-      <p>{entry.reason}</p>
+      {entry.reason !== '' && <ServerText text={entry.reason} as="p" />}
       <dl className="live-facts">
-        <dt>Financial state</dt>
-        <dd>{labelOf(FINANCIAL_LABEL, entry.financial_state)}</dd>
+        <dt>{e.financial}</dt>
+        <dd>
+          {labelOf(m.labels.financial, entry.financial_state)}
+          {unsized && <span className="shadow-muted shadow-block">{m.sizing.short}</span>}
+        </dd>
         {entry.risk_reason !== null && (
           <>
-            <dt>Risk Engine</dt>
-            <dd>{entry.risk_reason}</dd>
+            <dt>{e.risk}</dt>
+            <ServerText text={entry.risk_reason} as="dd" />
           </>
         )}
         {entry.entry !== null && (
           <>
-            <dt>Proposed entry / stop</dt>
+            <dt>{e.entryStop}</dt>
             <dd>
-              {entry.entry.intended_entry} / {entry.entry.stop}
+              {formatDecimal(entry.entry.intended_entry)} / {formatDecimal(entry.entry.stop)}
             </dd>
-            <dt>Targets</dt>
-            <dd>{entry.entry.targets.map(([price]) => price).join(', ')}</dd>
-            <dt>Approved quantity</dt>
+            <dt>{e.targets}</dt>
+            <dd>{entry.entry.targets.map(([price]) => formatDecimal(price)).join(', ')}</dd>
+            <dt>{e.approved}</dt>
             <dd>
               {entry.entry.approved_quantity === null
-                ? 'Not approved'
-                : `${entry.entry.approved_quantity} (not a position or an order)`}
+                ? e.notApproved
+                : e.approvedQuantity(`${entry.entry.approved_quantity}`)}
             </dd>
           </>
         )}
-        <dt>Later development</dt>
+        <dt>{e.development}</dt>
         <dd>
-          {entry.development !== null
-            ? describeDevelopment(entry.development)
-            : whyNoDevelopment(entry, run)}
+          <DevelopmentOrWhy entry={entry} run={run} />
         </dd>
       </dl>
       {evidence !== null && (
         <>
-          <h5>Timeframes used</h5>
-          <p>{evidence.included.length > 0 ? evidence.included.join(', ') : 'None'}</p>
+          <h5>{e.used}</h5>
+          <p>{evidence.included.length > 0 ? evidence.included.join(', ') : t.common.none}</p>
           {evidence.excluded.length > 0 && (
             <>
-              <h5>Excluded timeframes and reasons</h5>
+              <h5>{e.excluded}</h5>
               <ul>
                 {evidence.excluded.map((item) => (
                   <li key={item.timeframe}>
-                    {item.timeframe}: {item.reasons.join('; ') || 'no reason reported'}
+                    {item.timeframe}:{' '}
+                    {item.reasons.length === 0
+                      ? e.noReason
+                      : item.reasons.map((reason, index) => (
+                          <span key={reason}>
+                            {index > 0 ? '; ' : ''}
+                            <ServerText text={reason} />
+                          </span>
+                        ))}
                   </li>
                 ))}
               </ul>
@@ -1040,27 +1152,34 @@ function Evidence({
           )}
           {(evidence.regime !== null || evidence.setup_quality !== null) && (
             <p>
-              Regime: {evidence.regime ?? '—'} · Suitability: {evidence.suitability ?? '—'} · Setup
-              quality: {evidence.setup_quality ?? '—'}
+              {e.regime}: <code>{evidence.regime ?? '—'}</code> · {e.suitability}:{' '}
+              <code>{evidence.suitability ?? '—'}</code> · {e.setupQuality}:{' '}
+              <code>{evidence.setup_quality ?? '—'}</code>
             </p>
           )}
           {isPro && (
             <dl className="live-facts">
-              <dt>Connection</dt>
-              <dd>{evidence.connection}</dd>
-              <dt>Bars available</dt>
+              <dt>{e.connection}</dt>
+              <dd>
+                <code>{evidence.connection}</code>
+              </dd>
+              <dt>{e.bars}</dt>
               <dd>{evidence.bars_available}</dd>
               {evidence.readings.map((reading) => (
                 <FragmentReading key={reading.timeframe} reading={reading} />
               ))}
-              <dt>Input fingerprint</dt>
-              <dd>{entry.input_fingerprint ?? '—'}</dd>
-              <dt>Decision id / sequence</dt>
+              <dt>{e.fingerprint}</dt>
               <dd>
-                {entry.decision_key} / #{entry.sequence}
+                <code>{entry.input_fingerprint ?? '—'}</code>
               </dd>
-              <dt>Recorded (server time)</dt>
-              <dd>{entry.recorded_at}</dd>
+              <dt>{e.decisionId}</dt>
+              <dd>
+                <code>
+                  {entry.decision_key} / #{entry.sequence}
+                </code>
+              </dd>
+              <dt>{e.recorded}</dt>
+              <dd>{formatTimestamp(entry.recorded_at)}</dd>
             </dl>
           )}
         </>
@@ -1074,12 +1193,14 @@ function FragmentReading({
 }: {
   readonly reading: NonNullable<ShadowEntryDto['evidence']>['readings'][number];
 }) {
+  const e = useT().shadow.evidence;
   return (
     <>
-      <dt>{reading.timeframe} indicators</dt>
+      <dt>{e.indicators(reading.timeframe)}</dt>
       <dd>
-        EMA fast {reading.ema_fast ?? '—'} · EMA slow {reading.ema_slow ?? '—'} · RSI{' '}
-        {reading.rsi ?? '—'} · ATR {reading.atr ?? '—'} · ADX {reading.adx ?? '—'}
+        EMA {e.fast} {formatDecimal(reading.ema_fast)} · EMA {e.slow}{' '}
+        {formatDecimal(reading.ema_slow)} · RSI {formatDecimal(reading.rsi)} · ATR{' '}
+        {formatDecimal(reading.atr)} · ADX {formatDecimal(reading.adx)}
       </dd>
     </>
   );
@@ -1094,58 +1215,57 @@ function Outcomes({
   readonly isPro: boolean;
   readonly onMore: () => void;
 }) {
-  if (held === null) return <p role="status">Loading later developments…</p>;
+  const m = useT().shadow;
+  const o = m.outcomes;
+  if (held === null) return <p role="status">{o.loading}</p>;
   if (held.items.length === 0) {
-    return (
-      <p role="note">
-        No later development has been published. Only entry intents are tracked; no-signal, wait and
-        refused decisions have no level to track.
-      </p>
-    );
+    return <p role="note">{o.empty}</p>;
   }
   return (
     <div className="live-timeline">
       <p>
-        These are observations of where price went afterwards relative to the proposed levels. A
-        level touch is not a filled order, a profit or a loss. Showing {held.items.length} of{' '}
-        {held.total} entries.
+        {o.intro} {o.showing(held.items.length, held.total)}
       </p>
       <ol className="shadow-journal">
         {held.items.map((item) => (
           <li key={item.outcome_key}>
             <span className="shadow-journal__when">
-              Decision boundary{' '}
+              {o.boundary}{' '}
               <time dateTime={item.decision_boundary}>
                 {formatTimestamp(item.decision_boundary)}
               </time>
             </span>{' '}
-            <strong>{labelOf(DEVELOPMENT_LABEL, item.development.state)}</strong>
+            <strong>{labelOf(m.labels.development, item.development.state)}</strong>
             {item.development.state === 'OBSERVED' && (
-              <span> — {labelOf(LEVEL_LABEL, item.development.event)}</span>
+              <span> — {labelOf(m.labels.level, item.development.event)}</span>
             )}
             {item.development.unresolved_reason !== null && (
-              <span className="shadow-muted"> — {item.development.unresolved_reason}</span>
+              <span className="shadow-muted">
+                {' — '}
+                <ServerText text={item.development.unresolved_reason} />
+              </span>
             )}
-            {item.development.ambiguous && <span className="shadow-flag"> · ORDER AMBIGUOUS</span>}
+            {item.development.ambiguous && <span className="shadow-flag"> · {o.ambiguous}</span>}
             <span className="shadow-muted">
-              {' '}
-              · {item.development.candles_observed} candles
+              {' · '}
+              {o.candles(item.development.candles_observed)}
               {item.development.event_at !== null &&
-                `, event ${formatTimestamp(item.development.event_at)}`}
+                `, ${o.event(formatTimestamp(item.development.event_at))}`}
             </span>
             {isPro && (
-              <span className="shadow-code">
+              <code className="shadow-code">
                 {' '}
-                · best {item.development.best_price ?? '—'} / worst{' '}
-                {item.development.worst_price ?? '—'} · {item.development.rules} · #{item.sequence}
-              </span>
+                · {o.best} {formatDecimal(item.development.best_price)} / {o.worst}{' '}
+                {formatDecimal(item.development.worst_price)} · {item.development.rules} · #
+                {item.sequence}
+              </code>
             )}
           </li>
         ))}
       </ol>
       {held.nextAfter !== null && held.items.length < held.total && (
         <button type="button" onClick={onMore}>
-          Load the next {OUTCOME_PAGE} developments
+          {o.loadMore(OUTCOME_PAGE)}
         </button>
       )}
     </div>

@@ -194,12 +194,8 @@ export interface TimeframeReading {
   readonly omittedIssueCount?: number;
 }
 
-export const ROLE_LABEL: Record<TimeframeRole, string> = {
-  REGIME: 'Regime',
-  BIAS: 'Bias',
-  SETUP: 'Setup',
-  ENTRY: 'Entry',
-};
+// Role names are presentation text and live in the `analysis` message
+// namespace (`t.analysis.roles`), so they follow the active language.
 
 // ----------------------------------------------------------------------
 // Setup quality - a heuristic score, never a probability
@@ -370,6 +366,37 @@ export interface ChartSeries {
   readonly omittedCount: number;
   readonly windowPolicy: string;
   readonly overlays: readonly ChartOverlay[];
+  /** RSI and MACD lower panes, aligned bar for bar with `candles`. */
+  readonly oscillators?: readonly ChartOscillator[];
+}
+
+/** One lower chart pane: the backend's own per-bar indicator series. */
+export interface ChartOscillator {
+  readonly key: string;
+  readonly label: string;
+  readonly series: readonly ChartOverlay[];
+}
+
+/**
+ * A horizontal price level drawn across the chart. Only a level that really
+ * exists is drawn: the user's own planned entry and stop, or a position's
+ * recorded fill price - never a level the chart invented.
+ */
+export interface ChartLevel {
+  readonly key: string;
+  readonly kind: 'entry' | 'stop' | 'target';
+  readonly label: string;
+  readonly price: string;
+}
+
+/** A recorded event at one candle (a fill), quoted from its own record. */
+export interface ChartMarker {
+  readonly key: string;
+  readonly time: string;
+  readonly price: string;
+  readonly kind: 'entry' | 'exit';
+  readonly side: 'LONG' | 'SHORT' | null;
+  readonly label: string;
 }
 
 // ----------------------------------------------------------------------
@@ -511,4 +538,6 @@ export interface AnalysisReadModel {
   readonly technicalAvailable?: boolean;
   readonly why?: readonly WhyExplanation[];
   readonly technical?: readonly TechnicalPanel[];
+  /** Server-rendered Turkish for this response's sentences (exact English key). */
+  readonly serverTranslations?: Readonly<Record<string, string>>;
 }

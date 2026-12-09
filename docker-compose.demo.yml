@@ -66,7 +66,10 @@ services:
       POSTGRES_PASSWORD: ${DEMO_APP_DB_PASSWORD:?set DEMO_APP_DB_PASSWORD in .env}
       POSTGRES_DB: viop_demo
       CORS_ORIGINS: http://localhost:5174
-      LIVE_SIMULATION_ENABLED: 'false'
+      # On in the demo only: a simulated historical stream replayed from the
+      # demo's own synthetic datasets (provenance SIMULATED_HISTORICAL_STREAM),
+      # never real-time market data. The normal stack keeps it off by default.
+      LIVE_SIMULATION_ENABLED: 'true'
       # The demo makes no AI call: no key is passed, whatever .env holds.
       ANTHROPIC_API_KEY: ''
     ports:
@@ -96,6 +99,10 @@ services:
     ports:
       - '127.0.0.1:5174:80'
       - '[::1]:5174:80'
+    # The bundled synthetic CSVs, read-only, so Market Analysis can offer them
+    # as a prefilled example (nginx /demo-data/). Demo stack only.
+    volumes:
+      - ./demo/datasets:/usr/share/nginx/html/demo-data:ro
     depends_on:
       backend:
         condition: service_healthy

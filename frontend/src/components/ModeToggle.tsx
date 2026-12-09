@@ -1,4 +1,5 @@
 import type { ExperienceMode } from './AnalysisDashboard';
+import { useT } from '../i18n';
 import './ModeToggle.css';
 
 /**
@@ -19,16 +20,16 @@ export interface ModeToggleProps {
   readonly onChange: (mode: ExperienceMode) => void;
 }
 
-const OPTIONS: ReadonlyArray<{ value: ExperienceMode; label: string; hint: string }> = [
-  { value: 'BEGINNER', label: 'Beginner', hint: 'Summary and reasoning' },
-  { value: 'PRO', label: 'Pro', hint: 'Raw values and references' },
-];
-
 export function ModeToggle({ mode, onChange }: ModeToggleProps) {
+  const t = useT().shell.mode;
+  const options: ReadonlyArray<{ value: ExperienceMode; label: string; hint: string }> = [
+    { value: 'BEGINNER', label: t.beginner, hint: t.beginnerHint },
+    { value: 'PRO', label: t.pro, hint: t.proHint },
+  ];
   return (
     <fieldset className="mode-toggle">
-      <legend className="mode-toggle__legend">View</legend>
-      {OPTIONS.map((option) => (
+      <legend className="mode-toggle__legend">{t.legend}</legend>
+      {options.map((option) => (
         <label key={option.value} className="mode-toggle__option">
           <input
             type="radio"

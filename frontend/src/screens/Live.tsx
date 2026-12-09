@@ -23,23 +23,18 @@ import {
 } from '../api/live';
 import { mapAnalysis } from '../api/mapAnalysis';
 import { FinalActionCard } from '../components/FinalActionCard';
+import { ErrorNotice, FeatureOffNotice } from '../components/LiveNotices';
+import { ServerText } from '../components/ServerText';
 import { TechnicalPanel } from '../components/TechnicalPanel';
 import { TimeframeLadder } from '../components/TimeframeLadder';
 import { WhyPanel } from '../components/WhyPanel';
 import {
-  ALERT_LABEL,
-  AVAILABILITY_LABEL,
-  CONNECTION_LABEL,
-  END_ORIGIN_LABEL,
-  FRESHNESS_LABEL,
-  INTEGRITY_LABEL,
-  TIMELINE_LABEL,
-  TRANSPORT_LABEL,
   acceptSnapshot,
   anyStale,
   applyEnvelope,
   availableCount,
   initialState,
+  labelFor,
   olderPageCursor,
   timelineCategory,
   withOlderEntries,
@@ -47,12 +42,13 @@ import {
   type LiveClientState,
   type TransportEvent,
 } from '../domain/live';
-import { formatTimestamp } from '../format/display';
+import { formatDecimal, formatTimestamp } from '../format/display';
+import { useT, type T } from '../i18n';
 import type { ExperienceMode } from './AnalysisWorkspace';
 import '../components/Live.css';
 
 /**
- * The Live Intelligence workspace (Phase 13 Part 2A). Simulated history only.
+ * The Live Simulation workspace. Simulated history only.
  *
  * ## What this screen is
  *
@@ -63,9 +59,10 @@ import '../components/Live.css';
  *
  * ## Nothing starts by itself
  *
- * Opening this screen reads the capability, the stored datasets and the
- * sessions already running. It creates no session, opens no stream and runs no
- * analysis; each of those is a button.
+ * Opening this screen reads the capability and, only when the feature is
+ * switched on, the stored datasets and the sessions already running. It
+ * creates no session, opens no stream and runs no analysis; each of those is a
+ * button.
  *
  * ## The browser keeps no state of its own about the market
  *
@@ -79,23 +76,34 @@ export interface LiveScreenProps {
   readonly mode: ExperienceMode;
   /** Optional: the shell's primary navigation already offers Dashboard. */
   readonly onBack?: () => void;
+  /** Optional: offered as the working alternative while the feature is off. */
+  readonly onOpenReplay?: () => void;
+  /** Optional: the next step after a session is running. */
+  readonly onOpenShadow?: () => void;
 }
 
 type TabId = 'overview' | 'timeframes' | 'analysis' | 'timeline' | 'alerts';
 
-const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
-  { id: 'overview', label: 'OVERVIEW' },
-  { id: 'timeframes', label: 'TIMEFRAMES' },
-  { id: 'analysis', label: 'ANALYSIS' },
-  { id: 'timeline', label: 'TIMELINE' },
-  { id: 'alerts', label: 'ALERTS' },
-];
+const TABS: readonly TabId[] = ['overview', 'timeframes', 'analysis', 'timeline', 'alerts'];
 
 const RESYNC_DELAY_MS = 1000;
+/** New-candle announcements are throttled: a screen reader is not a ticker. */
+const ANNOUNCE_INTERVAL_MS = 15000;
 
-function messageOf(cause: unknown, fallback: string): string | null {
-  if (cause instanceof DOMException && cause.name === 'AbortError') return null;
-  return cause instanceof ApiError ? cause.message : fallback;
+type ErrorKey = keyof T['live']['errors'];
+
+interface ScreenError {
+  readonly key: ErrorKey;
+  readonly cause: unknown;
+}
+
+interface Announcement {
+  readonly timeframe: string;
+  readonly marketTime: string | null;
+}
+
+function aborted(cause: unknown): boolean {
+  return cause instanceof DOMException && cause.name === 'AbortError';
 }
 
 function now(): string {
@@ -104,15 +112,17 @@ function now(): string {
   return new Date().toISOString();
 }
 
-export function LiveScreen({ mode, onBack }: LiveScreenProps) {
+export function LiveScreen({ mode, onBack, onOpenReplay, onOpenShadow }: LiveScreenProps) {
+  const t = useT();
   const [capability, setCapability] = useState<LiveCapabilityDto | null>(null);
   const [sources, setSources] = useState<readonly LiveSourceDto[]>([]);
   const [sessions, setSessions] = useState<LiveSessionListDto | null>(null);
   const [active, setActive] = useState<LiveClientState | null>(null);
   const [analysis, setAnalysis] = useState<LiveAnalysisDto | null>(null);
   const [analysing, setAnalysing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string>('');
+  const [error, setError] = useState<ScreenError | null>(null);
+  const [notice, setNotice] = useState<'streamEnded' | 'connectionLost' | null>(null);
+  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<TabId>('overview');
 
@@ -123,15 +133,39 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
   const analysisAbort = useRef<AbortController | null>(null);
   const resyncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
+  const announced = useRef<{ session: string; seq: number; at: number } | null>(null);
 
   const commit = useCallback((next: LiveClientState | null) => {
     activeRef.current = next;
     setActive(next);
+    if (next === null) {
+      announced.current = null;
+      return;
+    }
+    // Announce a newly confirmed candle, politely and at most every few
+    // seconds. The first state of a session sets the baseline silently.
+    let newest: LiveClientState['timeline'][number] | null = null;
+    for (const entry of next.timeline) {
+      if (entry.kind === 'CANDLE_CONFIRMED' && (newest === null || entry.seq > newest.seq)) {
+        newest = entry;
+      }
+    }
+    if (newest === null) return;
+    const previous = announced.current;
+    if (previous === null || previous.session !== next.sessionId) {
+      announced.current = { session: next.sessionId, seq: newest.seq, at: 0 };
+      return;
+    }
+    if (newest.seq <= previous.seq) return;
+    const moment = Date.now();
+    if (moment - previous.at < ANNOUNCE_INTERVAL_MS) return;
+    announced.current = { session: next.sessionId, seq: newest.seq, at: moment };
+    setAnnouncement({ timeframe: newest.timeframe ?? '', marketTime: newest.market_open_time });
   }, []);
 
-  const report = useCallback((cause: unknown, fallback: string) => {
-    const message = messageOf(cause, fallback);
-    if (message !== null && mounted.current) setError(message);
+  const report = useCallback((key: ErrorKey, cause: unknown) => {
+    if (aborted(cause) || !mounted.current) return;
+    setError({ key, cause });
   }, []);
 
   const stopStream = useCallback(() => {
@@ -163,7 +197,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
       closeStream.current = openLiveEvents(sessionId, after, {
         onOpen: () => {
           if (ticket !== generation.current) return;
-          logTransport('OPEN', { at: now(), kind: 'OPENED', detail: 'Event stream opened' });
+          logTransport('OPEN', { at: now(), kind: 'OPENED', detail: 'OPENED' });
         },
         onEnvelope: (envelope: LiveEnvelopeDto) => {
           const current = activeRef.current;
@@ -172,28 +206,20 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
           if (state !== current) commit(state);
           if (action === 'CLOSE') {
             stopStream();
-            setNotice('The stream ended.');
+            setNotice('streamEnded');
           } else if (action === 'RESYNC' && ticket === generation.current) {
             void resyncRef.current();
           }
         },
         onTransportLost: () => {
           if (ticket !== generation.current) return;
-          logTransport('LOST', {
-            at: now(),
-            kind: 'LOST',
-            detail: 'The browser lost its connection to the server; it will resynchronise',
-          });
-          setNotice("The browser connection was lost. This is not the provider's status.");
+          logTransport('LOST', { at: now(), kind: 'LOST', detail: 'LOST' });
+          setNotice('connectionLost');
           resyncTimer.current = setTimeout(() => void resyncRef.current(), RESYNC_DELAY_MS);
         },
         onInvalid: () => {
           if (ticket !== generation.current) return;
-          logTransport('LOST', {
-            at: now(),
-            kind: 'INVALID',
-            detail: 'An invalid event was received',
-          });
+          logTransport('LOST', { at: now(), kind: 'INVALID', detail: 'INVALID' });
           void resyncRef.current();
         },
       });
@@ -217,32 +243,19 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
       const next = withTransport(
         acceptSnapshot(activeRef.current, snapshot, page, ticket),
         'CONNECTING',
-        {
-          at: now(),
-          kind: 'RESYNC',
-          detail: 'Resynchronised from the authoritative snapshot',
-        },
+        { at: now(), kind: 'RESYNC', detail: 'RESYNCED' },
       );
       commit(next);
       if (snapshot.lifecycle === 'RUNNING') startStream(sessionId, snapshot.cursor, ticket);
-      else
-        commit(
-          withTransport(next, 'CLOSED', {
-            at: now(),
-            kind: 'CLOSED',
-            detail: 'The session has ended',
-          }),
-        );
+      else commit(withTransport(next, 'CLOSED', { at: now(), kind: 'CLOSED', detail: 'ENDED' }));
     } catch (cause) {
       if (ticket !== generation.current) return;
       if (cause instanceof ApiError && cause.status === 404) {
-        setError(
-          'This session no longer exists on the server. Sessions are temporary; if the server restarted, the old stream is not restored.',
-        );
-        logTransport('CLOSED', { at: now(), kind: 'CLOSED', detail: 'Session not found' });
+        if (mounted.current) setError({ key: 'sessionGone', cause: null });
+        logTransport('CLOSED', { at: now(), kind: 'CLOSED', detail: 'NOT_FOUND' });
         return;
       }
-      report(cause, 'Resynchronisation could not be completed.');
+      report('resync', cause);
       resyncTimer.current = setTimeout(() => void resyncRef.current(), RESYNC_DELAY_MS * 3);
     }
   }, [commit, logTransport, report, startStream, stopStream]);
@@ -254,26 +267,25 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
   // ------------------------------------------------------------------
 
   const refresh = useCallback(async () => {
+    let found: LiveCapabilityDto;
     try {
-      const [cap, list, running] = await Promise.all([
-        getLiveCapability(),
-        listLiveSources(),
-        listLiveSessions(),
-      ]);
+      found = await getLiveCapability();
+    } catch (cause) {
+      report('capability', cause);
+      return;
+    }
+    if (!mounted.current) return;
+    setCapability(found);
+    // A switched-off feature has no datasets or sessions to read: asking would
+    // only collect refusals.
+    if (found.state !== 'AVAILABLE') return;
+    try {
+      const [list, running] = await Promise.all([listLiveSources(), listLiveSessions()]);
       if (!mounted.current) return;
-      setCapability(cap);
       setSources(list.items);
       setSessions(running);
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 503) {
-        try {
-          setCapability(await getLiveCapability());
-        } catch (inner) {
-          report(inner, 'The live streaming capability could not be read.');
-        }
-        return;
-      }
-      report(cause, 'Live streaming information could not be read.');
+      report('lists', cause);
     }
   }, [report]);
 
@@ -286,6 +298,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
       reads.current = controller;
       const ticket = ++generation.current;
       setError(null);
+      setNotice(null);
       setAnalysis(null);
       setAnalysing(false);
       setTab('overview');
@@ -301,7 +314,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
           commit({ ...state, transport: 'CLOSED' });
         }
       } catch (cause) {
-        if (ticket === generation.current) report(cause, 'The session could not be opened.');
+        if (ticket === generation.current) report('open', cause);
       }
     },
     [commit, report, startStream, stopStream],
@@ -316,7 +329,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
         await open(created.id);
         await refresh();
       } catch (cause) {
-        report(cause, 'The session could not be started.');
+        report('start', cause);
       } finally {
         if (mounted.current) setBusy(false);
       }
@@ -335,26 +348,33 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
         commit(acceptSnapshot(latest, snapshot, null, latest.generation));
       }
     } catch (cause) {
-      report(cause, 'The session could not be cancelled.');
+      report('cancel', cause);
     }
   }, [commit, report]);
 
-  const release = useCallback(async () => {
-    const current = activeRef.current;
-    if (current === null) return;
+  const leave = useCallback(() => {
     stopStream();
     reads.current?.abort();
     analysisAbort.current?.abort();
     generation.current += 1;
     commit(null);
     setAnalysis(null);
-    try {
-      await removeLiveSession(current.sessionId);
-    } catch (cause) {
-      report(cause, 'The session could not be removed.');
-    }
-    await refresh();
-  }, [commit, refresh, report, stopStream]);
+    setNotice(null);
+  }, [commit, stopStream]);
+
+  const remove = useCallback(
+    async (sessionId: string) => {
+      if (activeRef.current?.sessionId === sessionId) leave();
+      setError(null);
+      try {
+        await removeLiveSession(sessionId);
+      } catch (cause) {
+        report('remove', cause);
+      }
+      await refresh();
+    },
+    [leave, refresh, report],
+  );
 
   const analyse = useCallback(async () => {
     const current = activeRef.current;
@@ -372,8 +392,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
       setAnalysis(result);
       commit(acceptSnapshot(latest, result.session, null, latest.generation));
     } catch (cause) {
-      if (activeRef.current?.sessionId === sessionId)
-        report(cause, 'The analysis could not be completed.');
+      if (activeRef.current?.sessionId === sessionId) report('analyse', cause);
     } finally {
       if (mounted.current && activeRef.current?.sessionId === sessionId) setAnalysing(false);
     }
@@ -390,7 +409,7 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
       const latest = activeRef.current;
       if (latest !== null) commit(withOlderEntries(latest, page, sessionId, ticket));
     } catch (cause) {
-      report(cause, 'Older entries could not be read.');
+      report('older', cause);
     }
   }, [commit, report]);
 
@@ -405,74 +424,97 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
     };
   }, [refresh, stopStream]);
 
-  const disabled = capability?.state === 'DISABLED';
+  const enabled = capability?.state === 'AVAILABLE';
 
   return (
     <div className="live-screen">
+      <h2 className="live-screen__title">{t.shell.nav.screens.live}</h2>
       <SimulatedBanner />
 
       <div className="live-screen__controls">
         {onBack ? (
           <button type="button" onClick={onBack}>
-            Back to dashboard
+            {t.live.nav.backToDashboard}
           </button>
         ) : null}
         {active !== null && (
           <button
             type="button"
             onClick={() => {
-              stopStream();
-              generation.current += 1;
-              commit(null);
-              setAnalysis(null);
+              leave();
               void refresh();
             }}
           >
-            Back to session list
+            {t.live.nav.backToList}
           </button>
         )}
       </div>
 
       <p className="live-screen__status" role="status" aria-live="polite">
-        {notice}
+        {notice === null ? '' : t.live.notice[notice]}
+      </p>
+      <p className="visually-hidden" aria-live="polite" aria-atomic="true">
+        {announcement === null
+          ? ''
+          : t.live.notice.announce(
+              announcement.timeframe,
+              formatTimestamp(announcement.marketTime),
+            )}
       </p>
 
-      {error !== null && (
-        <p className="live-screen__error" role="alert">
-          {error}
-        </p>
+      {error !== null && <ErrorNotice context={t.live.errors[error.key]} cause={error.cause} />}
+
+      {capability === null && error === null && (
+        <p className="live-screen__loading">{t.live.loading}</p>
       )}
 
-      {mode === 'BEGINNER' && <BeginnerGuide />}
-
-      {disabled && capability !== null && (
-        <p className="live-screen__notice" role="note">
-          {capability.detail}
-        </p>
-      )}
-
-      {active === null ? (
-        !disabled && (
-          <>
-            <SessionList sessions={sessions} onOpen={(id) => void open(id)} />
-            <CreateForm sources={sources} capability={capability} busy={busy} onCreate={create} />
-          </>
-        )
-      ) : (
-        <Workspace
-          mode={mode}
-          state={active}
-          analysis={analysis !== null && analysis.session_id === active.sessionId ? analysis : null}
-          analysing={analysing}
-          tab={tab}
-          onTab={setTab}
-          onAnalyse={() => void analyse()}
-          onCancel={() => void cancel()}
-          onRelease={() => void release()}
-          onResync={() => void resync()}
-          onLoadOlder={() => void loadOlder()}
+      {capability !== null && !enabled && (
+        <FeatureOffNotice
+          title={t.live.disabled.title}
+          body={t.live.disabled.body}
+          expected={t.live.disabled.expected}
+          next={t.live.disabled.next}
+          detail={capability.detail}
+          action={
+            onOpenReplay ? (
+              <button type="button" onClick={onOpenReplay}>
+                {t.live.disabled.openReplay}
+              </button>
+            ) : undefined
+          }
         />
       )}
+
+      {enabled && mode === 'BEGINNER' && <BeginnerGuide />}
+
+      {enabled &&
+        (active === null ? (
+          <>
+            <Steps {...(onOpenShadow ? { onOpenShadow } : {})} />
+            <SessionList
+              sessions={sessions}
+              onOpen={(id) => void open(id)}
+              onRemove={(id) => void remove(id)}
+            />
+            <CreateForm sources={sources} capability={capability} busy={busy} onCreate={create} />
+          </>
+        ) : (
+          <Workspace
+            mode={mode}
+            state={active}
+            analysis={
+              analysis !== null && analysis.session_id === active.sessionId ? analysis : null
+            }
+            analysing={analysing}
+            tab={tab}
+            onTab={setTab}
+            onAnalyse={() => void analyse()}
+            onCancel={() => void cancel()}
+            onRemove={() => void remove(active.sessionId)}
+            onResync={() => void resync()}
+            onLoadOlder={() => void loadOlder()}
+          />
+        ))}
     </div>
   );
 }
@@ -482,49 +524,58 @@ export function LiveScreen({ mode, onBack }: LiveScreenProps) {
 // ----------------------------------------------------------------------
 
 function SimulatedBanner() {
+  const t = useT();
   return (
-    <section className="live-screen__banner" role="note" aria-label="Data source notice">
-      <p className="live-screen__banner-title">SIMULATED HISTORICAL STREAM</p>
-      <p>
-        This stream plays back previously uploaded historical candles through the live streaming
-        pipeline. It is not connected to an exchange; the prices shown are not current VIOP prices.
-        No trade is opened automatically and no order is sent.
-      </p>
+    <section className="live-screen__banner" role="note" aria-label={t.live.banner.region}>
+      <p className="live-screen__banner-title">{t.live.banner.title}</p>
+      <p>{t.live.banner.body}</p>
     </section>
   );
 }
 
 function BeginnerGuide() {
+  const g = useT().live.guide;
   return (
     <section className="live-guide" aria-labelledby="live-guide-heading">
-      <h3 id="live-guide-heading">Reading this screen</h3>
+      <h3 id="live-guide-heading">{g.heading}</h3>
       <ul>
         <li>
-          <strong>A data stream</strong> is candles reaching the server one by one, in order. The
-          candles here are historical data; this is not a real-time market.
+          <strong>{g.streamTerm}</strong> {g.stream}
         </li>
         <li>
-          <strong>“Provider connected”</strong> only says the stream is open. It does not say the
-          history is complete, the analysis is current, or the price is today&apos;s market price.
+          <strong>{g.connectedTerm}</strong> {g.connected}
         </li>
         <li>
-          <strong>A confirmed candle</strong> has closed and its values will not change. The
-          analysis uses confirmed candles only.
+          <strong>{g.confirmedTerm}</strong> {g.confirmed}
         </li>
         <li>
-          <strong>A forming candle</strong> has not closed yet; its high, low and close can change.
-          That is why it never enters the analysis. This source publishes no forming candles.
+          <strong>{g.formingTerm}</strong> {g.forming}
         </li>
         <li>
-          A timeframe with <strong>missing candles or an unexplained gap</strong> is excluded from
-          the analysis; the gap is never filled with an estimate.
+          {g.gapBefore} <strong>{g.gapTerm}</strong> {g.gapAfter}
         </li>
-        <li>
-          The symbol in the dataset is only a label: no multiplier, tick size, margin or expiry is
-          derived from it; real futures contract metadata is not verified.
-        </li>
-        <li>No trade is opened automatically; no paper or real position is created.</li>
+        <li>{g.metadata}</li>
+        <li>{g.noTrade}</li>
       </ul>
+    </section>
+  );
+}
+
+function Steps({ onOpenShadow }: { readonly onOpenShadow?: () => void }) {
+  const s = useT().live.steps;
+  return (
+    <section className="live-steps" aria-labelledby="live-steps-heading">
+      <h3 id="live-steps-heading">{s.heading}</h3>
+      <ol className="live-steps__list">
+        {s.items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ol>
+      {onOpenShadow && (
+        <button type="button" onClick={onOpenShadow}>
+          {s.openShadow}
+        </button>
+      )}
     </section>
   );
 }
@@ -536,36 +587,59 @@ function BeginnerGuide() {
 function SessionList({
   sessions,
   onOpen,
+  onRemove,
 }: {
   readonly sessions: LiveSessionListDto | null;
   readonly onOpen: (id: string) => void;
+  readonly onRemove: (id: string) => void;
 }) {
+  const t = useT();
+  const s = t.live.sessions;
+  const hintId = useId();
   return (
     <section className="live-sessions" aria-labelledby="live-sessions-heading">
-      <h3 id="live-sessions-heading">Stream sessions on this server</h3>
+      <h3 id="live-sessions-heading">{s.heading}</h3>
       {sessions === null || sessions.items.length === 0 ? (
-        <p>
-          No open sessions. Sessions are temporary: they are lost when the server restarts and are
-          not restored.
-        </p>
+        <p>{s.empty}</p>
       ) : (
-        <ul className="live-sessions__list">
-          {sessions.items.map((item) => (
-            <li key={item.id}>
-              <button type="button" onClick={() => onOpen(item.id)}>
-                <span className="live-sessions__label">{item.instrument_label}</span>
-                <span>{CONNECTION_LABEL[item.connection] ?? item.connection}</span>
-                <span>{item.lifecycle === 'RUNNING' ? 'Running' : 'Ended'}</span>
-                <span>{formatTimestamp(item.created_at)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="live-sessions__list">
+            {sessions.items.map((item) => (
+              <li key={item.id} className="live-session-card">
+                <button
+                  type="button"
+                  className="live-session-card__open"
+                  onClick={() => onOpen(item.id)}
+                >
+                  <span className="live-sessions__label" data-i18n-exempt>
+                    {item.instrument_label}
+                  </span>
+                  <span className="live-session-card__state" data-lifecycle={item.lifecycle}>
+                    {item.lifecycle === 'RUNNING' ? s.running : s.ended}
+                  </span>
+                  <span>{labelFor(t.live.labels.connection, item.connection)}</span>
+                  <span className="live-session-card__time">
+                    {s.started(formatTimestamp(item.created_at))}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="live-session-card__remove"
+                  aria-describedby={hintId}
+                  onClick={() => onRemove(item.id)}
+                >
+                  {s.remove}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p id={hintId} className="live-sessions__capacity">
+            {s.removeHint}
+          </p>
+        </>
       )}
       {sessions !== null && (
-        <p className="live-sessions__capacity">
-          At most {sessions.capacity} sessions can be held at once.
-        </p>
+        <p className="live-sessions__capacity">{s.capacity(sessions.capacity)}</p>
       )}
     </section>
   );
@@ -582,8 +656,11 @@ function CreateForm({
   readonly busy: boolean;
   readonly onCreate: (payload: CreateLivePayload) => void;
 }) {
+  const t = useT();
+  const c = t.live.create;
   const sourceId = useId();
   const windowId = useId();
+  const windowHintId = useId();
   const paceId = useId();
   const [chosen, setChosen] = useState('');
   const [timeframes, setTimeframes] = useState<readonly string[]>([]);
@@ -603,15 +680,12 @@ function CreateForm({
 
   return (
     <section className="live-create" aria-labelledby="live-create-heading">
-      <h3 id="live-create-heading">New simulated stream</h3>
+      <h3 id="live-create-heading">{c.heading}</h3>
       {sources.length === 0 ? (
-        <p>
-          There is no historical dataset to play back. First upload your own historical OHLCV data
-          on the “Market Replay” screen; the same dataset can then be played back here as a stream.
-        </p>
+        <p>{c.noSources}</p>
       ) : (
         <>
-          <label htmlFor={sourceId}>Historical dataset</label>
+          <label htmlFor={sourceId}>{c.dataset}</label>
           <select
             id={sourceId}
             value={chosen}
@@ -620,25 +694,22 @@ function CreateForm({
               setTimeframes([]);
             }}
           >
-            <option value="">Select</option>
+            <option value="">{c.select}</option>
             {sources.map((item) => (
               <option key={item.source_id} value={item.source_id} disabled={!item.streamable}>
                 {item.instrument_label} · {item.timeframes.map((tf) => tf.timeframe).join(', ')}
-                {item.streamable ? '' : ' · cannot be streamed'}
+                {item.streamable ? '' : ` · ${c.notStreamable}`}
               </option>
             ))}
           </select>
-          {source !== null && !source.streamable && (
-            <p className="live-create__hint">{source.refusal}</p>
+          {source !== null && !source.streamable && source.refusal !== null && (
+            <ServerText text={source.refusal} as="p" className="live-create__hint" />
           )}
-          <p className="live-create__hint">
-            The label is not a contract identity; no multiplier, tick or margin information is
-            derived.
-          </p>
+          <p className="live-create__hint">{c.labelHint}</p>
 
           {source !== null && source.streamable && (
             <fieldset className="live-create__timeframes">
-              <legend>Timeframes to stream</legend>
+              <legend>{c.timeframes}</legend>
               {source.timeframes.map((tf) => {
                 const id = `live-tf-${tf.timeframe}`;
                 return (
@@ -655,42 +726,49 @@ function CreateForm({
                         )
                       }
                     />
-                    <label htmlFor={id}>
-                      {tf.timeframe} ({tf.rows} candles)
-                    </label>
+                    <label htmlFor={id}>{c.timeframeOption(tf.timeframe, tf.rows)}</label>
                   </span>
                 );
               })}
             </fieldset>
           )}
 
-          <label htmlFor={windowId}>Window (candles on the finest timeframe)</label>
+          <label htmlFor={windowId}>{c.window}</label>
           <input
             id={windowId}
             type="number"
             min={low}
             max={high}
             value={windowCandles}
+            aria-describedby={windowHintId}
             onChange={(event) => setWindowCandles(event.target.valueAsNumber || 0)}
           />
+          <p id={windowHintId} className="live-create__hint">
+            {c.windowRange(low, high)}
+          </p>
 
-          <label htmlFor={paceId}>Playback speed</label>
+          <label htmlFor={paceId}>{c.pace}</label>
           <select
             id={paceId}
             value={pace}
             onChange={(event) => setPace(event.target.value as CreateLivePayload['pace'])}
           >
-            <option value="SLOW">Slow</option>
-            <option value="NORMAL">Normal</option>
-            <option value="FAST">Fast</option>
+            {(['SLOW', 'NORMAL', 'FAST'] as const).map((value) => (
+              <option key={value} value={value}>
+                {labelFor(t.live.pace, value)}
+              </option>
+            ))}
           </select>
-          <p className="live-create__hint">
-            Speed only changes how often candles reach the server; it does not change their market
-            times.
-          </p>
+          <p className="live-create__hint">{c.paceHint}</p>
+          {limits !== null && (
+            <p className="live-create__hint">
+              {c.limits(limits.max_sessions, Math.round(limits.max_session_seconds / 60))}
+            </p>
+          )}
 
           <button
             type="button"
+            className="live-create__start"
             disabled={!ready || busy}
             onClick={() =>
               source !== null &&
@@ -702,7 +780,7 @@ function CreateForm({
               })
             }
           >
-            START STREAM
+            {busy ? c.starting : c.start}
           </button>
         </>
       )}
@@ -723,84 +801,107 @@ interface WorkspaceProps {
   readonly onTab: (tab: TabId) => void;
   readonly onAnalyse: () => void;
   readonly onCancel: () => void;
-  readonly onRelease: () => void;
+  readonly onRemove: () => void;
   readonly onResync: () => void;
   readonly onLoadOlder: () => void;
 }
 
 function Workspace(props: WorkspaceProps) {
+  const t = useT();
+  const l = t.live;
   const { state, mode } = props;
   const session = state.session;
   const isPro = mode === 'PRO';
   const running = session.lifecycle === 'RUNNING';
   const tabsId = useId();
+  const hintId = useId();
 
   return (
     <div className="live-workspace">
       <section className="live-workspace__header" aria-labelledby="live-header-heading">
-        <h3 id="live-header-heading">{session.identity.instrument_label}</h3>
-        <ul className="live-chips" aria-label="Nature of the stream">
-          <li className="live-chip live-chip--simulated">Source: SIMULATED HISTORICAL STREAM</li>
-          <li className="live-chip live-chip--historical">Market currency: HISTORICAL DATA</li>
-          <li className="live-chip">Contract identity: NOT VERIFIED</li>
-          <li className="live-chip">Order execution: DISABLED</li>
+        <h3 id="live-header-heading" data-i18n-exempt>
+          {session.identity.instrument_label}
+        </h3>
+        <ul className="live-chips" aria-label={l.chips.region}>
+          <li className="live-chip live-chip--simulated">{l.chips.source}</li>
+          <li className="live-chip live-chip--historical">{l.chips.timing}</li>
+          <li className="live-chip">{l.chips.contract}</li>
+          <li className="live-chip">{l.chips.execution}</li>
         </ul>
         <StatusStrip state={state} />
         {anyStale(session) && (
           <p className="live-workspace__stale" role="alert">
-            LIVE DATA STALE — no new confirmation is produced for stale timeframes.
+            {l.stale}
           </p>
         )}
         <div className="live-workspace__actions">
-          <button type="button" onClick={props.onCancel} disabled={!running}>
-            STOP STREAM
+          <button
+            type="button"
+            onClick={props.onCancel}
+            disabled={!running}
+            aria-describedby={hintId}
+          >
+            {l.actions.stop}
           </button>
-          <button type="button" onClick={props.onRelease}>
-            CLOSE SESSION
+          <button type="button" onClick={props.onRemove} aria-describedby={hintId}>
+            {l.actions.remove}
           </button>
           {isPro && (
             <button type="button" onClick={props.onResync}>
-              Resynchronise from snapshot
+              {l.actions.resync}
             </button>
           )}
         </div>
+        <p id={hintId} className="live-create__hint">
+          {l.actions.hint}
+        </p>
         {isPro && (
           <dl className="live-facts">
-            <dt>Session id</dt>
-            <dd>{session.id}</dd>
-            <dt>Provider</dt>
-            <dd>{session.identity.provider_id}</dd>
-            <dt>Provenance</dt>
-            <dd>{session.identity.provenance}</dd>
-            <dt>MarketCurrency</dt>
-            <dd>{session.identity.market_currency}</dd>
-            <dt>Dataset</dt>
-            <dd>{session.identity.source_id}</dd>
-            <dt>Cursor / oldest retained</dt>
+            <dt>{l.facts.sessionId}</dt>
+            <dd>
+              <code>{session.id}</code>
+            </dd>
+            <dt>{l.facts.provider}</dt>
+            <dd>
+              <code>{session.identity.provider_id}</code>
+            </dd>
+            <dt>{l.facts.provenance}</dt>
+            <dd>
+              <code>{session.identity.provenance}</code>
+            </dd>
+            <dt>{l.facts.timing}</dt>
+            <dd>
+              <code>{session.identity.market_currency}</code>
+            </dd>
+            <dt>{l.facts.dataset}</dt>
+            <dd>
+              <code>{session.identity.source_id}</code>
+            </dd>
+            <dt>{l.facts.cursor}</dt>
             <dd>
               {state.cursor} / {session.oldest_retained}
             </dd>
-            <dt>Subscribers</dt>
+            <dt>{l.facts.subscribers}</dt>
             <dd>{session.subscribers}</dd>
-            <dt>Snapshot (server time)</dt>
+            <dt>{l.facts.snapshot}</dt>
             <dd>
-              <time dateTime={session.snapshot_at}>{session.snapshot_at}</time>
+              <time dateTime={session.snapshot_at}>{formatTimestamp(session.snapshot_at)}</time>
             </dd>
           </dl>
         )}
       </section>
 
-      <div className="live-tabs" role="tablist" aria-label="Live stream sections">
-        {TABS.map((item, index) => (
+      <div className="live-tabs" role="tablist" aria-label={l.tabs.region}>
+        {TABS.map((id, index) => (
           <button
-            key={item.id}
+            key={id}
             type="button"
             role="tab"
-            id={`${tabsId}-tab-${item.id}`}
-            aria-selected={props.tab === item.id}
-            aria-controls={`${tabsId}-panel-${item.id}`}
-            tabIndex={props.tab === item.id ? 0 : -1}
-            onClick={() => props.onTab(item.id)}
+            id={`${tabsId}-tab-${id}`}
+            aria-selected={props.tab === id}
+            aria-controls={`${tabsId}-panel-${id}`}
+            tabIndex={props.tab === id ? 0 : -1}
+            onClick={() => props.onTab(id)}
             onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
               const last = TABS.length - 1;
               const target =
@@ -821,11 +922,11 @@ function Workspace(props: WorkspaceProps) {
               event.preventDefault();
               const next = TABS[target];
               if (next === undefined) return;
-              props.onTab(next.id);
-              document.getElementById(`${tabsId}-tab-${next.id}`)?.focus();
+              props.onTab(next);
+              document.getElementById(`${tabsId}-tab-${next}`)?.focus();
             }}
           >
-            {item.label}
+            {l.tabs[id]}
           </button>
         ))}
       </div>
@@ -858,32 +959,34 @@ function Workspace(props: WorkspaceProps) {
 
 /** Connection and usable evidence, side by side - never one green light. */
 function StatusStrip({ state }: { readonly state: LiveClientState }) {
+  const t = useT();
+  const l = t.live;
   const session = state.session;
   const available = availableCount(session);
   return (
     <dl className="live-status">
       <div>
-        <dt>Provider connection</dt>
+        <dt>{l.status.provider}</dt>
         <dd data-connection={session.connection}>
-          {CONNECTION_LABEL[session.connection] ?? session.connection}
+          {labelFor(l.labels.connection, session.connection)}
         </dd>
       </div>
       <div>
-        <dt>Timeframes fit for analysis</dt>
+        <dt>{l.status.fit}</dt>
         <dd>
           {available} / {session.timeframes.length}
         </dd>
       </div>
       <div>
-        <dt>Browser connection</dt>
-        <dd data-transport={state.transport}>{TRANSPORT_LABEL[state.transport]}</dd>
+        <dt>{l.status.browser}</dt>
+        <dd data-transport={state.transport}>{l.labels.transport[state.transport]}</dd>
       </div>
       <div>
-        <dt>Session</dt>
+        <dt>{l.status.session}</dt>
         <dd>
           {session.lifecycle === 'RUNNING'
-            ? 'Running'
-            : `Ended · ${END_ORIGIN_LABEL[session.end_origin ?? ''] ?? ''}`}
+            ? l.status.running
+            : l.status.ended(labelFor(l.labels.endOrigin, session.end_origin))}
         </dd>
       </div>
     </dl>
@@ -897,31 +1000,39 @@ function CandleFacts({
   readonly candle: LiveCandleDto;
   readonly isPro: boolean;
 }) {
+  const c = useT().live.candle;
   return (
     <dl className="live-candle">
-      <dt>Market time (candle open)</dt>
+      <dt>{c.marketTime}</dt>
       <dd>
         <time dateTime={candle.market_open_time}>{formatTimestamp(candle.market_open_time)}</time>
       </dd>
-      <dt>Open / High / Low / Close</dt>
+      <dt>{c.ohlc}</dt>
       <dd>
-        {candle.open} / {candle.high} / {candle.low} / {candle.close}
+        {formatDecimal(candle.open)} / {formatDecimal(candle.high)} / {formatDecimal(candle.low)} /{' '}
+        {formatDecimal(candle.close)}
       </dd>
-      <dt>Volume</dt>
-      <dd>{candle.volume}</dd>
-      <dt>Received (server time)</dt>
+      <dt>{c.volume}</dt>
+      <dd>{formatDecimal(candle.volume)}</dd>
+      <dt>{c.received}</dt>
       <dd>
         <time dateTime={candle.received_at}>{formatTimestamp(candle.received_at)}</time>
       </dd>
       {isPro && (
         <>
-          <dt>Coverage end (market)</dt>
-          <dd>{candle.market_coverage_end}</dd>
-          <dt>Event time (market)</dt>
-          <dd>{candle.market_event_time}</dd>
-          <dt>Received (exact)</dt>
-          <dd>{candle.received_at}</dd>
-          <dt>Sequence number</dt>
+          <dt>{c.coverageEnd}</dt>
+          <dd>
+            <code>{candle.market_coverage_end}</code>
+          </dd>
+          <dt>{c.eventTime}</dt>
+          <dd>
+            <code>{candle.market_event_time}</code>
+          </dd>
+          <dt>{c.receivedExact}</dt>
+          <dd>
+            <code>{candle.received_at}</code>
+          </dd>
+          <dt>{c.sequence}</dt>
           <dd>{candle.sequence ?? '—'}</dd>
         </>
       )}
@@ -930,43 +1041,50 @@ function CandleFacts({
 }
 
 function Overview({ state, isPro }: { readonly state: LiveClientState; readonly isPro: boolean }) {
+  const t = useT();
+  const o = t.live.overview;
+  const labels = t.live.labels;
   const session = state.session;
   return (
     <div className="live-overview">
       <p className="live-overview__window">
-        Historical market range played back:{' '}
-        <strong>{formatTimestamp(session.playback.market_window_start)}</strong> –{' '}
-        <strong>{formatTimestamp(session.playback.market_window_end)}</strong>. These dates are
-        market time, not the moment the candles reached the server.
+        {o.window} <strong>{formatTimestamp(session.playback.market_window_start)}</strong> –{' '}
+        <strong>{formatTimestamp(session.playback.market_window_end)}</strong>. {o.windowNote}
       </p>
       {session.timeframes.map((item) => (
         <section key={item.timeframe} className="live-overview__timeframe">
           <h4>{item.timeframe}</h4>
           <p>
-            Stream freshness: <strong>{FRESHNESS_LABEL[item.freshness]}</strong> · Market currency:{' '}
-            <strong>HISTORICAL DATA — not a current price</strong> · Integrity:{' '}
-            <strong>{INTEGRITY_LABEL[item.integrity]}</strong> ·{' '}
-            <strong>{AVAILABILITY_LABEL[item.availability]}</strong>
+            {o.freshness}: <strong>{labelFor(labels.freshness, item.freshness)}</strong> ·{' '}
+            {o.timing}: <strong>{o.historical}</strong> · {o.integrity}:{' '}
+            <strong>{labelFor(labels.integrity, item.integrity)}</strong> ·{' '}
+            <strong>{labelFor(labels.availability, item.availability)}</strong>
           </p>
-          <h5>Latest confirmed candle</h5>
+          <h5>{o.latest}</h5>
           {item.latest_confirmed === null ? (
-            <p>No confirmed candle yet.</p>
+            <p>{o.noConfirmed}</p>
           ) : (
             <CandleFacts candle={item.latest_confirmed} isPro={isPro} />
           )}
-          <h5>Forming candle (not confirmed, never analysed)</h5>
+          <h5>{o.forming}</h5>
           {item.forming === null ? (
-            <p>
-              {session.playback.forming_candles_published
-                ? 'There is no forming candle right now.'
-                : 'This source publishes no forming candles: stored candles are closed candles.'}
-            </p>
+            <p>{session.playback.forming_candles_published ? o.noForming : o.noFormingPublished}</p>
           ) : (
             <CandleFacts candle={item.forming} isPro={isPro} />
           )}
         </section>
       ))}
     </div>
+  );
+}
+
+function ReasonList({ reasons }: { readonly reasons: readonly string[] }) {
+  return (
+    <ul className="live-reasons">
+      {reasons.map((reason) => (
+        <ServerText key={reason} text={reason} as="li" />
+      ))}
+    </ul>
   );
 }
 
@@ -977,43 +1095,33 @@ function Timeframes({
   readonly session: LiveSessionDto;
   readonly isPro: boolean;
 }) {
+  const t = useT();
+  const c = t.live.table;
+  const labels = t.live.labels;
   return (
     <div className="live-table__scroll">
       <table className="live-table">
-        <caption className="live-table__caption">
-          A timeframe is fit for analysis only while the provider is connected, the stream is fresh,
-          integrity is COMPLETE and there is at least one confirmed candle.
-        </caption>
+        <caption className="live-table__caption">{c.caption}</caption>
         <thead>
           <tr>
-            <th scope="col">Timeframe</th>
-            <th scope="col">Freshness</th>
-            <th scope="col">Integrity</th>
-            <th scope="col">Fitness</th>
-            <th scope="col">Confirmed candles</th>
-            <th scope="col">Reasons</th>
-            {isPro && <th scope="col">Detail</th>}
+            <th scope="col">{c.timeframe}</th>
+            <th scope="col">{c.freshness}</th>
+            <th scope="col">{c.integrity}</th>
+            <th scope="col">{c.fitness}</th>
+            <th scope="col">{c.confirmed}</th>
+            <th scope="col">{c.reasons}</th>
+            {isPro && <th scope="col">{c.detail}</th>}
           </tr>
         </thead>
         <tbody>
           {session.timeframes.map((item) => (
             <tr key={item.timeframe}>
               <th scope="row">{item.timeframe}</th>
-              <td>{FRESHNESS_LABEL[item.freshness]}</td>
-              <td>{INTEGRITY_LABEL[item.integrity]}</td>
-              <td>{AVAILABILITY_LABEL[item.availability]}</td>
+              <td>{labelFor(labels.freshness, item.freshness)}</td>
+              <td>{labelFor(labels.integrity, item.integrity)}</td>
+              <td>{labelFor(labels.availability, item.availability)}</td>
               <td>{item.closed_count}</td>
-              <td>
-                {item.reasons.length === 0 ? (
-                  '—'
-                ) : (
-                  <ul className="live-reasons">
-                    {item.reasons.map((reason) => (
-                      <li key={reason}>{reason}</li>
-                    ))}
-                  </ul>
-                )}
-              </td>
+              <td>{item.reasons.length === 0 ? '—' : <ReasonList reasons={item.reasons} />}</td>
               {isPro && (
                 <td>
                   <ProTimeframe item={item} />
@@ -1028,38 +1136,41 @@ function Timeframes({
 }
 
 function ProTimeframe({ item }: { readonly item: LiveTimeframeDto }) {
+  const t = useT();
+  const p = t.live.pro;
+  const yesNo = (value: boolean) => (value ? t.common.yes : t.common.no);
   return (
     <dl className="live-facts live-facts--compact">
-      <dt>Freshness threshold (receive time)</dt>
-      <dd>{item.freshness_threshold_seconds} sn</dd>
-      <dt>Last sequence</dt>
+      <dt>{p.threshold}</dt>
+      <dd>{p.seconds(`${item.freshness_threshold_seconds}`)}</dd>
+      <dt>{p.lastSequence}</dt>
       <dd>{item.last_sequence ?? '—'}</dd>
-      <dt>Missing sequences / overflow</dt>
+      <dt>{p.missing}</dt>
       <dd>
-        {item.missing_sequences} / {item.missing_overflowed ? 'yes' : 'no'}
+        {item.missing_sequences} / {yesNo(item.missing_overflowed)}
       </dd>
-      <dt>Time gaps / sequence mismatches</dt>
+      <dt>{p.gaps}</dt>
       <dd>
         {item.temporal_gaps} / {item.sequence_mismatches}
       </dd>
-      <dt>Conflicts / duplicates / late fills</dt>
+      <dt>{p.conflicts}</dt>
       <dd>
         {item.conflicts} / {item.duplicates} / {item.late_fills}
       </dd>
-      <dt>Awaiting continuity / forming ahead</dt>
+      <dt>{p.awaiting}</dt>
       <dd>
-        {item.awaiting_continuity ? 'yes' : 'no'} / {item.forming_ahead ? 'yes' : 'no'}
+        {yesNo(item.awaiting_continuity)} / {yesNo(item.forming_ahead)}
       </dd>
-      <dt>Trimmed / trimmed unresolved</dt>
+      <dt>{p.trimmed}</dt>
       <dd>
         {item.trimmed} / {item.unresolved_trimmed}
       </dd>
-      <dt>Book version</dt>
+      <dt>{p.version}</dt>
       <dd>{item.version}</dd>
-      <dt>Last event (market)</dt>
-      <dd>{item.last_market_event_time ?? '—'}</dd>
-      <dt>Last receipt (server)</dt>
-      <dd>{item.last_received_at ?? '—'}</dd>
+      <dt>{p.lastEvent}</dt>
+      <dd>{formatTimestamp(item.last_market_event_time)}</dd>
+      <dt>{p.lastReceipt}</dt>
+      <dd>{formatTimestamp(item.last_received_at)}</dd>
     </dl>
   );
 }
@@ -1077,6 +1188,8 @@ function AnalysisPanel({
   readonly isPro: boolean;
   readonly onAnalyse: () => void;
 }) {
+  const t = useT();
+  const a = t.live.analysis;
   const available = session.analysis.available_timeframes;
   const blocked = session.timeframes.filter((item) => item.availability === 'UNAVAILABLE');
   const current =
@@ -1087,29 +1200,29 @@ function AnalysisPanel({
 
   return (
     <div className="live-analysis">
-      <p>
-        The analysis runs only when you ask, only over the <strong>confirmed</strong> candles of the
-        timeframes currently fit for analysis, and only with the existing deterministic analysis
-        engine. It does not run automatically per candle and calls no language model.
-      </p>
+      <p>{a.intro}</p>
       <button
         type="button"
         onClick={onAnalyse}
         disabled={analysing || available.length === 0}
         aria-describedby="live-analysis-availability"
       >
-        {analysing ? 'Analysing…' : 'ANALYSE CONFIRMED DATA'}
+        {analysing ? a.running : a.run}
       </button>
       <p id="live-analysis-availability">
-        {available.length === 0
-          ? 'No timeframe is fit for analysis right now — WAIT. The reasons are below.'
-          : `Fit for analysis: ${available.join(', ')}`}
+        {available.length === 0 ? a.none : a.fit(available.join(', '))}
       </p>
       {blocked.length > 0 && (
         <ul className="live-reasons">
           {blocked.map((item) => (
             <li key={item.timeframe}>
-              {item.timeframe}: {item.reasons.join('; ')}
+              {item.timeframe}:{' '}
+              {item.reasons.map((reason, index) => (
+                <span key={reason}>
+                  {index > 0 ? '; ' : ''}
+                  <ServerText text={reason} />
+                </span>
+              ))}
             </li>
           ))}
         </ul>
@@ -1117,25 +1230,27 @@ function AnalysisPanel({
 
       {analysis !== null && model !== null && (
         <section className="live-analysis__result" aria-labelledby="live-analysis-heading">
-          <h4 id="live-analysis-heading">Confirmed-data analysis</h4>
+          <h4 id="live-analysis-heading">{a.heading}</h4>
           <p className="live-analysis__currency">
-            Market time analysed (historical):{' '}
-            <strong>{formatTimestamp(analysis.market_as_of)}</strong>. Requested at (server time):{' '}
-            {formatTimestamp(analysis.requested_at)}. Source: SIMULATED HISTORICAL STREAM · Market
-            currency: HISTORICAL DATA.
+            {a.marketAnalysed} <strong>{formatTimestamp(analysis.market_as_of)}</strong>.{' '}
+            {a.requestedAt} {formatTimestamp(analysis.requested_at)}. {a.source}
           </p>
           <p className="live-analysis__currentness" data-current={current ? 'yes' : 'no'}>
-            {current
-              ? "This analysis reflects the stream's current confirmed data (not today's market)."
-              : 'NOT CURRENT — the stream changed after this analysis or is no longer fit for analysis. Analyse again.'}
+            {current ? a.current : a.notCurrent}
           </p>
           {analysis.excluded.length > 0 && (
             <>
-              <h5>Timeframes excluded from the analysis</h5>
+              <h5>{a.excluded}</h5>
               <ul className="live-reasons">
                 {analysis.excluded.map((item) => (
                   <li key={item.timeframe}>
-                    {item.timeframe}: {item.reasons.join('; ')}
+                    {item.timeframe}:{' '}
+                    {item.reasons.map((reason, index) => (
+                      <span key={reason}>
+                        {index > 0 ? '; ' : ''}
+                        <ServerText text={reason} />
+                      </span>
+                    ))}
                   </li>
                 ))}
               </ul>
@@ -1152,12 +1267,8 @@ function AnalysisPanel({
           <TimeframeLadder readings={model.timeframes} />
           {model.missing.length > 0 && (
             <section aria-labelledby="live-missing-heading">
-              <h5 id="live-missing-heading">Missing information</h5>
-              <ul>
-                {model.missing.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              <h5 id="live-missing-heading">{a.missing}</h5>
+              <ReasonList reasons={model.missing} />
             </section>
           )}
           <WhyPanel explanations={model.why ?? []} showRaw={isPro} />
@@ -1165,23 +1276,22 @@ function AnalysisPanel({
             <>
               <TechnicalPanel panels={model.technical ?? []} showRaw />
               <dl className="live-facts">
-                <dt>From cache</dt>
-                <dd>{analysis.reused ? 'yes (inputs unchanged)' : 'no (newly computed)'}</dd>
-                <dt>Input fingerprint</dt>
+                <dt>{a.fromCache}</dt>
+                <dd>{analysis.reused ? a.reused : a.fresh}</dd>
+                <dt>{a.fingerprint}</dt>
                 <dd>
-                  {analysis.fingerprint
-                    .map((item) => `${item.timeframe}@v${item.version}`)
-                    .join(', ')}
+                  <code>
+                    {analysis.fingerprint
+                      .map((item) => `${item.timeframe}@v${item.version}`)
+                      .join(', ')}
+                  </code>
                 </dd>
-                <dt>Contract verified</dt>
-                <dd>{model.context.contractVerified ? 'yes' : 'no'}</dd>
+                <dt>{a.contractVerified}</dt>
+                <dd>{model.context.contractVerified ? t.common.yes : t.common.no}</dd>
               </dl>
             </>
           )}
-          <p className="live-analysis__note">
-            This is decision support, not a trading instruction. No position is opened
-            automatically.
-          </p>
+          <p className="live-analysis__note">{a.note}</p>
         </section>
       )}
     </div>
@@ -1197,71 +1307,73 @@ function Timeline({
   readonly isPro: boolean;
   readonly onLoadOlder: () => void;
 }) {
+  const t = useT();
+  const tl = t.live.timeline;
+  const labels = t.live.labels;
   const entries = [...state.timeline].sort((a, b) => b.seq - a.seq);
   const canLoadOlder = olderPageCursor(state, 100) !== null;
+  const oldestShown = entries[entries.length - 1]?.seq;
+  const newestShown = entries[0]?.seq;
   return (
     <div className="live-timeline">
       {state.timelineGap && (
         <p className="live-timeline__gap" role="note">
-          This list is not complete: some older entries were dropped at the limit or skipped during
-          a connection. The state is read from the authoritative snapshot on the server.
+          {tl.gap}
         </p>
       )}
       {entries.length === 0 ? (
-        <p>No entries yet.</p>
+        <p>{tl.empty}</p>
       ) : (
-        <ol className="live-timeline__list" aria-label="Stream events, newest first">
+        <ol className="live-timeline__list" aria-label={tl.region}>
           {entries.map((entry) => (
             <li key={entry.seq} data-kind={entry.kind}>
-              <span className="live-timeline__category">{timelineCategory(entry.kind)}</span>
+              <span className="live-timeline__category">
+                {labels.category[timelineCategory(entry.kind)]}
+              </span>
               <span className="live-timeline__label">
-                {TIMELINE_LABEL[entry.kind] ?? entry.kind}
+                {labelFor(labels.timeline, entry.kind)}
                 {entry.timeframe !== null ? ` · ${entry.timeframe}` : ''}
-                {entry.backfill ? ' · backfill' : ''}
+                {entry.backfill ? ` · ${tl.backfill}` : ''}
               </span>
               {entry.market_open_time !== null && (
-                <span>Market: {formatTimestamp(entry.market_open_time)}</span>
+                <span>{tl.market(formatTimestamp(entry.market_open_time))}</span>
               )}
-              <span>Recorded (server): {formatTimestamp(entry.recorded_at)}</span>
+              <span>{tl.recorded(formatTimestamp(entry.recorded_at))}</span>
               {isPro && (
-                <span className="live-timeline__raw">
+                <code className="live-timeline__raw">
                   #{entry.seq} {entry.code}
                   {entry.before !== null ? ` ${entry.before} → ${entry.after ?? ''}` : ''}
                   {entry.sequence !== null ? ` seq=${entry.sequence}` : ''}
-                </span>
+                </code>
               )}
             </li>
           ))}
         </ol>
       )}
       <p className="live-timeline__range">
-        Shown: {entries.length} entries
-        {entries.length > 0
-          ? ` (#${entries[entries.length - 1]?.seq ?? ''}–#${entries[0]?.seq ?? ''})`
-          : ''}
-        . Entries held on the server: #{state.session.oldest_retained}–#{state.session.cursor}.
+        {tl.range(
+          entries.length,
+          oldestShown === undefined ? '' : `${oldestShown}`,
+          newestShown === undefined ? '' : `${newestShown}`,
+          state.session.oldest_retained,
+          state.session.cursor,
+        )}
       </p>
       {canLoadOlder && (
         <button type="button" onClick={onLoadOlder}>
-          Load older entries
+          {tl.loadOlder}
         </button>
       )}
 
       <section className="live-transport" aria-labelledby="live-transport-heading">
-        <h4 id="live-transport-heading">Browser connection log</h4>
-        <p>
-          These entries only describe this browser&apos;s connection to the server. They are not
-          market events and not the provider&apos;s status.
-        </p>
+        <h4 id="live-transport-heading">{tl.transportHeading}</h4>
+        <p>{tl.transportNote}</p>
         {state.lastHeartbeatAt !== null && (
-          <p>
-            Last heartbeat (server time): {formatTimestamp(state.lastHeartbeatAt)} — not a new
-            candle.
-          </p>
+          <p>{tl.heartbeat(formatTimestamp(state.lastHeartbeatAt))}</p>
         )}
         <ol>
           {[...state.transportLog].reverse().map((event, index) => (
-            <li key={`${event.at}-${index}`}>{event.detail}</li>
+            <li key={`${event.at}-${index}`}>{t.live.transportEvent[event.detail]}</li>
           ))}
         </ol>
       </section>
@@ -1270,29 +1382,38 @@ function Timeline({
 }
 
 function Alerts({ session, isPro }: { readonly session: LiveSessionDto; readonly isPro: boolean }) {
+  const t = useT();
+  const al = t.live.alerts;
   return (
     <div className="live-alerts">
-      <p>These alerts are about data quality; they are not trading instructions.</p>
+      <p>{al.intro}</p>
       {session.alerts.length === 0 ? (
-        <p>There are no data-quality alerts right now.</p>
+        <p>{al.none}</p>
       ) : (
         <ul>
           {session.alerts.map((alert) => (
             <li key={`${alert.kind}-${alert.timeframe ?? 'all'}`} data-alert={alert.kind}>
-              <strong>{ALERT_LABEL[alert.kind] ?? alert.kind}</strong>
+              <strong>{labelFor(t.live.labels.alert, alert.kind)}</strong>
               {alert.timeframe !== null ? ` · ${alert.timeframe}` : ''}
-              {isPro ? ` · ${alert.kind} · ${alert.detail}` : ''}
+              {isPro && (
+                <>
+                  {' · '}
+                  <code>{alert.kind}</code>
+                  {' · '}
+                  <ServerText text={alert.detail} />
+                </>
+              )}
             </li>
           ))}
         </ul>
       )}
       {Object.keys(session.rejection_counts).length > 0 && (
         <>
-          <h4>Rejected observations</h4>
+          <h4>{al.rejected}</h4>
           <ul>
             {Object.entries(session.rejection_counts).map(([code, count]) => (
               <li key={code}>
-                {code}: {count}
+                <code>{code}</code>: {count}
               </li>
             ))}
           </ul>

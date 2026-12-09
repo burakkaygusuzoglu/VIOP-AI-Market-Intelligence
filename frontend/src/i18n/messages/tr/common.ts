@@ -1,0 +1,35 @@
+import type { Messages } from '../../define';
+import type { CommonMessages } from '../common';
+
+/** Turkish for the `common` namespace. Loaded on demand; a missing or mistyped key is a compile error. */
+export const commonTr: Messages<CommonMessages> = {
+  loading: 'Yükleniyor…',
+  dateEcho: (value) => `Seçilen: ${value}`,
+  refreshing: 'Yenileniyor…',
+  retry: 'Tekrar dene',
+  cancel: 'İptal',
+  close: 'Kapat',
+  back: 'Geri',
+  open: 'Aç',
+  show: 'Göster',
+  hide: 'Gizle',
+  details: 'Ayrıntılar',
+  technicalDetails: 'Teknik ayrıntılar',
+  unavailable: 'Kullanılamıyor',
+  notApplicable: 'Uygulanamaz',
+  none: 'Yok',
+  yes: 'Evet',
+  no: 'Hayır',
+  utc: 'UTC',
+  missingValue: 'mevcut değil',
+  exactValue: (value) => `Tam değer: ${value}`,
+  page: (current, total) => `Sayfa ${current} / ${total}`,
+  showing: (shown, total) => `${total} kayıttan ${shown} tanesi gösteriliyor`,
+  previous: 'Önceki',
+  next: 'Sonraki',
+  long: 'Uzun',
+  short: 'Kısa',
+  serverLanguageNote: 'Bu metin sunucu tarafından yazılır ve İngilizce gösterilir.',
+  synthetic: 'Sentetik',
+  chooseFile: 'Dosya seç',
+};

@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { formatMarketTime } from './domain/performance';
 import { formatTimestamp } from './format/display';
-import { en } from './i18n/en';
+import { MESSAGES } from './i18n/catalog';
+
+const en = MESSAGES.en.shell;
 import { DeploymentContext } from './components/deploymentContext';
 import { Dashboard } from './screens/Dashboard';
 
@@ -32,32 +34,60 @@ describe('identity', () => {
   it('uses the v1.0.0 product name and subtitle', () => {
     renderApp();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('VIOP Intelligence');
-    expect(
-      screen.getByText('AI-Assisted Market Intelligence & Strategy Research Platform'),
-    ).toBeInTheDocument();
+    expect(screen.getByText(en.tagline)).toBeInTheDocument();
     expect(en.appName).toBe('VIOP Intelligence');
   });
 });
 
 describe('primary navigation', () => {
+  it('offers a skip link to the screen content as the first link', () => {
+    renderApp();
+    const skip = screen.getAllByRole('link')[0];
+    expect(skip).toHaveTextContent('Skip to content');
+    expect(skip).toHaveAttribute('href', '#app-content');
+    expect(document.getElementById('app-content')).not.toBeNull();
+  });
+
+  it('folds into a menu that names the current screen and closes on selection', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    const toggle = within(nav).getByRole('button', { name: 'Open navigation' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('Research Overview');
+    expect(toggle).toHaveAttribute('aria-controls', 'app-nav-groups');
+
+    await user.click(toggle);
+    const close = within(nav).getByRole('button', { name: 'Close navigation' });
+    expect(close).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(within(nav).getByRole('button', { name: 'Backtesting' }));
+    const reopened = within(nav).getByRole('button', { name: 'Open navigation' });
+    expect(reopened).toHaveAttribute('aria-expanded', 'false');
+    expect(reopened).toHaveTextContent('Backtesting');
+  });
+
   it('lists every screen once and marks the current one', async () => {
     const user = userEvent.setup();
     renderApp();
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    const items = within(nav).getAllByRole('button');
+    // The menu toggle (narrow screens) is not a destination.
+    const items = within(nav)
+      .getAllByRole('button')
+      .filter((item) => !item.hasAttribute('aria-expanded'));
     expect(items.map((item) => item.textContent)).toEqual([
-      'Dashboard',
+      'Research Overview',
       'Market Analysis',
       'Paper Trading',
       'Performance & Journal',
-      'Replay',
+      'Market Replay',
       'Backtesting',
       'Strategy Validation',
-      'Data Sources',
       'Live Simulation',
       'Shadow Mode',
+      'Data Sources',
     ]);
-    expect(within(nav).getByRole('button', { name: 'Dashboard' })).toHaveAttribute(
+    expect(within(nav).getByRole('button', { name: 'Research Overview' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -68,7 +98,7 @@ describe('primary navigation', () => {
       'aria-current',
       'page',
     );
-    expect(within(nav).getByRole('button', { name: 'Dashboard' })).not.toHaveAttribute(
+    expect(within(nav).getByRole('button', { name: 'Research Overview' })).not.toHaveAttribute(
       'aria-current',
     );
   });
@@ -110,7 +140,13 @@ describe('Research Overview cards report the real runtime', () => {
   };
 
   function card(name: string) {
-    return screen.getByRole('button', { name }).textContent ?? '';
+    // Named by its whole visible text; found by its title.
+    return (
+      screen.getByRole('button', {
+        name: (_accessible, element) =>
+          element.querySelector('.module-card__title')?.textContent === name,
+      }).textContent ?? ''
+    );
   }
 
   it('normal: money modules need verified metadata; live and shadow are off', () => {

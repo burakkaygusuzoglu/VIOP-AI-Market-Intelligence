@@ -264,7 +264,7 @@ describe('the plan form sends intentions only', () => {
     render(<PaperCreateForm onCreated={() => {}} />);
 
     await fill(user);
-    await user.click(screen.getByRole('button', { name: 'CREATE SIMULATED POSITION' }));
+    await user.click(screen.getByRole('button', { name: 'Create simulated position' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
@@ -298,7 +298,7 @@ describe('the plan form sends intentions only', () => {
     render(<PaperCreateForm onCreated={() => {}} />);
 
     await fill(user);
-    const submit = screen.getByRole('button', { name: 'CREATE SIMULATED POSITION' });
+    const submit = screen.getByRole('button', { name: 'Create simulated position' });
     await user.click(submit);
     await screen.findByRole('alert');
     await user.click(submit);
@@ -330,7 +330,7 @@ describe('the plan form sends intentions only', () => {
     render(<PaperCreateForm onCreated={() => {}} />);
 
     await fill(user);
-    await user.click(screen.getByRole('button', { name: 'CREATE SIMULATED POSITION' }));
+    await user.click(screen.getByRole('button', { name: 'Create simulated position' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'no contract metadata provider is configured',
@@ -373,8 +373,10 @@ describe('a late answer cannot overwrite a newer view', () => {
     const user = userEvent.setup();
     withQuery(<PaperTrading mode="BEGINNER" />);
 
-    await user.click(await screen.findByRole('button', { name: 'Open FIRST_FIXTURE position' }));
-    await user.click(screen.getByRole('button', { name: 'Open SECOND_FIXTURE position' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'View the FIRST_FIXTURE position' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'View the SECOND_FIXTURE position' }));
     await screen.findByRole('heading', { name: /SECOND_FIXTURE/ });
 
     releaseFirst(jsonResponse(first));
